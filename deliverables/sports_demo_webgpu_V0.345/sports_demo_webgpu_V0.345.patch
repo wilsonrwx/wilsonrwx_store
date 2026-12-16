@@ -1,0 +1,363 @@
+diff --git "a/README-Mac\347\234\237\346\234\272\346\265\213\350\257\225.txt" "b/README-Mac\347\234\237\346\234\272\346\265\213\350\257\225.txt"
+new file mode 100644
+index 0000000..6b2db3c
+--- /dev/null
++++ "b/README-Mac\347\234\237\346\234\272\346\265\213\350\257\225.txt"
+@@ -0,0 +1,107 @@
++《冠军路》摄像头 WebGPU 本地测试包 · Mac 真机步骤
++========================================================================
++构建口径：基于线上 V0.345（https://37j9fxco3g2crbn6cw1.traesite.cn/）
++构建性质：本地静态测试包，未发布线上，未修改应用版本号（仍为 V0.345）
++改动范围：仅摄像头链路（camera.html / camera.js / camera-worker.js），
++          判错链路、4 个 tab、17 点骨骼与现有 UI 均未改动。
++
++一、包内关键文件
++------------------------------------------------------------------------
++camera-worker.js                    推理 Worker：优先 webgpu，失败自动回退 wasm
++camera.js                           摄像头页：默认勾选 WebGPU，显示实际 EP / 线程
++camera.html                         摄像头页：默认勾选「尝试 WebGPU」
++assets/ort/webgpu/ort.webgpu.min.js                ORT 1.19.2 jsep 构建（312 KB）
++assets/ort/webgpu/ort-wasm-simd-threaded.jsep.mjs  胶水（45 KB）
++assets/ort/webgpu/ort-wasm-simd-threaded.jsep.wasm jsep wasm（约 20.3 MB）
++assets/models/yolov8n-pose.onnx      YOLOv8n-pose，17 点（约 12.9 MB）
++assets/ort/ort.min.js 等             主站「待判视频」链路原样保留，未改
++serve.py / 启动.command              本地服务器（localhost + COOP/COEP + 正确 MIME）
++
++二、启动（推荐，解压即跑）
++------------------------------------------------------------------------
++1. 解压整个文件夹（不要只把 html 拖出来，assets 目录必须同级）。
++2. 双击「启动.command」。
++   - 若 macOS 提示无法打开：右键 → 打开；或终端执行：
++       cd <解压目录>
++       python3 serve.py
++   - 若没有 python3：先执行 xcode-select --install。
++3. 脚本会自动打开：
++       http://localhost:8123/camera.html
++   主站入口（第 4 个 tab 是摄像头）：
++       http://localhost:8123/index.html
++   端口被占用时会自动切到 8124–8132，以终端打印的地址为准。
++4. 不要用 file:// 直接打开，也不要用 python3 -m http.server：
++   - file:// 不是安全上下文，getUserMedia 会被浏览器关闭；
++   - 普通 http.server 不返回 COOP/COEP，也不保证 .mjs 的 MIME，
++     会导致 wasm 多线程或 jsep 胶水加载失败。
++
++三、Mac 真机测试步骤
++------------------------------------------------------------------------
++1. 浏览器
++   - 推荐 Chrome / Edge 113+ 或 Safari 18+（macOS 14/15）。
++   - 先在地址栏打开 chrome://gpu，搜索 WebGPU：
++       "WebGPU: Hardware accelerated" 表示可用；
++       若为 Disabled / Software only，先不要看性能，按第四节排查。
++   - 也可在摄像头页控制台执行：!!navigator.gpu
++       true  = 浏览器暴露了 WebGPU；
++       false = 后续必然回退 wasm。
++2. 打开摄像头页后先看右侧「性能」卡片：
++   - 「尝试 WebGPU（实验，失败自动回退 wasm）」应默认处于勾选状态。
++   - Execution Provider 初始为「—」，模型加载完成后才会变成实际值。
++3. 点击画面中的「开启摄像头」，允许摄像头权限。
++4. 等待模型下载/初始化完成（本地服务器通常几秒；首次走 WebGPU 还会编译
++   着色器，可能更久，页面有进度条和「初始化中…」提示）。
++5. 看 Execution Provider 与线程数：
++   - EP = webgpu                 → WebGPU 会话创建成功；
++   - EP = wasm（WebGPU 回退）    → WebGPU 创建失败，已自动回退 wasm；
++   - EP = wasm（WebGPU 不可用）  → 浏览器未暴露 navigator.gpu；
++   - EP = wasm                   → 手动取消了 WebGPU 勾选。
++   - 线程数：始终显示实际配置的 wasm 线程数；
++     WebGPU 时显示「4（wasm 备用）」这类形式（数字是 wasm 回退/CPU 节点线程）；
++     wasm 时直接显示数字。走 serve.py（COOP/COEP）时通常为 2–4；
++     若为 1，说明页面未 crossOriginIsolated。
++6. 看单帧耗时与帧率（至少观察 10 秒）：
++   - 单帧推理耗时：形如「xx ms（推理 xx / 预处理 xx）」；
++   - 推理 FPS：默认目标 8 FPS，可切 5/8/10/15；
++   - 视频 FPS / 绘制 FPS：应接近摄像头帧率，不随推理耗时明显下降。
++   - 记录一组 WebGPU 与一组 wasm 的「单帧推理耗时 / 推理 FPS」用于对比。
++7. 对比两个后端：
++   - 取消勾选 WebGPU → Worker 自动重建并改走 wasm；
++   - 再勾选 → Worker 重建并重新尝试 WebGPU；
++   - 右侧日志会打印「重建推理 Worker：尝试 WebGPU / 回到 wasm」。
++8. 失败回退日志（重点确认）：
++   - 正常 WebGPU：
++       尝试 WebGPU EP…
++       WebGPU EP 就绪
++       模型就绪 · … · EP=webgpu · threads=4
++   - WebGPU 创建失败：
++       尝试 WebGPU EP…
++       WebGPU EP 创建失败（<原因>），自动回退 wasm
++       模型就绪 · … · EP=wasm（WebGPU 回退） · threads=<n>
++   - 浏览器无 navigator.gpu：
++       当前浏览器未提供 navigator.gpu（需 Chrome/Edge 113+ 或 Safari 18+，
++       且 https / localhost），自动回退 wasm
++9. 判错链路回归（只点一下，不做完整判错）：
++   打开 http://localhost:8123/index.html，确认 4 个 tab 都在、可切换；
++   摄像头 tab 能正常嵌入并取流。本次未改 app.js / 判错规则 / 版本号。
++
++四、如果 EP 一直是 wasm（WebGPU 没生效）
++------------------------------------------------------------------------
++按顺序排查：
++1. 是否用 https 或 localhost 打开？http://192.168.x.x 不是安全上下文。
++2. Chrome/Edge 是否 113+；Safari 是否 18+。
++   Safari：开发 → 功能标志 → 确认 WebGPU 已启用。
++3. chrome://gpu 里 WebGPU 是否为 Hardware accelerated；
++   若显示 Software only / Disabled，说明当前机器或驱动没有可用 GPU 适配器。
++4. 是否开了「节能/低功耗」或外接显卡切换；可重启浏览器再试。
++5. 看页面日志中的具体失败原因（会原样打印）。
++6. 如果是远程桌面 / 虚拟机 / 无头环境，WebGPU 往往不可用，回退 wasm 属预期。
++
++五、本次验证边界（重要）
++------------------------------------------------------------------------
++- 沙箱内没有跑 WebGPU 性能测试，也没有启动软件适配器；只做了静态构建、
++  文件完整性和一次短时 wasm 回退验证。
++- 因此所有 WebGPU 性能数字必须在 Mac 真机上自行采集，不能引用沙箱结论。
++- 本包未发布线上、未改线上版本号；线上仍是 V0.345。
++- 线上「待判视频」链路依赖的 rtmw-m-256.onnx / rtmpose-hand5.onnx 在
++  V0.345 线上本身就是 404，本次原样保留、未补文件；摄像头页不依赖它们。
+diff --git a/camera-worker.js b/camera-worker.js
+index b9e5f60..bb806ca 100644
+--- a/camera-worker.js
++++ b/camera-worker.js
+@@ -1,4 +1,4 @@
+-/* 摄像头页 · 姿态推理 Worker（V0.345 性能补丁）
++/* 摄像头页 · 姿态推理 Worker（V0.345 · 本地 WebGPU 测试构建）
+  *
+  * 目的：把「letterbox + 张量化 + ONNX 推理 + 解码/NMS」从主线程搬到这里，
+  * 主线程只保留 video → canvas 绘制与骨架叠加，视频帧率不再被推理阻塞。
+@@ -17,9 +17,11 @@
+  */
+ 'use strict';
+ 
+-var ORT_PATH = new URL('assets/ort/ort.min.js', self.location.href).href;
+-var WASM_MJS = new URL('assets/ort/ort-wasm-simd-loader.js', self.location.href).href;
+-var WASM_BIN = new URL('assets/ort/ort-wasm-simd-threaded.wasm', self.location.href).href;
++// WebGPU 版：使用 ORT 1.19.2 jsep 构建（同时含 webgpu / wasm 两个 EP）。
++// 该构建的 wasm 胶水与二进制必须成对使用 jsep 文件，不能复用非 jsep 的 ort-wasm-simd-*。
++var ORT_PATH = new URL('assets/ort/webgpu/ort.webgpu.min.js', self.location.href).href;
++var WASM_MJS = new URL('assets/ort/webgpu/ort-wasm-simd-threaded.jsep.mjs', self.location.href).href;
++var WASM_BIN = new URL('assets/ort/webgpu/ort-wasm-simd-threaded.jsep.wasm', self.location.href).href;
+ 
+ var session = null;
+ var inputName = 'images';
+@@ -89,7 +91,11 @@ function init(opts) {
+   setupBuffers(cfg.inSize);
+ 
+   if (session) {
+-    post({ type: 'ready', ep: ep, threads: opts.numThreads || 1, input: inputName, output: outputName, loadMs: 0, reuse: true });
++    post({
++      type: 'ready', ep: ep,
++      threads: ort.env.wasm.numThreads || opts.numThreads || 1,
++      input: inputName, output: outputName, loadMs: 0, reuse: true
++    });
+     return;
+   }
+ 
+@@ -101,7 +107,7 @@ function init(opts) {
+     return;
+   }
+ 
+-  // 与 app.js 同口径：静态站点按扩展名推断 MIME，.mjs 会被当二进制，故显式指定胶水与 wasm
++  // jsep 构建：胶水与 wasm 都指向 assets/ort/webgpu/，wasm fallback 也复用同一套文件
+   ort.env.wasm.wasmPaths = { mjs: WASM_MJS, wasm: WASM_BIN };
+   ort.env.wasm.numThreads = opts.numThreads || 1;
+   ort.env.wasm.simd = true;
+@@ -113,25 +119,30 @@ function init(opts) {
+   }).then(function (buf) {
+     post({ type: 'progress', phase: 'init', pct: 1 });
+ 
+-    // 先严格试 webgpu：当前 assets/ort 是非 jsep 构建，不含 webgpu EP，
+-    // 这里失败即代表「本构建无 WebGPU」，如实回退 wasm 并在面板标注。
+-    if (opts.preferWebgpu) {
++    // 默认优先 WebGPU；navigator.gpu 缺失、无可用适配器或 session 创建失败都如实回退 wasm。
++    var hasWebgpu = typeof navigator !== 'undefined' && !!navigator.gpu;
++    if (opts.preferWebgpu && !hasWebgpu) {
++      log('当前浏览器未提供 navigator.gpu（需 Chrome/Edge 113+ 或 Safari 18+，且 https / localhost），自动回退 wasm');
++    }
++    if (opts.preferWebgpu && hasWebgpu) {
++      log('尝试 WebGPU EP…');
+       return ort.InferenceSession.create(buf, {
+         executionProviders: ['webgpu'],
+         graphOptimizationLevel: 'all'
+       }).then(function (s) {
+         ep = 'webgpu';
++        log('WebGPU EP 就绪');
+         return s;
+       }, function (err) {
+-        log('WebGPU EP 不可用（' + (err && err.message ? err.message : err) + '），回退 wasm');
+-        ep = 'wasm（webgpu 回退）';
++        log('WebGPU EP 创建失败（' + (err && err.message ? err.message : err) + '），自动回退 wasm');
++        ep = 'wasm（WebGPU 回退）';
+         return ort.InferenceSession.create(buf, {
+           executionProviders: ['wasm'],
+           graphOptimizationLevel: 'all'
+         });
+       });
+     }
+-    ep = 'wasm';
++    ep = opts.preferWebgpu ? 'wasm（WebGPU 不可用）' : 'wasm';
+     return ort.InferenceSession.create(buf, {
+       executionProviders: ['wasm'],
+       graphOptimizationLevel: 'all'
+@@ -143,6 +154,7 @@ function init(opts) {
+     post({
+       type: 'ready',
+       ep: ep,
++      // 始终回传实际配置的 wasm 线程数；WebGPU 时它是 CPU 备用/回退线程
+       threads: ort.env.wasm.numThreads || 1,
+       input: inputName,
+       output: outputName,
+diff --git a/camera.html b/camera.html
+index eb23499..6d0764b 100644
+--- a/camera.html
++++ b/camera.html
+@@ -118,11 +118,11 @@
+           </li>
+           <li class="cam-status-row">
+             <span class="cam-status-key">Execution Provider</span>
+-            <span class="cam-status-val" id="stEp">wasm</span>
++            <span class="cam-status-val" id="stEp">—</span>
+           </li>
+           <li class="cam-status-row">
+             <span class="cam-status-key">wasm 线程数</span>
+-            <span class="cam-status-val" id="stThreads">1</span>
++            <span class="cam-status-val" id="stThreads">—</span>
+           </li>
+           <li class="cam-status-row">
+             <span class="cam-status-key">主线程长任务</span>
+@@ -141,7 +141,7 @@
+           </li>
+         </ul>
+         <label class="cam-check">
+-          <input type="checkbox" id="camWebgpu" />
++          <input type="checkbox" id="camWebgpu" checked />
+           <span>尝试 WebGPU（实验，失败自动回退 wasm）</span>
+         </label>
+         <p class="cam-tip" id="camPerfTip">推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加，因此视频帧率不随推理耗时下降。</p>
+diff --git a/camera.js b/camera.js
+index a5684a0..2f0fac3 100644
+--- a/camera.js
++++ b/camera.js
+@@ -76,7 +76,7 @@
+   var bitmapPending = false;
+   var workerInfo = { ep: '—', threads: 0, input: 'images', output: 'output0' };
+   var modelLoading = false;
+-  var preferWebgpu = false;
++  var preferWebgpu = true;   // 本地 WebGPU 测试构建：默认优先 WebGPU，失败由 Worker 自动回退 wasm
+ 
+   var stream = null;
+   var loopId = 0;
+@@ -167,7 +167,9 @@
+       workerInfo.output = m.output || 'output0';
+       setModel(m.reuse ? '就绪' : '就绪 · ' + (m.loadMs / 1000).toFixed(1) + 's');
+       $('stEp').textContent = workerInfo.ep;
+-      $('stThreads').textContent = String(workerInfo.threads);
++      $('stThreads').textContent = workerInfo.ep === 'webgpu'
++        ? workerInfo.threads + '（wasm 备用）'
++        : String(workerInfo.threads);
+       log('模型就绪 · 输入 ' + JSON.stringify(workerInfo.input) + ' · 输出 ' +
+         JSON.stringify(workerInfo.output) + ' · EP=' + workerInfo.ep +
+         ' · threads=' + workerInfo.threads + ' · 推理目标 ' + inferRate + ' FPS');
+diff --git a/serve.py b/serve.py
+new file mode 100755
+index 0000000..d74dc22
+--- /dev/null
++++ b/serve.py
+@@ -0,0 +1,82 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""本地静态服务器（Mac 真机测试用，仅监听 127.0.0.1）。
++
++为什么不用 python3 -m http.server：
++1. WebGPU / 摄像头要求安全上下文，localhost 满足；
++2. jsep 版 ORT 的 .mjs 必须按 JavaScript MIME 返回，否则动态 import 失败；
++3. wasm 多线程需要 SharedArrayBuffer，页面必须带 COOP/COEP 响应头。
++"""
++
++import http.server
++import os
++import sys
++import threading
++import webbrowser
++
++ROOT = os.path.dirname(os.path.abspath(__file__))
++START_PORT = int(os.environ.get("PORT", "8123"))
++
++
++class Handler(http.server.SimpleHTTPRequestHandler):
++    extensions_map = {
++        **http.server.SimpleHTTPRequestHandler.extensions_map,
++        ".mjs": "text/javascript; charset=utf-8",
++        ".js": "text/javascript; charset=utf-8",
++        ".wasm": "application/wasm",
++        ".onnx": "application/octet-stream",
++        ".json": "application/json; charset=utf-8",
++        ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
++        ".css": "text/css; charset=utf-8",
++        ".html": "text/html; charset=utf-8",
++    }
++
++    def __init__(self, *args, **kwargs):
++        super().__init__(*args, directory=ROOT, **kwargs)
++
++    def end_headers(self):
++        # 多线程 wasm 需要 crossOriginIsolated；摄像头需要安全上下文（localhost 已满足）
++        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
++        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
++        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
++        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
++        self.send_header("Pragma", "no-cache")
++        super().end_headers()
++
++    def log_message(self, fmt, *args):
++        sys.stderr.write("[serve] " + (fmt % args) + "\n")
++
++
++def main():
++    os.chdir(ROOT)
++    server = None
++    port = START_PORT
++    for candidate in range(START_PORT, START_PORT + 10):
++        try:
++            server = http.server.ThreadingHTTPServer(("127.0.0.1", candidate), Handler)
++            port = candidate
++            break
++        except OSError:
++            continue
++    if server is None:
++        print("端口 %d-%d 都被占用，请关闭占用程序后重试。" % (START_PORT, START_PORT + 9))
++        sys.exit(1)
++
++    url = "http://localhost:%d/camera.html" % port
++    print("=" * 64)
++    print("本地 WebGPU 测试站点已启动：%s" % url)
++    print("主站（第 4 个 tab 是摄像头）：http://localhost:%d/index.html" % port)
++    print("按 Ctrl+C 停止。")
++    print("=" * 64)
++
++    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
++    try:
++        server.serve_forever()
++    except KeyboardInterrupt:
++        print("\n已停止。")
++    finally:
++        server.server_close()
++
++
++if __name__ == "__main__":
++    main()
+diff --git "a/\345\220\257\345\212\250.command" "b/\345\220\257\345\212\250.command"
+new file mode 100755
+index 0000000..98c1b7d
+--- /dev/null
++++ "b/\345\220\257\345\212\250.command"
+@@ -0,0 +1,13 @@
++#!/bin/bash
++# macOS：双击本文件即可启动本地测试站点（会自动打开摄像头页）。
++# 若提示“无法打开”，请在“系统设置 → 隐私与安全性”允许，或右键 → 打开。
++cd "$(dirname "$0")" || exit 1
++
++if ! command -v python3 >/dev/null 2>&1; then
++  echo "未找到 python3。请先安装 Xcode Command Line Tools：xcode-select --install"
++  echo "按任意键关闭…"
++  read -n 1 -s
++  exit 1
++fi
++
++exec python3 serve.py

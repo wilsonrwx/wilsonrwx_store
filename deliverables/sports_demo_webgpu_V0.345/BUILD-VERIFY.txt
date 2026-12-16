@@ -1,0 +1,71 @@
+《冠军路》摄像头 WebGPU 本地构建 · 验证记录
+========================================================================
+构建日期：2026-12-17（Asia/Shanghai）
+基线：线上 V0.345 https://37j9fxco3g2crbn6cw1.traesite.cn/
+性质：本地静态测试包；未发布线上；未修改应用版本号（仍为 V0.345）
+源码范围：线上 sports_demo 快照（index.html / app.js / coach-* / spec-tables /
+          camera.* / assets），仅改摄像头链路 3 个文本文件。
+
+一、版本号核对
+------------------------------------------------------------------------
+index.html：title 与品牌标签均为 V0.345；6 处 ?v=0.345 原样保留
+camera.html：title 与品牌标签均为 V0.345
+未新增版本号，未改线上任何文件。
+
+二、文件完整性
+------------------------------------------------------------------------
+SHA-256（关键文件）：
+5f1f56fca0d48e38fa7bcbdcc63416d9bd91fcc419b3346dfb6b25bd69d935c3  assets/ort/webgpu/ort.webgpu.min.js
+77696cb006548c3c18ef4372a27a3624f8a63aa3c4eee060f2700ff2a2687cc3  assets/ort/webgpu/ort-wasm-simd-threaded.jsep.mjs
+3864394a1135425a4c9cf7ee844300de3c182a7a04bf64b7ea7691151fea714c  assets/ort/webgpu/ort-wasm-simd-threaded.jsep.wasm
+04f6d2416266f2aba6c5ba8b26de33ed9eba3279f972ac02e33f9f1366547586  assets/models/yolov8n-pose.onnx
+da2d0f7b4a18d932e0ae59c5578306555977cc3ca2450b6a196f22eb14a318b0  camera.html
+6e1fc71b227f4f532eb3470a3fea56394cc30925936b9fc5323ac975c2f85137  camera.js
+b93f663b674e591be5966fe2f4ad54645334f96eb6e53f5f83529c6084f6f36d  camera-worker.js
+cecb016a76a246ffe5483812cafdea4a1c5d3c99098caa9766f685d209ac0acd  serve.py
+a96d4052c6035fc1a73df46bbe20ce07b6e4dae396cb302065c39d2cb41982ac  启动.command
+54b8207571ccf37ee773fd7d6730e70c682ba2b559f29c8b0a09d786d1dbf511  README-Mac真机测试.txt
+
+一致性：
+- 3 个 jsep 文件均来自 onnxruntime-web@1.19.2（与主站 ort.min.js 同版本）。
+- ort.webgpu.min.js 头部版本为 v1.19.2；jsep.wasm 通过 WebAssembly.compile 校验，
+  81 imports / 53 exports，文件头 00 61 73 6d。
+- jsep.mjs 内部引用 ort-wasm-simd-threaded.jsep.wasm，文件名匹配。
+- yolov8n-pose.onnx 13,484,153 字节，ONNX protobuf 头 ir_version=8 / pytorch 2.2。
+- 主站原有 ort.min.js、ort-wasm-simd-loader.js、ort-wasm-simd-threaded.wasm 与线上
+  逐字节一致（后两者用远端 SHA-256 复核），判错链路未改。
+- assets/spec-tables/ 共 90 个 xlsx + manifest.json，与 manifest 声明字节数一致。
+
+三、静态检查
+------------------------------------------------------------------------
+- node --check：app.js / camera.js / camera-worker.js / spec-tables.js /
+  coach-lib.js / coach-ai.config.js / coach-ai.js 全部通过。
+- index.html / camera.html 的 src、href、data-src 本地引用全部存在，无缺失。
+- 包内文件总数 114（含本验证记录与 patch）；解压后约 46 MB。
+
+四、短时 wasm 回退验证（未触发 WebGPU）
+------------------------------------------------------------------------
+方法：本地 serve.py（localhost + COOP/COEP）启动后，用 Chrome 157 headless
+加载临时测试页；测试 Worker 在 importScripts 前把 navigator.gpu 隐藏，再以
+preferWebgpu:true 初始化 camera-worker.js，强制走「WebGPU 不可用」回退分支。
+浏览器启动参数含 --disable-gpu、--disable-features=WebGPU，未创建任何 WebGPU
+设备或软件适配器。
+
+结果：PASS
+- EP = wasm（WebGPU 不可用）
+- threads = 1
+- 模型加载 508 ms；2 帧推理完成
+- 单帧 cost 410 ms（推理 406 ms / 预处理 3 ms）
+- 日志包含：
+  当前浏览器未提供 navigator.gpu（需 Chrome/Edge 113+ 或 Safari 18+，
+  且 https / localhost），自动回退 wasm
+- 同一测试也证明 jsep 的 .mjs 与 .wasm 能按 wasmPaths 正确加载、YOLOv8n-pose
+  能创建 session 并完成前向推理。
+
+五、未执行项（按需求明确排除）
+------------------------------------------------------------------------
+- 未运行 WebGPU 推理/性能测试，未测 WebGPU 单帧耗时与 FPS；
+  这些数字必须在 Mac 真机上采集（见 README-Mac真机测试.txt）。
+- 未发布线上，未改线上版本号。
+- 未改判定口径、阈值、17 点解码、4 个 tab、IndexedDB 与判错链路。
+- 未生成 PDF。
