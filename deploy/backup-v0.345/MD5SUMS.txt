@@ -1,0 +1,106 @@
+051021bcc6a7ae0f2dfa8e4f86d38299  index.html  19831  HTTP 200
+870371659b4b572e50dd402be0dc4ac9  app.js  623321  HTTP 200
+de659206bb4258c9ea7cf499f394349a  styles.css  66373  HTTP 200
+0a545a51b05697106ae9edafdb698983  spec-tables.js  25760  HTTP 200
+6cb3c2458fcac3e3bc60067a77686295  coach-lib.js  28776  HTTP 200
+8469d3e3dac035634f6b0662996b82f1  coach-ai.js  16123  HTTP 200
+7dbbe5b4181c5763c16c4af74ef7adca  coach-ai.config.js  1512  HTTP 200
+96fd87235c4fb485010f26e2d9050946  camera.html  8077  HTTP 200
+81ccca3e22336c1f5d7f0991c8620576  camera.js  24535  HTTP 200
+c72da24ea8b386f05a03678441943722  camera.css  6605  HTTP 200
+7416d8ce7edad666543d8aea2a759ac8  camera-worker.js  10083  HTTP 200
+e465da3f43c18051e8af83b50374e17f  assets/ort/ort.min.js  443678  HTTP 200
+97dad4cfbdcf32e015e312026166232b  assets/ort/ort-wasm-simd-loader.js  24503  HTTP 200
+2b7d489349a946d36f7275dae9e22301  assets/ort/ort-wasm-simd-threaded.wasm  11018731  HTTP 200
+799d5653d3b4eab0f162424f053a3c49  assets/models/yolov8n-pose.onnx  13484153  HTTP 200
+0bdc317096becca942ced6fcd033e740  assets/spec-tables/manifest.json  11129  HTTP 200
+c2862b2c0c3d92e7b488277bb4491fbe  assets/spec-tables/仰泳阶段配置表.xlsx  11469  HTTP 200
+94d51a2997e46dbd5c9609e7bab50194  assets/spec-tables/仰泳动作错误标注规范_表1_六段划分与规则库 phase 枚举现状的对照.xlsx  5747  HTTP 200
+543243312000d6c26032a745de037895  assets/spec-tables/仰泳动作错误标注规范_表2_四级标注对象：标什么、不标什么.xlsx  5767  HTTP 200
+5594848ed8a8d35dce1c24f549364d3e  assets/spec-tables/仰泳动作错误标注规范_表3_六段阶段的起止判据.xlsx  5924  HTTP 200
+8ea4c8a4dbd6a6992f4784e96843595c  assets/spec-tables/仰泳动作错误标注规范_表4_十五类错误：编号、主导阶段、主指标与就绪度.xlsx  6858  HTTP 200
+f2cc5831acfbf1df2bef5f6ead7100e8  assets/spec-tables/仰泳动作错误标注规范_表5_错误类型与指标字典的映射（● 主指标　○ 辅助指标）.xlsx  6195  HTTP 200
+141fb8aaf7681726694ab2c6e9079ca1  assets/spec-tables/仰泳动作错误标注规范_表6_标注字段定义.xlsx  8293  HTTP 200
+c682d068a6a4fa026c14847ceea77718  assets/spec-tables/仰泳动作错误标注规范_表7_入库校验规则.xlsx  6384  HTTP 200
+52806d8e74cc211f096494690dca90ac  assets/spec-tables/仰泳动作错误标注规范_表8_标注字段与规则字段的对应.xlsx  6335  HTTP 200
+b6f22fc031fc76d36033ef98665ba5ec  assets/spec-tables/仰泳动作错误标注规范_表9_双人一致性口径与通过门槛.xlsx  6196  HTTP 200
+0d44aca05149894beb4a5cd3db28c743  assets/spec-tables/仰泳动作错误标注规范_表10_常见错误标法与正确做法.xlsx  6628  HTTP 200
+ab60d7e2d4a3fbaa670c447e8de4af05  assets/spec-tables/仰泳动作错误标注规范_表11_批次验收门槛.xlsx  5656  HTTP 200
+07b8d977f7d7db3566edd02212eec22a  assets/spec-tables/仰泳动作错误标注规范_表12_两种机位的安装参数与可判范围.xlsx  5836  HTTP 200
+5554dea513f01033ce46da1a4820ae4a  assets/spec-tables/仰泳动作错误标注规范_表13_素材技术参数下限.xlsx  5840  HTTP 200
+5eea0eec3e6e06764a310ec46eb4d644  assets/spec-tables/仰泳动作错误标注规范_表14_素材元数据清单.xlsx  5963  HTTP 200
+bc2d60a4539fce75c4c1479ed218cf50  assets/spec-tables/仰泳动作错误标注规范_表15_示例周期 C02的六段时间区间.xlsx  5893  HTTP 200
+fcb5ab77bc7c9e1248eeac7a6f5d10ac  assets/spec-tables/仰泳动作错误标注规范_表16_示例周期的两条错误记录.xlsx  5751  HTTP 200
+bf378dfa0ac8cbca1a8dff0e242d0550  assets/spec-tables/仰泳动作错误标注规范_表17_术语表.xlsx  7377  HTTP 200
+19f7a710a5cdbbff48aea13ad2e6c772  assets/spec-tables/溺水阶段配置表.xlsx  7938  HTTP 200
+ba5ec0dd4eb3b16edf959d124b6c43e7  assets/spec-tables/溺水动作标注规范_表1_状态集合与规则库 phase 枚举现状的对照.xlsx  5796  HTTP 200
+e3c6d4f08b47169fbd8ba9d2ff199bf7  assets/spec-tables/溺水动作标注规范_表2_四级标注对象：标什么、不标什么.xlsx  5789  HTTP 200
+478353af08484d594c9bca837e1c3371  assets/spec-tables/溺水动作标注规范_表3_六个状态的判定要点与相邻边界.xlsx  6158  HTTP 200
+166457a3e7186f7e223b7fa21d1f3d08  assets/spec-tables/溺水动作标注规范_表4_溺水场景十类可量化事件.xlsx  6652  HTTP 200
+87a96b4959834310c4cc11d782c0ff77  assets/spec-tables/溺水动作标注规范_表5_事件类型与指标字典的映射（● 主指标　○ 辅助指标）.xlsx  5997  HTTP 200
+5665288bcec5bf2c0fbfc97ddd0a8031  assets/spec-tables/溺水动作标注规范_表6_标注字段定义.xlsx  7637  HTTP 200
+11cc7fabebae716339b78cb938c3e3c8  assets/spec-tables/溺水动作标注规范_表7_入库校验规则（V01–V12）.xlsx  6315  HTTP 200
+85e999d355e95ff8c5b1def40c321bba  assets/spec-tables/溺水动作标注规范_表8_标注字段与规则库字段的对应.xlsx  5899  HTTP 200
+b8d7cfe2ebe243ab52022f66af8ccdbf  assets/spec-tables/溺水动作标注规范_表9_双人一致性口径与通过门槛.xlsx  6196  HTTP 200
+e6b0de0255ea9e5ccfa23c12c372b722  assets/spec-tables/溺水动作标注规范_表10_常见错误标法与正确做法.xlsx  6869  HTTP 200
+44913ba3390b7ba3d635c78e330a2edf  assets/spec-tables/溺水动作标注规范_表11_批次验收门槛.xlsx  5684  HTTP 200
+199d776d20b4cd46aabe8c6f6c5f8667  assets/spec-tables/溺水动作标注规范_表12_两种机位的安装参数与可判范围.xlsx  5908  HTTP 200
+536eb07b90fe0bcbcee8fdcbb855f477  assets/spec-tables/溺水动作标注规范_表13_素材技术参数下限.xlsx  5847  HTTP 200
+1c2533df91bddcb699d5308a829e0096  assets/spec-tables/溺水动作标注规范_表14_素材元数据清单.xlsx  6115  HTTP 200
+07dab70b8f41a67cede3bdded1fd6a78  assets/spec-tables/溺水动作标注规范_表15_示例的状态区间.xlsx  6002  HTTP 200
+8303280cabedc7f1b969eaee1d9dc4f3  assets/spec-tables/溺水动作标注规范_表16_示例的三条事件记录.xlsx  6002  HTTP 200
+068341e58b6eb4b6a010360be6718d0f  assets/spec-tables/溺水动作标注规范_表17_术语表.xlsx  7283  HTTP 200
+af5957d0a755bf11bf02ef05a73ff4ad  assets/spec-tables/自由泳阶段配置表.xlsx  11553  HTTP 200
+f472f3d2409f6c2096f3f9c5f98dc439  assets/spec-tables/自由泳动作错误标注规范_表1_六段划分与规则库 phase 枚举现状的对照.xlsx  5710  HTTP 200
+3ccd8deadbcb1c208f4d8778b06be8be  assets/spec-tables/自由泳动作错误标注规范_表2_四级标注对象：标什么、不标什么.xlsx  5766  HTTP 200
+d3aba005746950f3e157939506b7fdfb  assets/spec-tables/自由泳动作错误标注规范_表3_六段阶段的起止判据.xlsx  5941  HTTP 200
+b7dad6dc7bddbef054e0f3dcc6c3881e  assets/spec-tables/自由泳动作错误标注规范_表4_十五类错误：编号、主导阶段、主指标与就绪度.xlsx  6953  HTTP 200
+3481ee27b12d7bce01223a21e282616b  assets/spec-tables/自由泳动作错误标注规范_表5_错误类型与指标字典的映射（● 主指标　○ 辅助指标）.xlsx  6174  HTTP 200
+5a73317eb8dcd98b6f05829b1dfb8154  assets/spec-tables/自由泳动作错误标注规范_表6_标注字段定义.xlsx  8296  HTTP 200
+8a6b835d9ea3160bc7573db748f0ff08  assets/spec-tables/自由泳动作错误标注规范_表7_入库校验规则.xlsx  6385  HTTP 200
+0ab32ab60f3caca4e01223d23e9a7fa7  assets/spec-tables/自由泳动作错误标注规范_表8_标注字段与规则字段的对应.xlsx  6278  HTTP 200
+0b63018a35c2d9e5c0ab521a8fc954d1  assets/spec-tables/自由泳动作错误标注规范_表9_双人一致性口径与通过门槛.xlsx  6197  HTTP 200
+2215b096284145bca7894a13c0ae620f  assets/spec-tables/自由泳动作错误标注规范_表10_常见错误标法与正确做法.xlsx  6630  HTTP 200
+8ad0e1500cdb63bc8bb3a578364c1e8d  assets/spec-tables/自由泳动作错误标注规范_表11_批次验收门槛.xlsx  5657  HTTP 200
+10ac84e7ac273de3bdc4685926286fe0  assets/spec-tables/自由泳动作错误标注规范_表12_两种机位的安装参数与可判范围.xlsx  5792  HTTP 200
+9093c8781bf6d1e8a6bf77612160b5cb  assets/spec-tables/自由泳动作错误标注规范_表13_素材技术参数下限.xlsx  5841  HTTP 200
+2670e5627b32020e7196090cd39383f9  assets/spec-tables/自由泳动作错误标注规范_表14_素材元数据清单.xlsx  5963  HTTP 200
+7a81537815398e801f1c4fe0156d115d  assets/spec-tables/自由泳动作错误标注规范_表15_示例周期 C03的六段时间区间.xlsx  5901  HTTP 200
+a2077fae4da47b10da398de8cb903e2e  assets/spec-tables/自由泳动作错误标注规范_表16_示例周期的两条错误记录.xlsx  5730  HTTP 200
+ff8885ba81ad0b4f00f0d6f8be523974  assets/spec-tables/自由泳动作错误标注规范_表17_术语表.xlsx  7209  HTTP 200
+f28d2743cf96d9e0c6f5e0b66dcfc7c5  assets/spec-tables/蛙泳阶段配置表.xlsx  13261  HTTP 200
+946aa9b1d45240ace64510d13406c2ba  assets/spec-tables/蛙泳动作错误标注规范_表1_四段划分与规则库 phase 枚举的对应.xlsx  5528  HTTP 200
+0ab708f9bb3d7cce53158f8ad55688ee  assets/spec-tables/蛙泳动作错误标注规范_表2_四级标注对象：标什么、不标什么.xlsx  5772  HTTP 200
+5862f5ca08beb501d5c42b92b1fb6dad  assets/spec-tables/蛙泳动作错误标注规范_表3_四段阶段的起止判据.xlsx  5788  HTTP 200
+7208ad69990403df7085d8905874d966  assets/spec-tables/蛙泳动作错误标注规范_表4_蛙泳十类可量化错误.xlsx  6491  HTTP 200
+6a5e4bd76d4871916ba55336c064bc04  assets/spec-tables/蛙泳动作错误标注规范_表5_错误类型与指标字典的映射（● 主指标　○ 辅助指标）.xlsx  5923  HTTP 200
+16b8cabcf1d3d2d5f71db959436810d5  assets/spec-tables/蛙泳动作错误标注规范_表6_标注字段定义.xlsx  8285  HTTP 200
+300397ab5f6f1f3bf3ad973f4be378b6  assets/spec-tables/蛙泳动作错误标注规范_表7_入库校验规则.xlsx  6376  HTTP 200
+788b885fe42beca7b6ed53286286a245  assets/spec-tables/蛙泳动作错误标注规范_表8_标注字段与规则字段的对应.xlsx  6254  HTTP 200
+b98d1286208cece4a4dba5469e5eb724  assets/spec-tables/蛙泳动作错误标注规范_表9_双人一致性口径与通过门槛.xlsx  6197  HTTP 200
+bd9119fc9f84bf22fe226719aab8da28  assets/spec-tables/蛙泳动作错误标注规范_表10_常见错误标法与正确做法.xlsx  6693  HTTP 200
+09177c59fa16831a0257c6da00010da7  assets/spec-tables/蛙泳动作错误标注规范_表11_批次验收门槛.xlsx  5658  HTTP 200
+f083950e0868dd8b2a70a51ffb3c9666  assets/spec-tables/蛙泳动作错误标注规范_表12_两种机位的安装参数与可判范围.xlsx  5854  HTTP 200
+6214baf0bdc79f1ea985ca2bd63220d3  assets/spec-tables/蛙泳动作错误标注规范_表13_素材技术参数下限.xlsx  5841  HTTP 200
+3d2aa26cf6979f02a3b591756c6256c0  assets/spec-tables/蛙泳动作错误标注规范_表14_素材元数据清单.xlsx  5963  HTTP 200
+8931191a765b67f7473c52233aec3b26  assets/spec-tables/蛙泳动作错误标注规范_表15_示例周期 C02 的四段时间区间.xlsx  5780  HTTP 200
+32870c129cd9d9f8df8da04b27dfc996  assets/spec-tables/蛙泳动作错误标注规范_表16_示例周期的两条错误记录.xlsx  5836  HTTP 200
+35c8f2cf1b1b675ef21772420a85879e  assets/spec-tables/蛙泳动作错误标注规范_表17_术语表.xlsx  7155  HTTP 200
+6d44fc5364b43c21a4f98e09801d097a  assets/spec-tables/蝶泳阶段配置表.xlsx  13058  HTTP 200
+841bfccb2c853e297939d93ecb514708  assets/spec-tables/蝶泳动作错误标注规范_表1_四段划分与规则库 phase 枚举现状的对照.xlsx  5613  HTTP 200
+1d9aaf92b7fb4c0fc256a07ac7e57fc0  assets/spec-tables/蝶泳动作错误标注规范_表2_四级标注对象：标什么、不标什么.xlsx  5779  HTTP 200
+49bb04cbd0d728ecf9ff5bf7ae7e6331  assets/spec-tables/蝶泳动作错误标注规范_表3_四段阶段的起止判据.xlsx  5831  HTTP 200
+ec0ed8c13a4d638594c5552e66a51ba8  assets/spec-tables/蝶泳动作错误标注规范_表4_蝶泳十三类可量化错误.xlsx  6875  HTTP 200
+c3ab2e608f1f20a5a7049212e8d77533  assets/spec-tables/蝶泳动作错误标注规范_表5_错误类型与指标字典的映射（● 主指标　○ 辅助指标）.xlsx  6157  HTTP 200
+bba9e36378ff9f785e719983011655b1  assets/spec-tables/蝶泳动作错误标注规范_表6_标注字段定义.xlsx  8287  HTTP 200
+0fd5fe67821a8522c409812046d44567  assets/spec-tables/蝶泳动作错误标注规范_表7_入库校验规则.xlsx  6383  HTTP 200
+8f10f1b3086ad87b6ede126cc98bcb54  assets/spec-tables/蝶泳动作错误标注规范_表8_标注字段与规则字段的对应.xlsx  6321  HTTP 200
+794c8b343aba50e67d3bf1bc7c296255  assets/spec-tables/蝶泳动作错误标注规范_表9_双人一致性口径与通过门槛.xlsx  6457  HTTP 200
+a9628eb695c8d53fd2c118597f276eaa  assets/spec-tables/蝶泳动作错误标注规范_表10_常见错误标法与正确做法.xlsx  6804  HTTP 200
+8193e5a7e8352aa349615984dc3104fa  assets/spec-tables/蝶泳动作错误标注规范_表11_批次验收门槛.xlsx  5658  HTTP 200
+6802a8a88cd0d0e425e0ada418eb967c  assets/spec-tables/蝶泳动作错误标注规范_表12_两种机位的安装参数与可判范围.xlsx  5866  HTTP 200
+c1f09ed99dd4c6308702295e1120eb23  assets/spec-tables/蝶泳动作错误标注规范_表13_素材技术参数下限.xlsx  5841  HTTP 200
+fc703754bc01b816f5fef9f0c2a46ce4  assets/spec-tables/蝶泳动作错误标注规范_表14_素材元数据清单.xlsx  5963  HTTP 200
+290ef50cca7a4dd34441901f7c5c3ca0  assets/spec-tables/蝶泳动作错误标注规范_表15_示例周期 C02 的四段时间区间.xlsx  5782  HTTP 200
+16702467c5dedac77be6b008727a4c2f  assets/spec-tables/蝶泳动作错误标注规范_表16_示例周期的两条错误记录.xlsx  5744  HTTP 200
+0ea242659029d31c25c7bd5b59ec492a  assets/spec-tables/蝶泳动作错误标注规范_表17_术语表.xlsx  7324  HTTP 200

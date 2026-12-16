@@ -1,6 +1,6 @@
 diff -ruN a/camera.html b/camera.html
 --- a/camera.html	2026-12-17 01:42:56.712507034 +0800
-+++ b/camera.html	2026-12-17 01:54:35.843114380 +0800
++++ b/camera.html	2026-12-17 02:01:18.340613488 +0800
 @@ -3,16 +3,16 @@
  <head>
  <meta charset="utf-8" />
@@ -8,9 +8,9 @@ diff -ruN a/camera.html b/camera.html
 -<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.345</title>
 -<link rel="stylesheet" href="styles.css?v=0.345" />
 -<link rel="stylesheet" href="camera.css?v=0.345" />
-+<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.346-dev</title>
-+<link rel="stylesheet" href="styles.css?v=0.346-dev" />
-+<link rel="stylesheet" href="camera.css?v=0.346-dev" />
++<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.346</title>
++<link rel="stylesheet" href="styles.css?v=0.346" />
++<link rel="stylesheet" href="camera.css?v=0.346" />
  </head>
  <body class="cam-body">
    <header class="toolbar" id="toolbar">
@@ -18,7 +18,7 @@ diff -ruN a/camera.html b/camera.html
        <a class="cam-back" href="index.html" aria-label="返回待判视频">← 返回</a>
        <span class="brand-name">摄像头</span>
 -      <span class="brand-tag">实时骨骼点演示 · V0.345</span>
-+      <span class="brand-tag">实时骨骼点演示 · V0.346-dev</span>
++      <span class="brand-tag">实时骨骼点演示 · V0.346</span>
      </div>
      <div class="toolbar-right">
        <span class="cam-badge">通用演示 · 不接泳姿判错</span>
@@ -127,18 +127,18 @@ diff -ruN a/camera.html b/camera.html
  
    <script src="assets/ort/ort.min.js"></script>
 -  <script src="camera.js?v=0.345"></script>
-+  <script src="camera.js?v=0.346-dev"></script>
++  <script src="camera.js?v=0.346"></script>
  </body>
  </html>
 diff -ruN a/camera.js b/camera.js
 --- a/camera.js	2026-12-17 01:42:56.872507630 +0800
-+++ b/camera.js	2026-12-17 01:48:23.353722666 +0800
++++ b/camera.js	2026-12-17 02:05:20.245515496 +0800
 @@ -1,13 +1,14 @@
 -/* 摄像头实时骨骼点演示（V0.345 性能补丁）
 - * 独立入口：getUserMedia 取流 → 主线程按 rAF 绘制 → 按节流频率把帧交给 Worker 推理
 - * （yolov8n-pose.onnx 输出 56 = 4 框 + 1 人置信度 + 17×3 关键点，一次推理即得框与骨骼）
 - * → 骨架用「最近一次」推理结果叠加，推理与视频刷新彻底解耦。
-+/* 摄像头实时骨骼点演示（V0.346-dev · MediaPipe 轻模型）
++/* 摄像头实时骨骼点演示（V0.346 · MediaPipe 轻模型）
   *
 - * 性能补丁要点：
 - *   1. 推理、letterbox、张量化、解码/NMS 全部在 camera-worker.js 内完成，主线程只剩 drawImage + 骨架；
@@ -163,7 +163,7 @@ diff -ruN a/camera.js b/camera.js
  
 +  var MP_DIR = new URL(ASSET_BASE + 'assets/mediapipe/', document.baseURI).href;
 +  var MP_WASM_DIR = MP_DIR + 'wasm';
-+  var MP_BUNDLE_URL = MP_DIR + 'vision_bundle.mjs?v=0.346-dev';
++  var MP_BUNDLE_URL = MP_DIR + 'vision_bundle.js?v=0.346';
 +  var MP_MODEL_URL = MP_DIR + 'pose_landmarker_lite.task';
 +
    var MODEL_URL = new URL(ASSET_BASE + 'assets/models/yolov8n-pose.onnx', document.baseURI).href;
@@ -779,15 +779,15 @@ diff -ruN a/camera.js b/camera.js
        };
 diff -ruN a/index.html b/index.html
 --- a/index.html	2026-12-17 01:42:48.812477615 +0800
-+++ b/index.html	2026-12-17 01:46:12.973237816 +0800
++++ b/index.html	2026-12-17 02:01:17.892611807 +0800
 @@ -3,15 +3,15 @@
  <head>
  <meta charset="utf-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1" />
 -<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.345</title>
 -<link rel="stylesheet" href="styles.css?v=0.345" />
-+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.346-dev</title>
-+<link rel="stylesheet" href="styles.css?v=0.346-dev" />
++<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.346</title>
++<link rel="stylesheet" href="styles.css?v=0.346" />
  </head>
  <body>
    <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
@@ -795,7 +795,7 @@ diff -ruN a/index.html b/index.html
      <div class="brand">
        <span class="brand-name">救生员和裁判的 AI 助手</span>
 -      <span class="brand-tag">V0.345 · 技术验证 DEMO</span>
-+      <span class="brand-tag">V0.346-dev · 技术验证 DEMO</span>
++      <span class="brand-tag">V0.346 · 技术验证 DEMO</span>
      </div>
      <div class="toolbar-right">
        <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -808,19 +808,19 @@ diff -ruN a/index.html b/index.html
 -  <script src="coach-ai.config.js?v=0.345"></script>
 -  <script src="coach-ai.js?v=0.345"></script>
 -  <script src="app.js?v=0.345"></script>
-+  <script src="spec-tables.js?v=0.346-dev"></script>
-+  <script src="coach-lib.js?v=0.346-dev"></script>
-+  <script src="coach-ai.config.js?v=0.346-dev"></script>
-+  <script src="coach-ai.js?v=0.346-dev"></script>
-+  <script src="app.js?v=0.346-dev"></script>
++  <script src="spec-tables.js?v=0.346"></script>
++  <script src="coach-lib.js?v=0.346"></script>
++  <script src="coach-ai.config.js?v=0.346"></script>
++  <script src="coach-ai.js?v=0.346"></script>
++  <script src="app.js?v=0.346"></script>
  </body>
  </html>
 diff -ruN a/start.command b/start.command
 --- a/start.command	1970-01-01 08:00:00.000000000 +0800
-+++ b/start.command	2026-12-17 01:54:46.583154218 +0800
++++ b/start.command	2026-12-17 02:01:19.212616758 +0800
 @@ -0,0 +1,16 @@
 +#!/bin/bash
-+# 《冠军路》技术 DEMO 本地启动脚本（V0.346-dev · MediaPipe 摄像头版）
++# 《冠军路》技术 DEMO 本地启动脚本（V0.346 · MediaPipe 摄像头版）
 +# 双击运行：在本目录起一个只监听 127.0.0.1 的静态服务器，并用默认浏览器打开。
 +# 说明：MediaPipe 的 wasm / ES module / 模型都通过 fetch 加载，必须走 http，
 +#       直接双击 index.html 用 file:// 打开会失败。

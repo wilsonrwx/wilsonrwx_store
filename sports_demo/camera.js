@@ -1,4 +1,4 @@
-/* 摄像头实时骨骼点演示（V0.346-dev · MediaPipe 轻模型）
+/* 摄像头实时骨骼点演示（V0.346 · MediaPipe 轻模型）
  *
  * 双引擎，默认 MediaPipe：
  *   1. mediapipe（默认）：@mediapipe/tasks-vision + pose_landmarker_lite.task，
@@ -30,7 +30,7 @@
 
   var MP_DIR = new URL(ASSET_BASE + 'assets/mediapipe/', document.baseURI).href;
   var MP_WASM_DIR = MP_DIR + 'wasm';
-  var MP_BUNDLE_URL = MP_DIR + 'vision_bundle.mjs?v=0.346-dev';
+  var MP_BUNDLE_URL = MP_DIR + 'vision_bundle.js?v=0.346';
   var MP_MODEL_URL = MP_DIR + 'pose_landmarker_lite.task';
 
   var MODEL_URL = new URL(ASSET_BASE + 'assets/models/yolov8n-pose.onnx', document.baseURI).href;
