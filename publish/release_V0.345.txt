@@ -1,0 +1,82 @@
+V0.345 发布记录（摄像头 Worker 推理性能补丁 + COOP/COEP 试验）
+================================================================
+
+站点
+  site_id       : 37j9fxco3g2crbn6cw1
+  url           : https://37j9fxco3g2crbn6cw1.traesite.cn
+  deploy_type   : function-web（nodejs20，build.sh -> dist，run.sh，port 8000）
+  static_routes : /assets/（平台静态托管，不进 package.zip）
+
+发布前备份（backup_V0.344/，可据此回滚比对）
+  index.html   95a4f28797687ec749ae93d94631e2f5  19831 B
+  app.js       870371659b4b572e50dd402be0dc4ac9  623321 B
+  styles.css   53cae95a1c5ef59c3184960f2b7d90e5  66373 B
+  camera.html  aa50c088e5f6547b4283c476b0a86326   6146 B
+  camera.js    82da2abe443b24beb8aaaa586fe19e2e  23686 B
+  camera.css   e6b879b84bd677e20ce6bc11f22ddcff   5975 B
+  camera-worker.js  不存在（V0.345 新增）
+  采集时间     2026-12-16T16:36:55Z
+  回滚点       dep_6b22b92dae6999eeddbb60ac / res_6b22b95e6c1367eb691f6f4e
+
+本次发布（共 3 次部署，前两次为跨源隔离试验）
+  1) dep_6b22be5786619da0efffd1e3  成功  COEP=require-corp      -> 线上 wasm 多线程不可用（见下）
+  2) dep_6b22c0067debe695b1b2cfd0  成功  COEP=credentialless    -> 同样不可用
+  3) dep_6b22c089ae512958fce63f02  成功  已回退响应头（正式版）
+       release res_6b22c0b3a1a9bd73ae86837a
+       route_revision 2691610
+       source_size 465522 B / assets 25570767 B / 106 个文件
+
+  标题：V0.345 摄像头 Worker 推理性能补丁（回退跨源隔离响应头）
+  app_tags：101（Education and knowledge）, 223（Health and wellness）
+
+版本号变更：0.344 -> 0.345
+  index.html  : <title>、品牌标签、6 处 ?v=（styles.css / spec-tables.js / coach-lib.js /
+                coach-ai.config.js / coach-ai.js / app.js）
+  camera.html : <title>、品牌标签、3 处 ?v=（styles.css / camera.css / camera.js）
+  styles.css / camera.js / camera.css / camera-worker.js 的注释版本号一并改为 V0.345
+
+内容变更（只动摄像头页，判错链路零改动）
+  - 新增 camera-worker.js：letterbox、张量化、session.run、解码+NMS 全部在 Worker 内；
+  - camera.js：主线程只做 drawImage + 骨架叠加；推理节流 5/8/10/15 FPS（默认 8），
+    单帧背压；新增性能面板与 __CAMERA_DEBUG__ 指标；
+  - camera.html / camera.css：新增「性能」卡片与推理频率、WebGPU 实验开关；
+  - index.html 仅改版本号；app.js 与 V0.344 完全一致（MD5 相同）。
+
+COOP/COEP 试验结论（重要）
+  响应头可由站点服务端下发并被 CDN 透传：
+    curl -I 可见 cross-origin-opener-policy: same-origin + cross-origin-embedder-policy: ...
+    浏览器 self.crossOriginIsolated === true，SharedArrayBuffer 可用。
+  但 onnxruntime-web 的 wasm 多线程（numThreads=4）在本托管上无法完成初始化：
+    单线程  numThreads=1 -> ready，loadMs 约 1.0–1.1 s
+    多线程  numThreads=4 -> 卡在 init，40 s 超时，Network 记为
+            net::ERR_BLOCKED_BY_RESPONSE / blockedReason=coep-frame-resource-needs-coep-header
+    require-corp 与 credentialless 两种 COEP 取值结果一致。
+  判定：pthread 子 worker 的脚本响应经网关/CDN 后不满足跨源隔离校验，本托管不支持
+        wasm 多线程；COEP 反而会让摄像头页模型加载卡死，故已回退响应头。
+  最终线上状态：无 COOP/COEP，crossOriginIsolated=false，wasm 单线程，
+                推理 2.2 FPS，视频 60 FPS（Worker 解耦生效）。
+
+发布后校验（线上实测）
+  MD5（7 个文件全部与本地一致）
+    051021bcc6a7ae0f2dfa8e4f86d38299  index.html
+    870371659b4b572e50dd402be0dc4ac9  app.js（与 V0.344 相同）
+    de659206bb4258c9ea7cf499f394349a  styles.css
+    96fd87235c4fb485010f26e2d9050946  camera.html
+    81ccca3e22336c1f5d7f0991c8620576  camera.js
+    c72da24ea8b386f05a03678441943722  camera.css
+    7416d8ce7edad666543d8aea2a759ac8  camera-worker.js
+  <title> 救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.345
+  品牌标签 V0.345 · 技术验证 DEMO；?v=0.345 恰好 6 处；camera.html 3 处
+  /assets/models/yolov8n-pose.onnx             200  13484153 B
+  /assets/ort/ort.min.js                       200   443678 B
+  /assets/ort/ort-wasm-simd-loader.js          200    24503 B
+  /assets/ort/ort-wasm-simd-threaded.wasm      200 11018731 B
+  /assets/spec-tables/manifest.json            200    11129 B（count 90）
+  抽样 xlsx（蛙泳阶段配置表、蝶泳阶段配置表）  200
+  浏览器端（Chrome + fake camera）：
+    4 个 tab 并列 [judge,std,spec,camera]，第 4 个懒加载、进 tab 取流、切走停流、再进恢复；
+    模型「就绪」、检出 3 人；视频 59.9 FPS、主线程 long task 0 次、推理 2.2 FPS / 443 ms；
+    无未捕获 JS 异常；标准动作库与规范表格 tab 行为不变。
+
+回滚
+  sh trae-deploy deployments rollback --site-id 37j9fxco3g2crbn6cw1 --deployment-id dep_6b22b92dae6999eeddbb60ac

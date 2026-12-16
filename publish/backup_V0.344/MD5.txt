@@ -1,0 +1,7 @@
+95a4f28797687ec749ae93d94631e2f5  index.html
+870371659b4b572e50dd402be0dc4ac9  app.js
+53cae95a1c5ef59c3184960f2b7d90e5  styles.css
+aa50c088e5f6547b4283c476b0a86326  camera.html
+82da2abe443b24beb8aaaa586fe19e2e  camera.js
+e6b879b84bd677e20ce6bc11f22ddcff  camera.css
+captured_at=2026-12-16T16:36:55Z

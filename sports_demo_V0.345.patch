@@ -1,0 +1,1358 @@
+diff --git a/sports_demo/camera-worker.js b/sports_demo/camera-worker.js
+new file mode 100644
+index 0000000..b9e5f60
+--- /dev/null
++++ b/sports_demo/camera-worker.js
+@@ -0,0 +1,295 @@
++/* 摄像头页 · 姿态推理 Worker（V0.345 性能补丁）
++ *
++ * 目的：把「letterbox + 张量化 + ONNX 推理 + 解码/NMS」从主线程搬到这里，
++ * 主线程只保留 video → canvas 绘制与骨架叠加，视频帧率不再被推理阻塞。
++ *
++ * 协议（main → worker）：
++ *   { type:'init', opts:{ modelUrl, preferWebgpu, numThreads, inSize, confMin, iouMax, minBoxArea } }
++ *   { type:'frame', seq, bitmap }   // ImageBitmap，零拷贝转移
++ * 协议（worker → main）：
++ *   { type:'progress', phase:'download'|'init', pct }
++ *   { type:'ready', ep, threads, input, output, loadMs }
++ *   { type:'result', seq, persons, costMs, runMs, prepMs, ep }
++ *   { type:'error', stage, message }
++ *   { type:'log', msg }
++ *
++ * 注意：本 Worker 只持有一个 session（不会因每帧重复创建），推理频率由主线程节流。
++ */
++'use strict';
++
++var ORT_PATH = new URL('assets/ort/ort.min.js', self.location.href).href;
++var WASM_MJS = new URL('assets/ort/ort-wasm-simd-loader.js', self.location.href).href;
++var WASM_BIN = new URL('assets/ort/ort-wasm-simd-threaded.wasm', self.location.href).href;
++
++var session = null;
++var inputName = 'images';
++var outputName = 'output0';
++var ep = 'wasm';
++var ortLoaded = false;
++var cfg = {
++  inSize: 640,
++  confMin: 0.35,
++  iouMax: 0.45,
++  minBoxArea: 0.0015
++};
++
++// 640×640 的 letterbox 画布与张量缓冲在 Worker 内复用，避免每帧分配
++var canvas = null;
++var cctx = null;
++var f32 = null;
++
++function post(msg) { self.postMessage(msg); }
++function log(msg) { post({ type: 'log', msg: msg }); }
++
++function ortEnsure() {
++  if (ortLoaded) return;
++  importScripts(ORT_PATH);
++  ortLoaded = true;
++}
++
++function fetchBuffer(url, onProgress) {
++  return fetch(url).then(function (res) {
++    if (!res.ok) throw new Error('HTTP ' + res.status);
++    var total = Number(res.headers.get('content-length') || 0) || 0;
++    if (!res.body || !res.body.getReader) return res.arrayBuffer();
++    var reader = res.body.getReader();
++    var chunks = [];
++    var loaded = 0;
++    return (function pump() {
++      return reader.read().then(function (r) {
++        if (r.done) {
++          var buf = new Uint8Array(loaded);
++          var off = 0;
++          chunks.forEach(function (c) { buf.set(c, off); off += c.length; });
++          return buf.buffer;
++        }
++        chunks.push(r.value);
++        loaded += r.value.length;
++        if (onProgress && total) onProgress(loaded / total);
++        return pump();
++      });
++    })();
++  });
++}
++
++function setupBuffers(inSize) {
++  if (canvas && canvas.width === inSize) return;
++  canvas = new OffscreenCanvas(inSize, inSize);
++  cctx = canvas.getContext('2d', { willReadFrequently: true });
++  f32 = new Float32Array(inSize * inSize * 3);
++}
++
++function init(opts) {
++  cfg = {
++    inSize: opts.inSize || 640,
++    confMin: opts.confMin != null ? opts.confMin : 0.35,
++    iouMax: opts.iouMax != null ? opts.iouMax : 0.45,
++    minBoxArea: opts.minBoxArea != null ? opts.minBoxArea : 0.0015
++  };
++  setupBuffers(cfg.inSize);
++
++  if (session) {
++    post({ type: 'ready', ep: ep, threads: opts.numThreads || 1, input: inputName, output: outputName, loadMs: 0, reuse: true });
++    return;
++  }
++
++  var t0 = performance.now();
++  try {
++    ortEnsure();
++  } catch (e) {
++    post({ type: 'error', stage: 'ort', message: '加载 onnxruntime-web 失败：' + (e && e.message ? e.message : e) });
++    return;
++  }
++
++  // 与 app.js 同口径：静态站点按扩展名推断 MIME，.mjs 会被当二进制，故显式指定胶水与 wasm
++  ort.env.wasm.wasmPaths = { mjs: WASM_MJS, wasm: WASM_BIN };
++  ort.env.wasm.numThreads = opts.numThreads || 1;
++  ort.env.wasm.simd = true;
++  ort.env.logLevel = 'error';
++
++  post({ type: 'progress', phase: 'download', pct: 0 });
++  fetchBuffer(opts.modelUrl, function (p) {
++    post({ type: 'progress', phase: 'download', pct: p });
++  }).then(function (buf) {
++    post({ type: 'progress', phase: 'init', pct: 1 });
++
++    // 先严格试 webgpu：当前 assets/ort 是非 jsep 构建，不含 webgpu EP，
++    // 这里失败即代表「本构建无 WebGPU」，如实回退 wasm 并在面板标注。
++    if (opts.preferWebgpu) {
++      return ort.InferenceSession.create(buf, {
++        executionProviders: ['webgpu'],
++        graphOptimizationLevel: 'all'
++      }).then(function (s) {
++        ep = 'webgpu';
++        return s;
++      }, function (err) {
++        log('WebGPU EP 不可用（' + (err && err.message ? err.message : err) + '），回退 wasm');
++        ep = 'wasm（webgpu 回退）';
++        return ort.InferenceSession.create(buf, {
++          executionProviders: ['wasm'],
++          graphOptimizationLevel: 'all'
++        });
++      });
++    }
++    ep = 'wasm';
++    return ort.InferenceSession.create(buf, {
++      executionProviders: ['wasm'],
++      graphOptimizationLevel: 'all'
++    });
++  }).then(function (s) {
++    session = s;
++    inputName = (s.inputNames && s.inputNames[0]) || 'images';
++    outputName = (s.outputNames && s.outputNames[0]) || 'output0';
++    post({
++      type: 'ready',
++      ep: ep,
++      threads: ort.env.wasm.numThreads || 1,
++      input: inputName,
++      output: outputName,
++      loadMs: Math.round(performance.now() - t0)
++    });
++  }).catch(function (err) {
++    session = null;
++    post({ type: 'error', stage: 'init', message: (err && err.message ? err.message : String(err)) });
++  });
++}
++
++/** 输出布局兼容 [1,56,8400] 与 [1,8400,56]；56 = 4 框 + 1 置信度 + 17×3 关键点 */
++function decode(tensor) {
++  var o = tensor.data;
++  var dims = tensor.dims;
++  var C = 56;
++  var channelMajor = dims.length === 3 && dims[1] === C;
++  var n = channelMajor ? dims[2] : dims[1];
++  var stride = channelMajor ? dims[2] : C;
++  var cand = [];
++  var i;
++
++  for (i = 0; i < n; i++) {
++    var score = channelMajor ? o[4 * stride + i] : o[i * C + 4];
++    if (score < cfg.confMin) continue;
++    var cx = channelMajor ? o[i] : o[i * C];
++    var cy = channelMajor ? o[stride + i] : o[i * C + 1];
++    var bw = channelMajor ? o[stride * 2 + i] : o[i * C + 2];
++    var bh = channelMajor ? o[stride * 3 + i] : o[i * C + 3];
++    var k = new Float32Array(17 * 3);
++    for (var j = 0; j < 17; j++) {
++      var b = 5 + j * 3;
++      k[j * 3] = channelMajor ? o[b * stride + i] : o[i * C + b];
++      k[j * 3 + 1] = channelMajor ? o[(b + 1) * stride + i] : o[i * C + b + 1];
++      k[j * 3 + 2] = channelMajor ? o[(b + 2) * stride + i] : o[i * C + b + 2];
++    }
++    cand.push({
++      x1: cx - bw / 2, y1: cy - bh / 2, x2: cx + bw / 2, y2: cy + bh / 2,
++      score: score, k: k
++    });
++  }
++
++  // 人体单类 NMS
++  cand.sort(function (a, b) { return b.score - a.score; });
++  var kept = [];
++  for (var c = 0; c < cand.length; c++) {
++    var box = cand[c];
++    var ok = true;
++    for (var m = 0; m < kept.length; m++) {
++      var a = kept[m];
++      var ix = Math.max(0, Math.min(box.x2, a.x2) - Math.max(box.x1, a.x1));
++      var iy = Math.max(0, Math.min(box.y2, a.y2) - Math.max(box.y1, a.y1));
++      var inter = ix * iy;
++      var uni = (box.x2 - box.x1) * (box.y2 - box.y1) +
++        (a.x2 - a.x1) * (a.y2 - a.y1) - inter;
++      if (uni > 0 && inter / uni > cfg.iouMax) { ok = false; break; }
++    }
++    if (ok) kept.push(box);
++    if (kept.length >= 6) break;
++  }
++  return kept;
++}
++
++/** letterbox 坐标 → 画面像素坐标；关键点存归一化坐标（0–1），绘制时乘画布宽高 */
++function toImage(candList, prep) {
++  var out = [];
++  for (var i = 0; i < candList.length; i++) {
++    var b = candList[i];
++    var x1 = (b.x1 - prep.ox) / prep.scale;
++    var y1 = (b.y1 - prep.oy) / prep.scale;
++    var x2 = (b.x2 - prep.ox) / prep.scale;
++    var y2 = (b.y2 - prep.oy) / prep.scale;
++    var w = x2 - x1;
++    var h = y2 - y1;
++    if (!(w > 6) || !(h > 6) || w * h < cfg.minBoxArea * prep.w * prep.h) continue;
++    var k = new Float32Array(17 * 3);
++    for (var j = 0; j < 17; j++) {
++      k[j * 3] = ((b.k[j * 3] - prep.ox) / prep.scale) / prep.w;
++      k[j * 3 + 1] = ((b.k[j * 3 + 1] - prep.oy) / prep.scale) / prep.h;
++      k[j * 3 + 2] = b.k[j * 3 + 2];
++    }
++    out.push({ x: x1, y: y1, w: w, h: h, score: b.score, k: k });
++  }
++  out.sort(function (a, b) { return b.w * b.h - a.w * a.h; });
++  return out;
++}
++
++function disposeTensor(t) {
++  try { if (t && typeof t.dispose === 'function') t.dispose(); } catch (e) {}
++}
++
++function runFrame(msg) {
++  if (!session) { post({ type: 'error', stage: 'run', message: '模型尚未就绪' }); return; }
++  var t0 = performance.now();
++  var bmp = msg.bitmap;
++  var w = bmp.width;
++  var h = bmp.height;
++  var IN = cfg.inSize;
++  var scale = Math.min(IN / w, IN / h);
++  var nw = Math.round(w * scale);
++  var nh = Math.round(h * scale);
++  var ox = (IN - nw) / 2;
++  var oy = (IN - nh) / 2;
++
++  cctx.fillStyle = 'rgb(114,114,114)';
++  cctx.fillRect(0, 0, IN, IN);
++  cctx.drawImage(bmp, 0, 0, w, h, ox, oy, nw, nh);
++  if (typeof bmp.close === 'function') bmp.close();
++
++  var px = cctx.getImageData(0, 0, IN, IN).data;
++  var area = IN * IN;
++  var data = f32;
++  for (var i = 0, p = 0; p < area; i += 4, p++) {
++    data[p] = px[i] / 255;
++    data[p + area] = px[i + 1] / 255;
++    data[p + area * 2] = px[i + 2] / 255;
++  }
++  var prepMs = performance.now() - t0;
++
++  var input = new ort.Tensor('float32', data, [1, 3, IN, IN]);
++  var feed = {};
++  feed[inputName] = input;
++  var t1 = performance.now();
++
++  session.run(feed).then(function (res) {
++    var runMs = performance.now() - t1;
++    var list = toImage(decode(res[outputName]), { ox: ox, oy: oy, scale: scale, w: w, h: h });
++    Object.keys(res).forEach(function (k) { disposeTensor(res[k]); });
++    disposeTensor(input);
++    post({
++      type: 'result',
++      seq: msg.seq,
++      persons: list,
++      costMs: Math.round(performance.now() - t0),
++      runMs: Math.round(runMs),
++      prepMs: Math.round(prepMs),
++      ep: ep
++    });
++  }).catch(function (err) {
++    disposeTensor(input);
++    post({ type: 'error', stage: 'run', message: (err && err.message ? err.message : String(err)) });
++  });
++}
++
++self.onmessage = function (e) {
++  var m = e.data;
++  if (!m || !m.type) return;
++  if (m.type === 'init') init(m.opts || {});
++  else if (m.type === 'frame') runFrame(m);
++};
+diff --git a/sports_demo/camera.css b/sports_demo/camera.css
+index 00e802c..b7bd04d 100644
+--- a/sports_demo/camera.css
++++ b/sports_demo/camera.css
+@@ -1,4 +1,4 @@
+-/* 摄像头实时骨骼点演示（V0.344 原型）
++/* 摄像头实时骨骼点演示（V0.345 性能补丁）
+  * 只新增本页样式；颜色与控件沿用 styles.css 的变量与 .btn / .switch 组件。 */
+ 
+ .cam-body { min-height: 100vh; }
+@@ -191,6 +191,36 @@
+ .cam-actions { margin-top: 10px; }
+ .cam-actions .btn { padding: 8px 12px; font-size: 13px; }
+ 
++/* ---------- 性能面板 ---------- */
++.cam-rate {
++  font-family: inherit;
++  font-size: 12.5px;
++  padding: 4px 8px;
++  border: 1px solid var(--line);
++  border-radius: 7px;
++  background: #fff;
++  color: var(--ink);
++}
++.cam-check {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  margin-top: 12px;
++  font-size: 12.5px;
++  line-height: 1.5;
++  color: var(--ink-2);
++  cursor: pointer;
++}
++.cam-check input { flex: 0 0 auto; }
++.cam-tip code {
++  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
++  font-size: 11.5px;
++  padding: 1px 4px;
++  border-radius: 4px;
++  background: #eef1f6;
++  color: var(--ink-2);
++}
++
+ .cam-legend { list-style: none; margin: 0; padding: 0; }
+ .cam-legend li {
+   display: flex;
+diff --git a/sports_demo/camera.html b/sports_demo/camera.html
+index d0e4a6f..eb23499 100644
+--- a/sports_demo/camera.html
++++ b/sports_demo/camera.html
+@@ -3,16 +3,16 @@
+ <head>
+ <meta charset="utf-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+-<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.344</title>
+-<link rel="stylesheet" href="styles.css?v=0.344" />
+-<link rel="stylesheet" href="camera.css?v=0.344" />
++<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.345</title>
++<link rel="stylesheet" href="styles.css?v=0.345" />
++<link rel="stylesheet" href="camera.css?v=0.345" />
+ </head>
+ <body class="cam-body">
+   <header class="toolbar" id="toolbar">
+     <div class="brand">
+       <a class="cam-back" href="index.html" aria-label="返回待判视频">← 返回</a>
+       <span class="brand-name">摄像头</span>
+-      <span class="brand-tag">实时骨骼点演示 · V0.344</span>
++      <span class="brand-tag">实时骨骼点演示 · V0.345</span>
+     </div>
+     <div class="toolbar-right">
+       <span class="cam-badge">通用演示 · 不接泳姿判错</span>
+@@ -94,24 +94,66 @@
+       </section>
+ 
+       <section class="cam-card">
+-        <h2 class="cam-card-title">当前画面</h2>
++        <h2 class="cam-card-title">性能</h2>
+         <ul class="cam-status">
+           <li class="cam-status-row">
+-            <span class="cam-status-key">分辨率</span>
++            <span class="cam-status-key">摄像头分辨率</span>
+             <span class="cam-status-val" id="stRes">--</span>
+           </li>
+           <li class="cam-status-row">
+-            <span class="cam-status-key">模型输入</span>
+-            <span class="cam-status-val" id="stInput">640 × 640</span>
++            <span class="cam-status-key">视频 FPS</span>
++            <span class="cam-status-val" id="stVideoFps">0.0 FPS</span>
+           </li>
+           <li class="cam-status-row">
+-            <span class="cam-status-key">推理帧率</span>
++            <span class="cam-status-key">绘制 FPS</span>
++            <span class="cam-status-val" id="stDrawFps">0.0 FPS</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">推理 FPS</span>
+             <span class="cam-status-val" id="stFps">0.0 FPS</span>
+           </li>
+           <li class="cam-status-row">
+-            <span class="cam-status-key">单帧耗时</span>
++            <span class="cam-status-key">单帧推理耗时</span>
+             <span class="cam-status-val" id="stCost">-- ms</span>
+           </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">Execution Provider</span>
++            <span class="cam-status-val" id="stEp">wasm</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">wasm 线程数</span>
++            <span class="cam-status-val" id="stThreads">1</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">主线程长任务</span>
++            <span class="cam-status-val" id="stLong">0 次 · 最长 0 ms</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">推理频率</span>
++            <span class="cam-status-val">
++              <select class="cam-rate" id="camRate" aria-label="推理频率">
++                <option value="5">5 FPS</option>
++                <option value="8" selected>8 FPS</option>
++                <option value="10">10 FPS</option>
++                <option value="15">15 FPS</option>
++              </select>
++            </span>
++          </li>
++        </ul>
++        <label class="cam-check">
++          <input type="checkbox" id="camWebgpu" />
++          <span>尝试 WebGPU（实验，失败自动回退 wasm）</span>
++        </label>
++        <p class="cam-tip" id="camPerfTip">推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加，因此视频帧率不随推理耗时下降。</p>
++      </section>
++
++      <section class="cam-card">
++        <h2 class="cam-card-title">当前画面</h2>
++        <ul class="cam-status">
++          <li class="cam-status-row">
++            <span class="cam-status-key">模型输入</span>
++            <span class="cam-status-val" id="stInput">640 × 640</span>
++          </li>
+           <li class="cam-status-row">
+             <span class="cam-status-key">画面人数</span>
+             <span class="cam-status-val" id="stPersons">0</span>
+@@ -137,6 +179,6 @@
+   </div>
+ 
+   <script src="assets/ort/ort.min.js"></script>
+-  <script src="camera.js?v=0.344"></script>
++  <script src="camera.js?v=0.345"></script>
+ </body>
+ </html>
+diff --git a/sports_demo/camera.js b/sports_demo/camera.js
+index d42f6b9..a5684a0 100644
+--- a/sports_demo/camera.js
++++ b/sports_demo/camera.js
+@@ -1,7 +1,14 @@
+-/* 摄像头实时骨骼点演示（V0.344 原型）
+- * 独立入口：getUserMedia 取流 → 逐帧抽帧 → 复用 yolov8n-pose.onnx 单阶段推理
+- * （该模型输出 56 = 4 框 + 1 人置信度 + 17×3 关键点，因此一次推理即得人体框与骨骼点）
+- * → 叠加绘制到同一块 canvas。
++/* 摄像头实时骨骼点演示（V0.345 性能补丁）
++ * 独立入口：getUserMedia 取流 → 主线程按 rAF 绘制 → 按节流频率把帧交给 Worker 推理
++ * （yolov8n-pose.onnx 输出 56 = 4 框 + 1 人置信度 + 17×3 关键点，一次推理即得框与骨骼）
++ * → 骨架用「最近一次」推理结果叠加，推理与视频刷新彻底解耦。
++ *
++ * 性能补丁要点：
++ *   1. 推理、letterbox、张量化、解码/NMS 全部在 camera-worker.js 内完成，主线程只剩 drawImage + 骨架；
++ *   2. 推理节流到 5/8/10/15 FPS（默认 8），视频刷新仍按显示器 rAF（30/60 FPS）走；
++ *   3. 单帧只允许一个在飞请求（backpressure），不会排队堆积、不会重复创建 session；
++ *   4. 面板新增 视频 FPS / 绘制 FPS / 推理 FPS / 单帧耗时 / EP / wasm 线程 / 主线程长任务。
++ *
+  * 边界：只做通用骨骼点演示，不接泳姿判错、不写 IndexedDB、不改「上传视频 → 判错」链路。
+  */
+ (function () {
+@@ -20,8 +27,8 @@
+     return '/';
+   })();
+ 
+-  var MODEL_URL = ASSET_BASE + 'assets/models/yolov8n-pose.onnx';
+-  var MODEL_BYTES = 13484153;
++  var MODEL_URL = new URL(ASSET_BASE + 'assets/models/yolov8n-pose.onnx', document.baseURI).href;
++  var WORKER_URL = new URL(ASSET_BASE + 'camera-worker.js', document.baseURI).href;
+ 
+   var IN_SIZE = 640;          // 与 app.js 的 DET_SIZE 一致
+   var CONF_MIN = 0.35;        // 人体框置信度下限（同 app.js DET_SCORE_MIN）
+@@ -31,14 +38,15 @@
+   var MIN_BOX_AREA = 0.0015;  // 过小框多为反光误检（同 app.js）
+   var POSE_MIN_MEAN = 0.22;   // 关键点平均置信度下限，低于此值只画框
+ 
++  var DEFAULT_INFER_RATE = 8; // 推理目标帧率（5–10 FPS 足够，视频刷新不受影响）
++  var RATES = [5, 8, 10, 15];
++
+   var COCO_SKELETON = [
+     [0, 1], [0, 2], [1, 3], [2, 4],
+     [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
+     [5, 11], [6, 12], [11, 12],
+     [11, 13], [13, 15], [12, 14], [14, 16]
+   ];
+-  var KPT_NAME = ['鼻', '左眼', '右眼', '左耳', '右耳', '左肩', '右肩', '左肘', '右肘',
+-    '左腕', '右腕', '左髋', '右髋', '左膝', '右膝', '左踝', '右踝'];
+ 
+   // ---------------------------------------------------------------- DOM
+   function $(id) { return document.getElementById(id); }
+@@ -53,32 +61,48 @@
+   var swBones = $('swBones');
+   var swBoxes = $('swBoxes');
+   var swMirror = $('swMirror');
++  var swWebgpu = $('camWebgpu');
++  var rateSelect = $('camRate');
+   var deviceWrap = $('camDeviceWrap');
+   var deviceSelect = $('camDevice');
+   var progressWrap = $('camProgress');
+   var progressBar = $('camProgressBar');
+   var logEl = $('camLog');
+ 
+-  // ---------------------------------------------------------------- 预处理器
+-  var prepCanvas = document.createElement('canvas');
+-  prepCanvas.width = IN_SIZE;
+-  prepCanvas.height = IN_SIZE;
+-  var prepCtx = prepCanvas.getContext('2d', { willReadFrequently: true });
+-  var prepBuf = new Float32Array(IN_SIZE * IN_SIZE * 3);
+-
+   // ---------------------------------------------------------------- 状态
+-  var session = null;
++  var worker = null;
++  var workerReady = false;
++  var workerBusy = false;
++  var bitmapPending = false;
++  var workerInfo = { ep: '—', threads: 0, input: 'images', output: 'output0' };
+   var modelLoading = false;
+-  var sessionInput = 'images';
++  var preferWebgpu = false;
++
+   var stream = null;
+   var loopId = 0;
+-  var inferBusy = false;
+   var running = false;
+ 
+-  var frameCount = 0;
+-  var fpsWindowAt = 0;
+-  var fps = 0;
++  var inferRate = DEFAULT_INFER_RATE;
++  var lastPostAt = 0;
++  var inferSeq = 0;
++  var inferDone = 0;
++
++  // 指标窗口（每 1 秒结算一次，避免频繁写 DOM）
++  var winAt = 0;
++  var winInfer = 0;
++  var winVideo = 0;
++  var winDraw = 0;
++  var fps = 0;            // 推理 FPS
++  var videoFps = 0;       // 摄像头解码帧率（rVFC）
++  var drawFps = 0;        // 主线程绘制帧率（rAF）
++  var useVfc = false;
+   var lastCost = 0;
++  var lastRunMs = 0;
++  var lastPrepMs = 0;
++
++  var longCount = 0;
++  var longMax = 0;
++
+   var persons = [];
+   var personCount = 0;
+ 
+@@ -104,80 +128,158 @@
+     progressBar.style.width = Math.max(0, Math.min(100, pct * 100)).toFixed(1) + '%';
+   }
+ 
+-  // ---------------------------------------------------------------- 模型
+-  function fetchBuffer(url, onProgress) {
+-    return fetch(url).then(function (res) {
+-      if (!res.ok) throw new Error('HTTP ' + res.status);
+-      var total = Number(res.headers.get('content-length') || 0) || MODEL_BYTES;
+-      if (!res.body || !res.body.getReader) {
+-        return res.arrayBuffer();
+-      }
+-      var reader = res.body.getReader();
+-      var chunks = [];
+-      var loaded = 0;
+-      return (function pump() {
+-        return reader.read().then(function (r) {
+-          if (r.done) {
+-            var buf = new Uint8Array(loaded);
+-            var off = 0;
+-            chunks.forEach(function (c) { buf.set(c, off); off += c.length; });
+-            return buf.buffer;
++  // ---------------------------------------------------------------- 主线程长任务
++  // 只统计本页主线程的 longtask（>50ms）。改造前每帧都是 400ms+ 长任务，改造后应接近 0。
++  try {
++    if (typeof PerformanceObserver === 'function') {
++      new PerformanceObserver(function (list) {
++        list.getEntries().forEach(function (e) {
++          if (e.duration > 50) {
++            longCount += 1;
++            if (e.duration > longMax) longMax = e.duration;
+           }
+-          chunks.push(r.value);
+-          loaded += r.value.length;
+-          if (onProgress && total) onProgress(loaded / total);
+-          return pump();
+         });
+-      })();
+-    });
++      }).observe({ entryTypes: ['longtask'] });
++    }
++  } catch (e) {}
++
++  // ---------------------------------------------------------------- Worker
++  function onWorkerMessage(e) {
++    var m = e.data;
++    if (!m || !m.type) return;
++    if (m.type === 'log') { log(m.msg); return; }
++    if (m.type === 'progress') {
++      if (m.phase === 'download') {
++        setModel('下载中 ' + Math.round((m.pct || 0) * 100) + '%');
++        showProgress(m.pct);
++      } else {
++        setModel('初始化中…');
++      }
++      return;
++    }
++    if (m.type === 'ready') {
++      workerReady = true;
++      modelLoading = false;
++      showProgress(null);
++      workerInfo.ep = m.ep || 'wasm';
++      workerInfo.threads = m.threads || 1;
++      workerInfo.input = m.input || 'images';
++      workerInfo.output = m.output || 'output0';
++      setModel(m.reuse ? '就绪' : '就绪 · ' + (m.loadMs / 1000).toFixed(1) + 's');
++      $('stEp').textContent = workerInfo.ep;
++      $('stThreads').textContent = String(workerInfo.threads);
++      log('模型就绪 · 输入 ' + JSON.stringify(workerInfo.input) + ' · 输出 ' +
++        JSON.stringify(workerInfo.output) + ' · EP=' + workerInfo.ep +
++        ' · threads=' + workerInfo.threads + ' · 推理目标 ' + inferRate + ' FPS');
++      setInfer('待机');
++      return;
++    }
++    if (m.type === 'result') {
++      workerBusy = false;
++      persons = m.persons || [];
++      personCount = persons.length;
++      lastCost = m.costMs || 0;
++      lastRunMs = m.runMs || 0;
++      lastPrepMs = m.prepMs || 0;
++      inferDone += 1;
++      winInfer += 1;
++      setInfer('运行中 · ' + lastCost + ' ms（推理 ' + lastRunMs + ' ms）');
++      return;
++    }
++    if (m.type === 'error') {
++      workerBusy = false;
++      modelLoading = false;
++      showProgress(null);
++      if (m.stage === 'run') {
++        setInfer('推理失败');
++      } else {
++        setModel('加载失败');
++        btnRetryModel.hidden = false;
++      }
++      log('推理' + (m.stage === 'run' ? '' : '模型加载') + '失败：' + m.message);
++    }
+   }
+ 
++  function ensureWorker() {
++    if (worker) return worker;
++    worker = new Worker(WORKER_URL);
++    worker.onmessage = onWorkerMessage;
++    worker.onerror = function (e) {
++      modelLoading = false;
++      showProgress(null);
++      setModel('加载失败');
++      setInfer('推理失败');
++      btnRetryModel.hidden = false;
++      log('Worker 异常：' + (e && e.message ? e.message : 'unknown'));
++    };
++    return worker;
++  }
++
++  /** 只创建一次 session；重新加载 / 切后端时整体重建 Worker，避免重复加载堆叠 */
+   function loadModel() {
+-    if (session || modelLoading) return;
++    if (modelLoading || workerReady) return;
+     modelLoading = true;
+     btnRetryModel.hidden = true;
++    showProgress(0);
+     setModel('加载中 0%');
+     log('开始加载模型 ' + MODEL_URL);
+ 
+-    // 静态站点按扩展名推断 MIME，.mjs 会被当二进制；与 app.js 一致显式指定胶水与 wasm
+-    ort.env.wasm.wasmPaths = {
+-      mjs: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-loader.js', document.baseURI).href,
+-      wasm: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-threaded.wasm', document.baseURI).href
+-    };
+-    ort.env.wasm.numThreads = (self.crossOriginIsolated && navigator.hardwareConcurrency)
++    var threads = (self.crossOriginIsolated && navigator.hardwareConcurrency)
+       ? Math.min(4, navigator.hardwareConcurrency) : 1;
+-    ort.env.wasm.simd = true;
+-    ort.env.logLevel = 'error';
+-
+-    var t0 = performance.now();
+-    fetchBuffer(MODEL_URL, function (p) {
+-      setModel('下载中 ' + Math.round(p * 100) + '%');
+-      showProgress(p);
+-    }).then(function (buf) {
+-      setModel('初始化中…');
+-      return ort.InferenceSession.create(buf, {
+-        executionProviders: ['wasm'],
+-        graphOptimizationLevel: 'all'
+-      });
+-    }).then(function (s) {
+-      session = s;
+-      sessionInput = (s.inputNames && s.inputNames[0]) || 'images';
+-      modelLoading = false;
+-      showProgress(null);
+-      var sec = ((performance.now() - t0) / 1000).toFixed(1);
+-      setModel('就绪 · ' + sec + 's');
+-      log('模型就绪 · 输入 ' + JSON.stringify(s.inputNames) + ' · 输出 ' +
+-        JSON.stringify(s.outputNames) + ' · threads=' + ort.env.wasm.numThreads);
+-      setInfer('待机');
+-    }).catch(function (err) {
+-      modelLoading = false;
+-      showProgress(null);
+-      setModel('加载失败');
+-      btnRetryModel.hidden = false;
+-      log('模型加载失败：' + (err && err.message ? err.message : err));
++    $('stThreads').textContent = String(threads);
++
++    var tip = $('camPerfTip');
++    if (tip) {
++      tip.textContent = self.crossOriginIsolated
++        ? '推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加。当前页面已满足 crossOriginIsolated，wasm 走多线程（' + threads + ' 线程）。'
++        : '推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加，视频帧率不随推理耗时下降。当前页面 crossOriginIsolated 为 false，wasm 只能单线程；需站点下发 COOP/COEP 才能开多线程。';
++    }
++
++    ensureWorker().postMessage({
++      type: 'init',
++      opts: {
++        modelUrl: MODEL_URL,
++        preferWebgpu: preferWebgpu,
++        numThreads: threads,
++        inSize: IN_SIZE,
++        confMin: CONF_MIN,
++        iouMax: IOU_MAX,
++        minBoxArea: MIN_BOX_AREA
++      }
++    });
++  }
++
++  function restartWorker(reason) {
++    if (worker) {
++      try { worker.terminate(); } catch (e) {}
++      worker = null;
++    }
++    workerReady = false;
++    workerBusy = false;
++    bitmapPending = false;
++    modelLoading = false;
++    persons = [];
++    personCount = 0;
++    log('重建推理 Worker：' + reason);
++    loadModel();
++  }
++
++  btnRetryModel.addEventListener('click', function () { restartWorker('手动重试'); });
++
++  if (rateSelect) {
++    rateSelect.value = String(DEFAULT_INFER_RATE);
++    rateSelect.addEventListener('change', function () {
++      inferRate = Number(rateSelect.value) || DEFAULT_INFER_RATE;
++      log('推理目标帧率改为 ' + inferRate + ' FPS');
++    });
++  }
++
++  if (swWebgpu) {
++    swWebgpu.addEventListener('change', function () {
++      preferWebgpu = !!swWebgpu.checked;
++      restartWorker(preferWebgpu ? '尝试 WebGPU' : '回到 wasm');
+     });
+   }
+-  btnRetryModel.addEventListener('click', loadModel);
+ 
+   // ---------------------------------------------------------------- 摄像头
+   function stopTracks() {
+@@ -279,9 +381,11 @@
+       // 切换设备会再次进入这里，先停掉上一条循环，避免两条 rAF 叠加
+       if (loopId) cancelAnimationFrame(loopId);
+       running = true;
+-      fpsWindowAt = performance.now();
+-      frameCount = 0;
++      resetMetrics();
+       loopId = requestAnimationFrame(tick);
++      startVideoFpsProbe();
++      // 模型只在首次进入/重建后加载一次，切设备不会重复下载
++      if (!workerReady && !modelLoading) loadModel();
+       listDevices();
+     }).catch(function (err) {
+       if (loopId) cancelAnimationFrame(loopId);
+@@ -302,6 +406,8 @@
+     loopId = 0;
+     stopTracks();
+     video.srcObject = null;
++    workerBusy = false;
++    bitmapPending = false;
+     persons = [];
+     personCount = 0;
+     ctx.clearRect(0, 0, canvas.width, canvas.height);
+@@ -311,15 +417,43 @@
+     showPlaceholder('摄像头已停止', '点击下方按钮重新开启。', '开启摄像头');
+     setPerm('未开启');
+     setInfer('待机');
+-    setFpsLabels(0);
++    resetMetrics();
+     $('stPersons').textContent = '0';
+     $('hudPersons').textContent = '0 人';
+     log('摄像头已停止');
+   }
+ 
+-  function setFpsLabels(v) {
+-    $('stFps').textContent = v.toFixed(1) + ' FPS';
+-    $('hudFps').textContent = v.toFixed(1) + ' FPS';
++  /** 面板显示推理 FPS；画面 HUD 显示视频 FPS（用户感知的流畅度） */
++  function setFpsLabels(infer, video) {
++    $('stFps').textContent = infer.toFixed(1) + ' FPS';
++    $('hudFps').textContent = (video == null ? infer : video).toFixed(1) + ' FPS';
++  }
++
++  function resetMetrics() {
++    winAt = 0;
++    winInfer = 0;
++    winVideo = 0;
++    winDraw = 0;
++    fps = 0;
++    videoFps = 0;
++    drawFps = 0;
++    inferDone = 0;
++    lastCost = 0;
++    setFpsLabels(0, 0);
++    $('stCost').textContent = '-- ms';
++    $('stVideoFps').textContent = '0.0 FPS';
++    $('stDrawFps').textContent = '0.0 FPS';
++  }
++
++  /** 摄像头解码帧率：优先 requestVideoFrameCallback（真实解码帧），否则退回 rAF 计数 */
++  function startVideoFpsProbe() {
++    useVfc = typeof video.requestVideoFrameCallback === 'function';
++    if (!useVfc) return;
++    var cb = function () {
++      winVideo += 1;
++      if (running) video.requestVideoFrameCallback(cb);
++    };
++    video.requestVideoFrameCallback(cb);
+   }
+ 
+   btnStart.addEventListener('click', function () { startCamera(); });
+@@ -333,160 +467,6 @@
+     canvas.classList.toggle('is-mirror', swMirror.checked);
+   });
+ 
+-  // ---------------------------------------------------------------- 预处理
+-  /** 等比缩放 + 灰边填充到 640×640，输出 NCHW 0–1 张量 */
+-  function prepare() {
+-    var w = video.videoWidth;
+-    var h = video.videoHeight;
+-    if (!w || !h) return null;
+-    var r = Math.min(IN_SIZE / w, IN_SIZE / h);
+-    var nw = Math.round(w * r);
+-    var nh = Math.round(h * r);
+-    var ox = (IN_SIZE - nw) / 2;
+-    var oy = (IN_SIZE - nh) / 2;
+-
+-    prepCtx.fillStyle = 'rgb(114,114,114)';
+-    prepCtx.fillRect(0, 0, IN_SIZE, IN_SIZE);
+-    prepCtx.drawImage(video, 0, 0, w, h, ox, oy, nw, nh);
+-
+-    var px = prepCtx.getImageData(0, 0, IN_SIZE, IN_SIZE).data;
+-    var area = IN_SIZE * IN_SIZE;
+-    var data = prepBuf;
+-    for (var i = 0, p = 0; p < area; i += 4, p++) {
+-      data[p] = px[i] / 255;
+-      data[p + area] = px[i + 1] / 255;
+-      data[p + area * 2] = px[i + 2] / 255;
+-    }
+-    return { data: data, ox: ox, oy: oy, scale: r, w: w, h: h };
+-  }
+-
+-  // ---------------------------------------------------------------- 解码
+-  /** 输出布局兼容 [1,56,8400] 与 [1,8400,56]；56 = 4 框 + 1 置信度 + 17×3 关键点 */
+-  function decode(tensor) {
+-    var o = tensor.data;
+-    var dims = tensor.dims;
+-    var C = 56;
+-    var channelMajor = dims.length === 3 && dims[1] === C;
+-    var n = channelMajor ? dims[2] : dims[1];
+-    var stride = channelMajor ? dims[2] : C;
+-    var cand = [];
+-    var i, ch;
+-
+-    for (i = 0; i < n; i++) {
+-      var score = channelMajor ? o[4 * stride + i] : o[i * C + 4];
+-      if (score < CONF_MIN) continue;
+-      var cx = channelMajor ? o[i] : o[i * C];
+-      var cy = channelMajor ? o[stride + i] : o[i * C + 1];
+-      var bw = channelMajor ? o[stride * 2 + i] : o[i * C + 2];
+-      var bh = channelMajor ? o[stride * 3 + i] : o[i * C + 3];
+-      var k = new Float32Array(17 * 3);
+-      for (var j = 0; j < 17; j++) {
+-        var b = 5 + j * 3;
+-        k[j * 3] = channelMajor ? o[b * stride + i] : o[i * C + b];
+-        k[j * 3 + 1] = channelMajor ? o[(b + 1) * stride + i] : o[i * C + b + 1];
+-        k[j * 3 + 2] = channelMajor ? o[(b + 2) * stride + i] : o[i * C + b + 2];
+-      }
+-      cand.push({
+-        x1: cx - bw / 2, y1: cy - bh / 2, x2: cx + bw / 2, y2: cy + bh / 2,
+-        score: score, k: k
+-      });
+-    }
+-
+-    // 人体单类 NMS
+-    cand.sort(function (a, b) { return b.score - a.score; });
+-    var kept = [];
+-    for (var c = 0; c < cand.length; c++) {
+-      var box = cand[c];
+-      var ok = true;
+-      for (var m = 0; m < kept.length; m++) {
+-        var a = kept[m];
+-        var ix = Math.max(0, Math.min(box.x2, a.x2) - Math.max(box.x1, a.x1));
+-        var iy = Math.max(0, Math.min(box.y2, a.y2) - Math.max(box.y1, a.y1));
+-        var inter = ix * iy;
+-        var uni = (box.x2 - box.x1) * (box.y2 - box.y1) +
+-          (a.x2 - a.x1) * (a.y2 - a.y1) - inter;
+-        if (uni > 0 && inter / uni > IOU_MAX) { ok = false; break; }
+-      }
+-      if (ok) kept.push(box);
+-      if (kept.length >= 6) break;
+-    }
+-    return kept;
+-  }
+-
+-  /** letterbox 坐标 → 画面像素坐标 */
+-  function toImage(candList, prep) {
+-    var out = [];
+-    for (var i = 0; i < candList.length; i++) {
+-      var b = candList[i];
+-      var x1 = (b.x1 - prep.ox) / prep.scale;
+-      var y1 = (b.y1 - prep.oy) / prep.scale;
+-      var x2 = (b.x2 - prep.ox) / prep.scale;
+-      var y2 = (b.y2 - prep.oy) / prep.scale;
+-      var w = x2 - x1;
+-      var h = y2 - y1;
+-      if (!(w > 6) || !(h > 6) || w * h < MIN_BOX_AREA * prep.w * prep.h) continue;
+-      var k = new Float32Array(17 * 3);
+-      for (var j = 0; j < 17; j++) {
+-        // 关键点统一存画面归一化坐标（0–1），绘制时再乘画布宽高
+-        k[j * 3] = ((b.k[j * 3] - prep.ox) / prep.scale) / prep.w;
+-        k[j * 3 + 1] = ((b.k[j * 3 + 1] - prep.oy) / prep.scale) / prep.h;
+-        k[j * 3 + 2] = b.k[j * 3 + 2];
+-      }
+-      out.push({ x: x1, y: y1, w: w, h: h, score: b.score, k: k });
+-    }
+-    out.sort(function (a, b) { return b.w * b.h - a.w * a.h; });
+-    return out;
+-  }
+-
+-  // ---------------------------------------------------------------- 推理
+-  // 逐帧推理会产生大量张量，wasm 堆中的副本需显式回收（同 app.js）
+-  function disposeTensor(t) {
+-    try { if (t && typeof t.dispose === 'function') t.dispose(); } catch (e) {}
+-  }
+-
+-  function infer() {
+-    if (inferBusy || !session || !running) return;
+-    var prep = prepare();
+-    if (!prep) return;
+-    inferBusy = true;
+-    var t0 = performance.now();
+-    var input = new ort.Tensor('float32', prep.data, [1, 3, IN_SIZE, IN_SIZE]);
+-    var held = null;
+-    var feed = {};
+-    feed[sessionInput] = input;
+-
+-    session.run(feed).then(function (res) {
+-      held = res;
+-      var tensor = res[session.outputNames[0]];
+-      var list = toImage(decode(tensor), prep);
+-      persons = list;
+-      personCount = list.length;
+-      lastCost = performance.now() - t0;
+-      frameCount += 1;
+-      var now = performance.now();
+-      if (now - fpsWindowAt >= 1000) {
+-        fps = frameCount * 1000 / (now - fpsWindowAt);
+-        frameCount = 0;
+-        fpsWindowAt = now;
+-        setFpsLabels(fps);
+-        $('stCost').textContent = lastCost.toFixed(0) + ' ms';
+-        $('stPersons').textContent = String(personCount);
+-        $('hudPersons').textContent = personCount + ' 人';
+-      }
+-      setInfer('运行中 · ' + lastCost.toFixed(0) + ' ms');
+-    }).catch(function (err) {
+-      setInfer('推理失败');
+-      log('推理失败：' + (err && err.message ? err.message : err));
+-      running = false;
+-    }).then(function () {
+-      disposeTensor(input);
+-      if (held) {
+-        Object.keys(held).forEach(function (k) { disposeTensor(held[k]); });
+-      }
+-      inferBusy = false;
+-    });
+-  }
+-
+   // ---------------------------------------------------------------- 绘制
+   function drawSkeleton(k, w, h, r) {
+     var px = new Float32Array(17 * 2);
+@@ -531,6 +511,7 @@
+     return mean;
+   }
+ 
++  /** 主线程唯一的重活：video → canvas + 用最近一次推理结果叠骨架 */
+   function drawFrame() {
+     var w = canvas.width;
+     var h = canvas.height;
+@@ -563,14 +544,60 @@
+     }
+   }
+ 
+-  // ---------------------------------------------------------------- 主循环
+-  function tick() {
++  // ---------------------------------------------------------------- 调度
++  /** 推理节流：到点且上一帧已回才发新帧，保证 Worker 内永远只有 1 个在飞请求 */
++  function maybeInfer(ts) {
++    if (!running || !workerReady || workerBusy || bitmapPending) return;
++    if (video.readyState < 2) return;
++    if (ts - lastPostAt < 1000 / inferRate) return;
++    lastPostAt = ts;
++    bitmapPending = true;
++    createImageBitmap(video).then(function (bmp) {
++      bitmapPending = false;
++      if (!running || !workerReady) {
++        if (typeof bmp.close === 'function') bmp.close();
++        return;
++      }
++      workerBusy = true;
++      ensureWorker().postMessage({ type: 'frame', seq: ++inferSeq, bitmap: bmp }, [bmp]);
++    }).catch(function (err) {
++      bitmapPending = false;
++      log('取帧失败：' + (err && err.message ? err.message : err));
++    });
++  }
++
++  function updateMetrics(now) {
++    if (!winAt) { winAt = now; return; }
++    var secs = (now - winAt) / 1000;
++    if (secs < 1) return;
++    fps = winInfer / secs;
++    drawFps = winDraw / secs;
++    videoFps = useVfc ? (winVideo / secs) : drawFps;
++    winInfer = 0;
++    winVideo = 0;
++    winDraw = 0;
++    winAt = now;
++
++    setFpsLabels(fps, videoFps);
++    $('stVideoFps').textContent = videoFps.toFixed(1) + ' FPS';
++    $('stDrawFps').textContent = drawFps.toFixed(1) + ' FPS';
++    $('stCost').textContent = lastCost > 0
++      ? (lastCost + ' ms（推理 ' + lastRunMs + ' / 预处理 ' + lastPrepMs + '）') : '-- ms';
++    $('stLong').textContent = longCount + ' 次 · 最长 ' + Math.round(longMax) + ' ms';
++    $('stPersons').textContent = String(personCount);
++    $('hudPersons').textContent = personCount + ' 人';
++  }
++
++  function tick(ts) {
+     if (!running) return;
+     loopId = requestAnimationFrame(tick);
+     if (document.hidden) return;
+     syncSize();
+     drawFrame();
+-    if (!inferBusy && session && video.readyState >= 2) infer();
++    winDraw += 1;
++    winVideo += useVfc ? 0 : 1;   // 无 rVFC 时用绘制帧近似视频帧率
++    updateMetrics(ts);
++    maybeInfer(ts);
+   }
+ 
+   // ---------------------------------------------------------------- 启动
+@@ -587,6 +614,7 @@
+       // 未授权前 enumerateDevices 拿不到 label，这里只做能力探测
+       listDevices();
+     }
++    if (swWebgpu) swWebgpu.checked = preferWebgpu;
+     loadModel();
+   }
+ 
+@@ -617,10 +645,21 @@
+       return {
+         running: running,
+         fps: fps,
++        videoFps: videoFps,
++        drawFps: drawFps,
+         cost: lastCost,
++        runMs: lastRunMs,
++        prepMs: lastPrepMs,
++        inferFrames: inferDone,
++        inferRate: inferRate,
+         persons: personCount,
+-        modelReady: !!session,
+-        sessionInput: sessionInput,
++        modelReady: workerReady,
++        sessionInput: workerInfo.input,
++        ep: workerInfo.ep,
++        threads: workerInfo.threads,
++        longCount: longCount,
++        longMax: Math.round(longMax),
++        crossOriginIsolated: !!self.crossOriginIsolated,
+         perm: $('stPerm').textContent,
+         device: $('stDevice').textContent,
+         model: $('stModel').textContent,
+diff --git a/sports_demo/index.html b/sports_demo/index.html
+index 9b7cbe7..dab805a 100644
+--- a/sports_demo/index.html
++++ b/sports_demo/index.html
+@@ -3,15 +3,15 @@
+ <head>
+ <meta charset="utf-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.344</title>
+-<link rel="stylesheet" href="styles.css?v=0.344" />
++<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.345</title>
++<link rel="stylesheet" href="styles.css?v=0.345" />
+ </head>
+ <body>
+   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
+   <header class="toolbar" id="toolbar">
+     <div class="brand">
+       <span class="brand-name">救生员和裁判的 AI 助手</span>
+-      <span class="brand-tag">V0.344 · 技术验证 DEMO</span>
++      <span class="brand-tag">V0.345 · 技术验证 DEMO</span>
+     </div>
+     <div class="toolbar-right">
+       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
+@@ -350,10 +350,10 @@
+   <input type="file" id="fileInput" accept="video/*" hidden />
+ 
+   <script src="assets/ort/ort.min.js"></script>
+-  <script src="spec-tables.js?v=0.344"></script>
+-  <script src="coach-lib.js?v=0.344"></script>
+-  <script src="coach-ai.config.js?v=0.344"></script>
+-  <script src="coach-ai.js?v=0.344"></script>
+-  <script src="app.js?v=0.344"></script>
++  <script src="spec-tables.js?v=0.345"></script>
++  <script src="coach-lib.js?v=0.345"></script>
++  <script src="coach-ai.config.js?v=0.345"></script>
++  <script src="coach-ai.js?v=0.345"></script>
++  <script src="app.js?v=0.345"></script>
+ </body>
+ </html>
+diff --git a/sports_demo/styles.css b/sports_demo/styles.css
+index ca34fbc..a925ce7 100644
+--- a/sports_demo/styles.css
++++ b/sports_demo/styles.css
+@@ -2165,7 +2165,7 @@ body { padding-left: 0; }
+   .nav-views { padding-left: 0; border-left: 0; }
+ }
+ 
+-/* ---------- 摄像头入口（V0.344 原型 · 第 4 个 tab） ----------
++/* ---------- 摄像头入口（V0.345 · 第 4 个 tab） ----------
+  * 入口仍是普通 .tab 按钮（data-tab="camera"），常规与窄屏宽度都不隐藏；
+  * 内容区用 iframe 承载 camera.html，首次切到该 tab 才写入 src，
+  * 因此打开主站不会请求摄像头权限、也不会下载模型（见 app.js syncCameraView）。 */
+diff --git a/sports_demo/tests/camera-perf.mjs b/sports_demo/tests/camera-perf.mjs
+new file mode 100644
+index 0000000..f009c7d
+--- /dev/null
++++ b/sports_demo/tests/camera-perf.mjs
+@@ -0,0 +1,176 @@
++// 摄像头页性能采样（Node 18+，走 CDP，无需额外依赖）
++//
++// 用途：在 fake camera 下量化「视频帧率 / 推理帧率 / 单帧耗时 / long task」，
++// 用于改造前后对比。探针由本脚本注入，不依赖页面自身实现，新旧版本可比。
++//
++// 前置：
++//   cd sports_demo && python3 -m http.server 8099
++//   Chrome --headless=new --remote-debugging-port=9447 --no-sandbox \
++//     --use-fake-device-for-media-stream --use-fake-ui-for-media-stream \
++//     --use-file-for-fake-video-capture=/tmp/person.y4m \
++//     --autoplay-policy=no-user-gesture-required --user-data-dir=/tmp/chrome-perf
++//
++// 运行：node tests/camera-perf.mjs --cdp=9447 --url=http://127.0.0.1:8099/camera.html?embed=1 --seconds=15
++import process from 'node:process';
++
++const args = Object.fromEntries(process.argv.slice(2).map(a => {
++  const m = /^--([^=]+)=(.*)$/.exec(a);
++  return m ? [m[1], m[2]] : [a.replace(/^--/, ''), true];
++}));
++const PORT = args.cdp || 9222;
++const PAGE = args.url || 'http://127.0.0.1:8099/camera.html?embed=1';
++const SECONDS = Number(args.seconds || 15);
++const LABEL = args.label || 'run';
++
++const get = async p => (await fetch(`http://127.0.0.1:${PORT}${p}`)).json();
++const sleep = ms => new Promise(r => setTimeout(r, ms));
++
++// 探针：主线程 rAF 节奏 + longtask。两个指标都能反映「推理是否阻塞了绘制」。
++const PROBE = `(function(){
++  if (window.__PERF__) return;
++  window.__PERF__ = { raf: [], long: [], longSupported: false, reset: function(){ this.raf.length = 0; this.long.length = 0; } };
++  try {
++    var po = new PerformanceObserver(function (list) {
++      list.getEntries().forEach(function (e) { window.__PERF__.long.push(Math.round(e.duration * 10) / 10); });
++    });
++    po.observe({ entryTypes: ['longtask'] });
++    window.__PERF__.longSupported = true;
++  } catch (e) { window.__PERF__.longErr = String(e); }
++  var last = 0;
++  function loop(t) {
++    if (last) {
++      var d = t - last;
++      window.__PERF__.raf.push(Math.round(d * 10) / 10);
++      if (window.__PERF__.raf.length > 20000) window.__PERF__.raf.splice(0, 5000);
++    }
++    last = t;
++    requestAnimationFrame(loop);
++  }
++  requestAnimationFrame(loop);
++})();`;
++
++const targets = await get('/json/list');
++const target = targets.find(t => t.type === 'page');
++if (!target) { console.error('FAIL 找不到 page target'); process.exit(2); }
++
++const ws = new WebSocket(target.webSocketDebuggerUrl);
++let seq = 0;
++const pending = new Map();
++const exceptions = [];
++ws.addEventListener('message', e => {
++  const m = JSON.parse(e.data);
++  if (m.id && pending.has(m.id)) {
++    const p = pending.get(m.id); pending.delete(m.id);
++    m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result);
++  } else if (m.method === 'Runtime.exceptionThrown') {
++    exceptions.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
++  }
++});
++const send = (method, params = {}) => new Promise((resolve, reject) => {
++  const id = ++seq; pending.set(id, { resolve, reject });
++  ws.send(JSON.stringify({ id, method, params }));
++});
++const evaluate = async expr => {
++  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
++  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'eval error');
++  return r.result.value;
++};
++
++await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });
++await send('Page.enable');
++await send('Runtime.enable');
++await send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE });
++await send('Page.navigate', { url: PAGE });
++
++// 等模型就绪且已开流（旧版推理是主线程串行，模型初始化可能要几十秒，给足时间）
++const t0 = Date.now();
++let ready = false;
++while (Date.now() - t0 < 120000) {
++  await sleep(1000);
++  try {
++    const st = await evaluate(`(function(){
++      var d = window.__CAMERA_DEBUG__;
++      if (!d) return null;
++      var s = d.status();
++      return { modelReady: s.modelReady, running: s.running, model: s.model };
++    })()`);
++    if (st && st.modelReady && st.running) {
++      // 再等 2 秒让首个推理结果落盘，避免把模型初始化算进稳态
++      await sleep(2000);
++      ready = true;
++      break;
++    }
++  } catch (e) { /* 页面还在跳转 */ }
++}
++if (!ready) { console.error('FAIL 模型或取流未就绪'); process.exit(3); }
++
++// 清空探针窗口，开始稳态采样
++await evaluate('window.__PERF__.reset(); 1');
++const samples = [];
++const samplesWanted = Math.round(SECONDS * 2);
++for (let i = 0; i < samplesWanted; i++) {
++  await sleep(500);
++  const s = await evaluate(`(function(){
++    var d = window.__CAMERA_DEBUG__ && window.__CAMERA_DEBUG__.status();
++    return {
++      t: performance.now(),
++      st: d || null,
++      hidden: document.hidden,
++      isolated: self.crossOriginIsolated,
++      cores: navigator.hardwareConcurrency || 0
++    };
++  })()`);
++  samples.push(s);
++}
++
++const probe = await evaluate(`(function(){
++  var p = window.__PERF__;
++  return { raf: p.raf.slice(), long: p.long.slice(), longSupported: p.longSupported };
++})()`);
++
++const pct = (arr, q) => {
++  if (!arr.length) return 0;
++  const a = arr.slice().sort((x, y) => x - y);
++  return Math.round(a[Math.min(a.length - 1, Math.floor(q * a.length))] * 10) / 10;
++};
++
++const raf = probe.raf;
++const span = raf.length > 1 ? raf.reduce((s, v) => s + v, 0) / 1000 : 0;
++const videoFps = span > 0 ? Math.round(((raf.length - 1) / span) * 10) / 10 : 0;
++const long = probe.long;
++const longSum = Math.round(long.reduce((s, v) => s + v, 0));
++
++const inferFpsSeries = samples.map(s => (s.st && typeof s.st.fps === 'number') ? s.st.fps : null).filter(v => v != null);
++const costSeries = samples.map(s => (s.st && typeof s.st.cost === 'number') ? s.st.cost : null).filter(v => v != null);
++const last = samples[samples.length - 1] || {};
++
++const out = {
++  label: LABEL,
++  url: PAGE,
++  seconds: SECONDS,
++  videoFps,
++  rafP50: pct(raf, 0.5),
++  rafP95: pct(raf, 0.95),
++  rafMax: raf.length ? Math.round(Math.max(...raf) * 10) / 10 : 0,
++  rafOver50: raf.filter(v => v > 50).length,
++  rafOver100: raf.filter(v => v > 100).length,
++  rafSamples: raf.length,
++  longSupported: probe.longSupported,
++  longCount: long.length,
++  longTotalMs: longSum,
++  longMaxMs: long.length ? Math.max(...long) : 0,
++  inferFps: inferFpsSeries.length ? Math.round((inferFpsSeries.reduce((a, b) => a + b, 0) / inferFpsSeries.length) * 10) / 10 : null,
++  inferFpsLast: inferFpsSeries.length ? inferFpsSeries[inferFpsSeries.length - 1] : null,
++  costAvgMs: costSeries.length ? Math.round(costSeries.reduce((a, b) => a + b, 0) / costSeries.length) : null,
++  costMinMs: costSeries.length ? Math.round(Math.min(...costSeries)) : null,
++  costMaxMs: costSeries.length ? Math.round(Math.max(...costSeries)) : null,
++  persons: last.st ? last.st.persons : null,
++  ep: last.st ? (last.st.ep || last.st.backend || null) : null,
++  crossOriginIsolated: last.isolated,
++  cores: last.cores,
++  hidden: last.hidden,
++  exceptions
++};
++console.log(JSON.stringify(out, null, 2));
++ws.close();
++process.exit(0);

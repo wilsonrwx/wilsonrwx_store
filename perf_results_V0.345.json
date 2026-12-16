@@ -1,0 +1,66 @@
+{
+  "note": "V0.345 线上验证数据（Worker 性能补丁已发布，COOP/COEP 试验后回退）",
+  "env": {
+    "browser": "Chrome 157.0.8103.38 headless=new",
+    "fake_camera": "y4m 640x480 @10fps（ultralytics bus.jpg 转视频）",
+    "cpu_cores": 5,
+    "model": "assets/models/yolov8n-pose.onnx（输入 1x3x640x640，输出 1x56x8400）",
+    "ort": "onnxruntime-web 1.19.2，assets/ort 为非 jsep 构建",
+    "method": "tests/camera-perf.mjs 稳态采样 15s；视频 FPS 取主线程 rAF 节奏；longtask 由 PerformanceObserver 采集"
+  },
+  "local_before_after": {
+    "baseline_wasm_1thread": {"videoFps": 2.2, "inferFps": 2.2, "costAvgMs": 442, "longTaskCount": 62, "longTaskTotalMs": 27854, "longTaskMaxMs": 508, "rafP50ms": 450},
+    "baseline_wasm_4threads_coop": {"videoFps": 6.8, "inferFps": 6.8, "costAvgMs": 139, "longTaskCount": 122, "longTaskTotalMs": 17733, "longTaskMaxMs": 184, "rafP50ms": 150},
+    "worker_wasm_1thread": {"videoFps": 59.9, "inferFps": 2.2, "costAvgMs": 447, "longTaskCount": 0, "longTaskTotalMs": 0, "longTaskMaxMs": 0, "rafP50ms": 16.7},
+    "worker_wasm_4threads_coop": {"videoFps": 59.5, "inferFps": 6.1, "costAvgMs": 151, "longTaskCount": 0, "longTaskTotalMs": 0, "longTaskMaxMs": 0, "rafP50ms": 16.7}
+  },
+  "live_v0_345_final": {
+    "url": "https://37j9fxco3g2crbn6cw1.traesite.cn/camera.html?embed=1",
+    "deployment_id": "dep_6b22c089ae512958fce63f02",
+    "crossOriginIsolated": false,
+    "ep": "wasm",
+    "threads": 1,
+    "videoFps": 59.9,
+    "rafP50ms": 16.7,
+    "longTaskCount": 0,
+    "longTaskTotalMs": 0,
+    "inferFps": 2.2,
+    "costAvgMs": 443,
+    "costMinMs": 435,
+    "costMaxMs": 458,
+    "persons": 3,
+    "exceptions": []
+  },
+  "coop_coep_experiment": {
+    "attempt_1": {
+      "deployment_id": "dep_6b22be5786619da0efffd1e3",
+      "coep": "require-corp",
+      "headers_delivered": true,
+      "crossOriginIsolated": true,
+      "sharedArrayBuffer": true,
+      "numThreads_1": "ready，loadMs 约 1.0 s",
+      "numThreads_4": "卡在 init，40 s 超时；Network: net::ERR_BLOCKED_BY_RESPONSE / blockedReason=coep-frame-resource-needs-coep-header",
+      "result": "摄像头页模型无法初始化（性能面板停在「初始化中…」），不可用"
+    },
+    "attempt_2": {
+      "deployment_id": "dep_6b22c0067debe695b1b2cfd0",
+      "coep": "credentialless",
+      "headers_delivered": true,
+      "crossOriginIsolated": true,
+      "numThreads_4": "同样卡在 init 并 40 s 超时",
+      "result": "wasm 多线程仍不可用"
+    },
+    "conclusion": "COOP/COEP 可下发且 crossOriginIsolated 为 true，但 pthread 子 worker 的脚本响应不满足网关/CDN 的跨源隔离校验，wasm 多线程无法启动；保留响应头会让摄像头页不可用，故回退。WebGPU 也因 assets/ort 为非 jsep 构建不可用（no available backend found. ERR: [webgpu] backend not found.）。",
+    "final_state": "已回退 COOP/COEP（dep_6b22c089ae512958fce63f02），线上 crossOriginIsolated=false、wasm 单线程、Worker 补丁保留"
+  },
+  "regression": {
+    "live_camera_tab_smoke": "20/20 PASS（线上 index.html）",
+    "local_camera_smoke": "10/10 PASS",
+    "files_md5_match": "7/7"
+  },
+  "todo_real_device": [
+    "真机摄像头（1280x720@30）复核视频 FPS、推理 FPS、单帧耗时",
+    "若要提升推理 FPS：需换 ort jsep/webgpu 构建并在有 GPU 的真机评估，或按算法侧意见降低输入尺寸重导出模型",
+    "多线程 wasm 需托管方能对 pthread 子 worker 响应补齐隔离/资源头，当前托管不具备"
+  ]
+}
