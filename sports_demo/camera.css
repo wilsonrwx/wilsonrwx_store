@@ -191,6 +191,36 @@
 .cam-actions { margin-top: 10px; }
 .cam-actions .btn { padding: 8px 12px; font-size: 13px; }
 
+/* ---------- 性能面板 ---------- */
+.cam-rate {
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+.cam-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.cam-check input { flex: 0 0 auto; }
+.cam-tip code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #eef1f6;
+  color: var(--ink-2);
+}
+
 .cam-legend { list-style: none; margin: 0; padding: 0; }
 .cam-legend li {
   display: flex;

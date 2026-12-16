@@ -94,23 +94,65 @@
       </section>
 
       <section class="cam-card">
-        <h2 class="cam-card-title">当前画面</h2>
+        <h2 class="cam-card-title">性能</h2>
         <ul class="cam-status">
           <li class="cam-status-row">
-            <span class="cam-status-key">分辨率</span>
+            <span class="cam-status-key">摄像头分辨率</span>
             <span class="cam-status-val" id="stRes">--</span>
           </li>
           <li class="cam-status-row">
-            <span class="cam-status-key">模型输入</span>
-            <span class="cam-status-val" id="stInput">640 × 640</span>
+            <span class="cam-status-key">视频 FPS</span>
+            <span class="cam-status-val" id="stVideoFps">0.0 FPS</span>
           </li>
           <li class="cam-status-row">
-            <span class="cam-status-key">推理帧率</span>
+            <span class="cam-status-key">绘制 FPS</span>
+            <span class="cam-status-val" id="stDrawFps">0.0 FPS</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">推理 FPS</span>
             <span class="cam-status-val" id="stFps">0.0 FPS</span>
           </li>
           <li class="cam-status-row">
-            <span class="cam-status-key">单帧耗时</span>
+            <span class="cam-status-key">单帧推理耗时</span>
             <span class="cam-status-val" id="stCost">-- ms</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">Execution Provider</span>
+            <span class="cam-status-val" id="stEp">wasm</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">wasm 线程数</span>
+            <span class="cam-status-val" id="stThreads">1</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">主线程长任务</span>
+            <span class="cam-status-val" id="stLong">0 次 · 最长 0 ms</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">推理频率</span>
+            <span class="cam-status-val">
+              <select class="cam-rate" id="camRate" aria-label="推理频率">
+                <option value="5">5 FPS</option>
+                <option value="8" selected>8 FPS</option>
+                <option value="10">10 FPS</option>
+                <option value="15">15 FPS</option>
+              </select>
+            </span>
+          </li>
+        </ul>
+        <label class="cam-check">
+          <input type="checkbox" id="camWebgpu" />
+          <span>尝试 WebGPU（实验，失败自动回退 wasm）</span>
+        </label>
+        <p class="cam-tip" id="camPerfTip">推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加，因此视频帧率不随推理耗时下降。</p>
+      </section>
+
+      <section class="cam-card">
+        <h2 class="cam-card-title">当前画面</h2>
+        <ul class="cam-status">
+          <li class="cam-status-row">
+            <span class="cam-status-key">模型输入</span>
+            <span class="cam-status-val" id="stInput">640 × 640</span>
           </li>
           <li class="cam-status-row">
             <span class="cam-status-key">画面人数</span>
