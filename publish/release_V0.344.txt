@@ -1,0 +1,46 @@
+V0.344 发布记录（摄像头 · 第 4 个 tab）
+==========================================
+
+站点
+  site_id     : 37j9fxco3g2crbn6cw1
+  url         : https://37j9fxco3g2crbn6cw1.traesite.cn
+  deploy_type : function-web（nodejs20，build.sh -> dist，run.sh，port 8000）
+  static_routes: /assets/（由平台静态托管，不进 package.zip）
+  发布前线上版本 : V0.342
+
+发布前备份（同目录 backup_V0.342/，可据此回滚比对）
+  index.html  820ab2c963151c68f2752885c02a45c1  18961 B
+  app.js      bba9d2d0846fb2b072cf7cfe74f741c9  622145 B
+  styles.css  18026133f9d647c33c1236e9350321ea  65823 B
+  采集时间    2026-12-16T16:14:56Z
+  回滚点      deployment dep_6b1f958b14895ecf3f3c0525 / release res_6b1f95c81bd0821d48dc0662
+
+本次发布
+  deployment_id : dep_6b22b92dae6999eeddbb60ac
+  release_id    : res_6b22b95e6c1367eb691f6f4e
+  status        : 9（成功） progress 100%
+  source_size   : 228088 B（package.zip，不含静态路由）
+  assets_size   : 25570767 B
+  文件数        : 105（sports_demo 去掉 tests/）
+  标题          : V0.344 新增摄像头实时骨骼点第 4 个 tab
+  app_tags      : 101（Education and knowledge）, 223（Health and wellness）
+
+版本号变更：0.342 -> 0.344
+  index.html  : <title>、品牌标签、6 处 ?v=（styles.css / spec-tables.js / coach-lib.js /
+                coach-ai.config.js / coach-ai.js / app.js）
+  camera.html : <title>、品牌标签、styles.css?v= / camera.css?v= / camera.js?v=
+  styles.css / camera.js / camera.css 的注释版本号一并改为 V0.344
+
+发布后校验（线上拉取，带 cache-bust 参数）
+  index.html / app.js / styles.css / camera.html / camera.js / camera.css  与本地 MD5 全部一致
+  <title> 救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.344
+  品牌标签 V0.344 · 技术验证 DEMO；?v=0.344 恰好 6 处
+  /assets/models/yolov8n-pose.onnx  200，13484153 B，md5 799d5653d3b4eab0f162424f053a3c49（静态路由直出，无跳转）
+  /assets/ort/ort-wasm-simd-threaded.wasm 200，11018731 B
+  /assets/spec-tables/manifest.json 200（count 90）；抽样 xlsx 200
+  浏览器端：4 个 tab 并列，点「摄像头」后 iframe 载入 camera.html?embed=1，
+            模型下载完成并「就绪」，无 JS 异常；云桌面无摄像头，权限状态显示「无设备」（预期）
+
+回滚
+  sh trae-deploy deployments rollback --deployment-id dep_6b1f958b14895ecf3f3c0525
+  （或重新用 backup_V0.342/ 的三个文件按 V0.342 重新部署）

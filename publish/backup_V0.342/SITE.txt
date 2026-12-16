@@ -1,0 +1,7 @@
+site_id=37j9fxco3g2crbn6cw1
+url=https://37j9fxco3g2crbn6cw1.traesite.cn
+live_version=V0.342
+current_deployment_id=dep_6b1f958b14895ecf3f3c0525
+current_release_id=res_6b1f95c81bd0821d48dc0662
+deploy_type=function-web (nodejs20, build.sh -> dist, run.sh, port 8000)
+last_modified=Wed, 16 Dec 2026 14:23:31 GMT

@@ -1,5 +1,24 @@
 --- a/sports_demo/index.html
 +++ b/sports_demo/index.html
+@@ -3,15 +3,15 @@
+ <head>
+ <meta charset="utf-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.342</title>
+-<link rel="stylesheet" href="styles.css?v=0.342" />
++<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.344</title>
++<link rel="stylesheet" href="styles.css?v=0.344" />
+ </head>
+ <body>
+   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
+   <header class="toolbar" id="toolbar">
+     <div class="brand">
+       <span class="brand-name">救生员和裁判的 AI 助手</span>
+-      <span class="brand-tag">V0.342 · 技术验证 DEMO</span>
++      <span class="brand-tag">V0.344 · 技术验证 DEMO</span>
+     </div>
+     <div class="toolbar-right">
+       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
 @@ -36,6 +36,11 @@
            <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="3.6" width="14.8" height="12.8" rx="2.4"/><path d="M2.6 8h14.8M8 8v8.4"/></svg>
            <span class="tab-label">规范表格</span>
@@ -26,6 +45,22 @@
      </div>
    </div>
  
+@@ -338,10 +350,10 @@
+   <input type="file" id="fileInput" accept="video/*" hidden />
+ 
+   <script src="assets/ort/ort.min.js"></script>
+-  <script src="spec-tables.js?v=0.342"></script>
+-  <script src="coach-lib.js?v=0.342"></script>
+-  <script src="coach-ai.config.js?v=0.342"></script>
+-  <script src="coach-ai.js?v=0.342"></script>
+-  <script src="app.js?v=0.342"></script>
++  <script src="spec-tables.js?v=0.344"></script>
++  <script src="coach-lib.js?v=0.344"></script>
++  <script src="coach-ai.config.js?v=0.344"></script>
++  <script src="coach-ai.js?v=0.344"></script>
++  <script src="app.js?v=0.344"></script>
+ </body>
+ </html>
 --- a/sports_demo/styles.css
 +++ b/sports_demo/styles.css
 @@ -2164,3 +2164,20 @@
@@ -33,7 +68,7 @@
    .nav-views { padding-left: 0; border-left: 0; }
  }
 +
-+/* ---------- 摄像头入口（V0.342 原型 · 第 4 个 tab） ----------
++/* ---------- 摄像头入口（V0.344 原型 · 第 4 个 tab） ----------
 + * 入口仍是普通 .tab 按钮（data-tab="camera"），常规与窄屏宽度都不隐藏；
 + * 内容区用 iframe 承载 camera.html，首次切到该 tab 才写入 src，
 + * 因此打开主站不会请求摄像头权限、也不会下载模型（见 app.js syncCameraView）。 */
@@ -128,16 +163,16 @@
 +<head>
 +<meta charset="utf-8" />
 +<meta name="viewport" content="width=device-width, initial-scale=1" />
-+<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.342</title>
-+<link rel="stylesheet" href="styles.css?v=0.342" />
-+<link rel="stylesheet" href="camera.css?v=0.342" />
++<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.344</title>
++<link rel="stylesheet" href="styles.css?v=0.344" />
++<link rel="stylesheet" href="camera.css?v=0.344" />
 +</head>
 +<body class="cam-body">
 +  <header class="toolbar" id="toolbar">
 +    <div class="brand">
 +      <a class="cam-back" href="index.html" aria-label="返回待判视频">← 返回</a>
 +      <span class="brand-name">摄像头</span>
-+      <span class="brand-tag">实时骨骼点演示 · V0.342</span>
++      <span class="brand-tag">实时骨骼点演示 · V0.344</span>
 +    </div>
 +    <div class="toolbar-right">
 +      <span class="cam-badge">通用演示 · 不接泳姿判错</span>
@@ -262,13 +297,13 @@
 +  </div>
 +
 +  <script src="assets/ort/ort.min.js"></script>
-+  <script src="camera.js?v=0.342"></script>
++  <script src="camera.js?v=0.344"></script>
 +</body>
 +</html>
 --- /dev/null
 +++ b/sports_demo/camera.js
 @@ -0,0 +1,632 @@
-+/* 摄像头实时骨骼点演示（V0.342 原型）
++/* 摄像头实时骨骼点演示（V0.344 原型）
 + * 独立入口：getUserMedia 取流 → 逐帧抽帧 → 复用 yolov8n-pose.onnx 单阶段推理
 + * （该模型输出 56 = 4 框 + 1 人置信度 + 17×3 关键点，因此一次推理即得人体框与骨骼点）
 + * → 叠加绘制到同一块 canvas。
@@ -903,7 +938,7 @@
 --- /dev/null
 +++ b/sports_demo/camera.css
 @@ -0,0 +1,276 @@
-+/* 摄像头实时骨骼点演示（V0.342 原型）
++/* 摄像头实时骨骼点演示（V0.344 原型）
 + * 只新增本页样式；颜色与控件沿用 styles.css 的变量与 .btn / .switch 组件。 */
 +
 +.cam-body { min-height: 100vh; }

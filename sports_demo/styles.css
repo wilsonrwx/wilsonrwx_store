@@ -2165,7 +2165,7 @@ body { padding-left: 0; }
   .nav-views { padding-left: 0; border-left: 0; }
 }
 
-/* ---------- 摄像头入口（V0.342 原型 · 第 4 个 tab） ----------
+/* ---------- 摄像头入口（V0.344 原型 · 第 4 个 tab） ----------
  * 入口仍是普通 .tab 按钮（data-tab="camera"），常规与窄屏宽度都不隐藏；
  * 内容区用 iframe 承载 camera.html，首次切到该 tab 才写入 src，
  * 因此打开主站不会请求摄像头权限、也不会下载模型（见 app.js syncCameraView）。 */
