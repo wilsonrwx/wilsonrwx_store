@@ -36,12 +36,11 @@
           <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="3.6" width="14.8" height="12.8" rx="2.4"/><path d="M2.6 8h14.8M8 8v8.4"/></svg>
           <span class="tab-label">规范表格</span>
         </button>
-        <!-- 独立入口：跳到 camera.html，不参与本页 data-tab 切换 -->
-        <a class="tab" href="camera.html" id="camEntry">
+        <!-- 第 4 个一级入口，与其它 tab 同构：data-tab 由 app.js 统一切换 -->
+        <button class="tab" type="button" data-tab="camera">
           <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.4" y="5" width="15.2" height="10.4" rx="2.6"/><circle cx="10" cy="10.2" r="2.6"/><path d="M7 5l1.2-1.9h3.6L13 5"/></svg>
           <span class="tab-label">摄像头</span>
-          <span class="cam-entry-tag">新</span>
-        </a>
+        </button>
       </nav>
       <!-- 二级泳姿 / 三级视角按当前一级入口与当前泳姿展开 -->
       <div class="nav-tree" id="navTree"></div>
@@ -287,6 +286,13 @@
     <div class="spec-status" id="specStatus"></div>
     <nav class="spec-chips" id="specChips" aria-label="按规范文档筛选"></nav>
     <div class="spec-groups" id="specGroups"></div>
+  </main>
+
+  <!-- 摄像头入口：同一页内第 4 个 tab。iframe 懒加载——首次切到该 tab 才写入 src，
+       因此不会在打开主站时就请求摄像头权限或下载模型（见 app.js syncCameraView）。 -->
+  <main class="cam-view" id="camView" hidden>
+    <iframe class="cam-frame" id="camFrame" title="摄像头实时骨骼点演示"
+      allow="camera; microphone" data-src="camera.html?embed=1"></iframe>
   </main>
     </div>
   </div>

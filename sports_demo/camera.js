@@ -7,6 +7,10 @@
 (function () {
   'use strict';
 
+  // 作为主站第 4 个 tab 时以 iframe 嵌入：隐藏本页工具条，画面按可用高度铺满
+  var IS_EMBED = window.self !== window.top || /[?&]embed=1/.test(window.location.search);
+  if (IS_EMBED) document.body.classList.add('is-embed');
+
   // 与 app.js 同口径：资源前缀由脚本自身 URL 推导，兼容本地根目录与静态挂载
   var ASSET_BASE = (function () {
     try {
@@ -586,7 +590,27 @@
     loadModel();
   }
 
+  // 主站切走页签时通知停流（只停止取流，已加载的模型保留，回来即复用）
+  // 内嵌模式下「进入页签」即开始取流：iframe 本身只在首次点开该 tab 时才加载，
+  // 所以权限请求与模型下载都不会发生在打开主站的那一刻。
+  var lastVisible = true;
+  window.addEventListener('message', function (e) {
+    if (e.origin !== window.location.origin) return;
+    var d = e.data;
+    if (!d || d.type !== 'camera-visibility') return;
+    var vis = !!d.visible;
+    if (vis === lastVisible) return;
+    lastVisible = vis;
+    if (vis) {
+      startCamera();
+    } else if (running) {
+      stopCamera();
+      log('已离开摄像头页签，取流已停止');
+    }
+  });
+
   boot();
+  if (IS_EMBED) startCamera();
 
   window.__CAMERA_DEBUG__ = {
     status: function () {

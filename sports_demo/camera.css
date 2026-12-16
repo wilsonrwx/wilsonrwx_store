@@ -259,3 +259,18 @@
   .cam-stage { aspect-ratio: 4 / 3; }
   .cam-side { flex-direction: column; }
 }
+
+/* ---------- 作为主站第 4 个 tab 内嵌时 ----------
+ * 隐藏本页工具条（主站已有顶部条），画面高度改为吃满 iframe 可用高度，
+ * 摄像头非 16:9 时由 canvas 的 object-fit: contain 自动留边。 */
+.cam-body.is-embed .toolbar { display: none; }
+.cam-body.is-embed .cam-body-wrap { padding: 14px 16px 18px; }
+.cam-body.is-embed .cam-stage {
+  aspect-ratio: auto;
+  height: calc(100vh - 200px);
+  min-height: 300px;
+}
+@media (max-width: 720px) {
+  /* 窄屏内嵌时不再强制吃满高度，否则 4:3 画面会在上下留出大片黑边 */
+  .cam-body.is-embed .cam-stage { height: auto; aspect-ratio: 4 / 3; }
+}

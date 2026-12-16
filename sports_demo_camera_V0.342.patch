@@ -1,44 +1,125 @@
 --- a/sports_demo/index.html
 +++ b/sports_demo/index.html
-@@ -36,6 +36,12 @@
+@@ -36,6 +36,11 @@
            <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="3.6" width="14.8" height="12.8" rx="2.4"/><path d="M2.6 8h14.8M8 8v8.4"/></svg>
            <span class="tab-label">规范表格</span>
          </button>
-+        <!-- 独立入口：跳到 camera.html，不参与本页 data-tab 切换 -->
-+        <a class="tab" href="camera.html" id="camEntry">
++        <!-- 第 4 个一级入口，与其它 tab 同构：data-tab 由 app.js 统一切换 -->
++        <button class="tab" type="button" data-tab="camera">
 +          <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.4" y="5" width="15.2" height="10.4" rx="2.6"/><circle cx="10" cy="10.2" r="2.6"/><path d="M7 5l1.2-1.9h3.6L13 5"/></svg>
 +          <span class="tab-label">摄像头</span>
-+          <span class="cam-entry-tag">新</span>
-+        </a>
++        </button>
        </nav>
        <!-- 二级泳姿 / 三级视角按当前一级入口与当前泳姿展开 -->
        <div class="nav-tree" id="navTree"></div>
+@@ -282,6 +287,13 @@
+     <nav class="spec-chips" id="specChips" aria-label="按规范文档筛选"></nav>
+     <div class="spec-groups" id="specGroups"></div>
+   </main>
++
++  <!-- 摄像头入口：同一页内第 4 个 tab。iframe 懒加载——首次切到该 tab 才写入 src，
++       因此不会在打开主站时就请求摄像头权限或下载模型（见 app.js syncCameraView）。 -->
++  <main class="cam-view" id="camView" hidden>
++    <iframe class="cam-frame" id="camFrame" title="摄像头实时骨骼点演示"
++      allow="camera; microphone" data-src="camera.html?embed=1"></iframe>
++  </main>
+     </div>
+   </div>
+ 
 --- a/sports_demo/styles.css
 +++ b/sports_demo/styles.css
-@@ -2164,3 +2164,23 @@
+@@ -2164,3 +2164,20 @@
    .nav-primary .tab-ico { width: 16px; height: 16px; }
    .nav-views { padding-left: 0; border-left: 0; }
  }
 +
-+/* ---------- 摄像头入口（V0.342 原型新增） ----------
-+ * 一级导航里新增的「摄像头」是独立页链接，复用 .tab 视觉；
-+ * 不加 data-tab，因此不参与 app.js 的页签切换。 */
-+a.tab { text-decoration: none; }
-+.nav-primary a.tab { display: flex; }
-+.cam-entry-tag {
-+  margin-left: auto;
-+  font-size: 10px;
-+  line-height: 1;
-+  font-weight: 600;
-+  padding: 3px 5px;
-+  border-radius: 4px;
-+  color: #B54708;
-+  background: #FFF4E5;
-+  border: 1px solid #F5D0A9;
++/* ---------- 摄像头入口（V0.342 原型 · 第 4 个 tab） ----------
++ * 入口仍是普通 .tab 按钮（data-tab="camera"），常规与窄屏宽度都不隐藏；
++ * 内容区用 iframe 承载 camera.html，首次切到该 tab 才写入 src，
++ * 因此打开主站不会请求摄像头权限、也不会下载模型（见 app.js syncCameraView）。 */
++.cam-view {
++  height: calc(100vh - 58px);
++  min-height: 520px;
++  background: var(--bg);
 +}
-+@media (max-width: 900px) {
-+  .cam-entry-tag { display: none; }
++.cam-frame {
++  display: block;
++  width: 100%;
++  height: 100%;
++  border: 0;
++  background: var(--bg);
 +}
+--- a/sports_demo/app.js
++++ b/sports_demo/app.js
+@@ -1319,6 +1319,8 @@
+   // V0.4：两个入口 / 标准动作库 / 判错
+   var tabsEl = $('tabs');
+   var specView = $('specView');
++  var camView = $('camView');
++  var camFrame = $('camFrame');
+   var uploadBtnEmpty = $('uploadBtnEmpty');
+   var uploadBtnJudge2 = $('uploadBtnJudge2');
+   var judgeCount = $('judgeCount');
+@@ -3047,9 +3049,28 @@
+     });
+   }
+ 
++  /** 第 4 个 tab（摄像头）：iframe 懒加载 + 离开页签时通知内层停流。
++   *  懒加载保证打开主站时既不请求摄像头权限，也不下载 13MB 模型；
++   *  停流避免切走后后台仍占用摄像头、并按 2~3 FPS 空转推理。 */
++  function syncCameraView() {
++    if (!camView) return;
++    var on = curTab === 'camera';
++    camView.hidden = !on;
++    if (!camFrame) return;
++    if (on && !camFrame.getAttribute('src')) {
++      camFrame.src = camFrame.getAttribute('data-src') || 'camera.html?embed=1';
++    }
++    if (camFrame.contentWindow) {
++      try {
++        camFrame.contentWindow.postMessage({ type: 'camera-visibility', visible: on }, '*');
++      } catch (e) { /* 跨文档异常不影响主站 */ }
++    }
++  }
++
+   // ---------------------------------------------------------------- 渲染
+   function setTab(tab) {
+-    curTab = tab === 'std' ? 'std' : (tab === 'spec' ? 'spec' : 'judge');
++    curTab = tab === 'std' ? 'std'
++      : (tab === 'spec' ? 'spec' : (tab === 'camera' ? 'camera' : 'judge'));
+     if (curTab !== 'judge') closePlayer();
+     if (curTab !== 'std') closeStdEditor();
+     var btns = tabsEl ? tabsEl.querySelectorAll('.tab') : [];
+@@ -3132,7 +3153,7 @@
+   /** 左侧导航树：一级常驻；二级只展开当前泳姿；三级视角只在该泳姿下展开 */
+   function renderNav() {
+     if (!navTree) return;
+-    if (curTab === 'spec') {
++    if (curTab === 'spec' || curTab === 'camera') {
+       navTree.innerHTML = '';
+       navTree.hidden = true;
+       return;
+@@ -3234,11 +3255,20 @@
+     var isStd = curTab === 'std';
+     var isSpec = curTab === 'spec';
+     renderNav();
++    syncCameraView();
+     if (isSpec) {
+       specView.hidden = false;
+       stdView.hidden = true;
+       emptyState.hidden = true;
+       workspace.hidden = true;
++      return;
++    }
++    if (curTab === 'camera') {
++      // 摄像头 tab 只显示 iframe，待判 / 标准库的内容保持隐藏但状态不丢
++      specView.hidden = true;
++      stdView.hidden = true;
++      emptyState.hidden = true;
++      workspace.hidden = true;
+       return;
+     }
+     specView.hidden = true;
 --- /dev/null
 +++ b/sports_demo/camera.html
 @@ -0,0 +1,142 @@
@@ -186,7 +267,7 @@
 +</html>
 --- /dev/null
 +++ b/sports_demo/camera.js
-@@ -0,0 +1,608 @@
+@@ -0,0 +1,632 @@
 +/* 摄像头实时骨骼点演示（V0.342 原型）
 + * 独立入口：getUserMedia 取流 → 逐帧抽帧 → 复用 yolov8n-pose.onnx 单阶段推理
 + * （该模型输出 56 = 4 框 + 1 人置信度 + 17×3 关键点，因此一次推理即得人体框与骨骼点）
@@ -195,6 +276,10 @@
 + */
 +(function () {
 +  'use strict';
++
++  // 作为主站第 4 个 tab 时以 iframe 嵌入：隐藏本页工具条，画面按可用高度铺满
++  var IS_EMBED = window.self !== window.top || /[?&]embed=1/.test(window.location.search);
++  if (IS_EMBED) document.body.classList.add('is-embed');
 +
 +  // 与 app.js 同口径：资源前缀由脚本自身 URL 推导，兼容本地根目录与静态挂载
 +  var ASSET_BASE = (function () {
@@ -775,7 +860,27 @@
 +    loadModel();
 +  }
 +
++  // 主站切走页签时通知停流（只停止取流，已加载的模型保留，回来即复用）
++  // 内嵌模式下「进入页签」即开始取流：iframe 本身只在首次点开该 tab 时才加载，
++  // 所以权限请求与模型下载都不会发生在打开主站的那一刻。
++  var lastVisible = true;
++  window.addEventListener('message', function (e) {
++    if (e.origin !== window.location.origin) return;
++    var d = e.data;
++    if (!d || d.type !== 'camera-visibility') return;
++    var vis = !!d.visible;
++    if (vis === lastVisible) return;
++    lastVisible = vis;
++    if (vis) {
++      startCamera();
++    } else if (running) {
++      stopCamera();
++      log('已离开摄像头页签，取流已停止');
++    }
++  });
++
 +  boot();
++  if (IS_EMBED) startCamera();
 +
 +  window.__CAMERA_DEBUG__ = {
 +    status: function () {
@@ -797,7 +902,7 @@
 +})();
 --- /dev/null
 +++ b/sports_demo/camera.css
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,276 @@
 +/* 摄像头实时骨骼点演示（V0.342 原型）
 + * 只新增本页样式；颜色与控件沿用 styles.css 的变量与 .btn / .switch 组件。 */
 +
@@ -1059,6 +1164,21 @@
 +  .cam-stage { aspect-ratio: 4 / 3; }
 +  .cam-side { flex-direction: column; }
 +}
++
++/* ---------- 作为主站第 4 个 tab 内嵌时 ----------
++ * 隐藏本页工具条（主站已有顶部条），画面高度改为吃满 iframe 可用高度，
++ * 摄像头非 16:9 时由 canvas 的 object-fit: contain 自动留边。 */
++.cam-body.is-embed .toolbar { display: none; }
++.cam-body.is-embed .cam-body-wrap { padding: 14px 16px 18px; }
++.cam-body.is-embed .cam-stage {
++  aspect-ratio: auto;
++  height: calc(100vh - 200px);
++  min-height: 300px;
++}
++@media (max-width: 720px) {
++  /* 窄屏内嵌时不再强制吃满高度，否则 4:3 画面会在上下留出大片黑边 */
++  .cam-body.is-embed .cam-stage { height: auto; aspect-ratio: 4 / 3; }
++}
 --- /dev/null
 +++ b/sports_demo/tests/camera-smoke.mjs
 @@ -0,0 +1,83 @@
@@ -1142,6 +1262,171 @@
 +  console.log((ok ? 'PASS ' : 'FAIL ') + name);
 +}
 +console.log('\nstatus = ' + JSON.stringify(s));
++if (exceptions.length) console.log('exceptions = ' + JSON.stringify(exceptions.slice(0, 5)));
++ws.close();
++process.exit(bad ? 1 : 0);
+--- /dev/null
++++ b/sports_demo/tests/camera-tab-smoke.mjs
+@@ -0,0 +1,162 @@
++// 「摄像头」作为第 4 个一级 tab 的最小回归（Node 18+ 自带 fetch / WebSocket）
++//
++// 前置：静态服务 + 带假摄像头的 Chrome，命令同 tests/camera-smoke.mjs 顶部注释。
++// 运行：node tests/camera-tab-smoke.mjs --cdp=9444 --url=http://127.0.0.1:8099/index.html
++//
++// 覆盖：4 个 tab 并列 / 第 4 个不默认激活 / iframe 懒加载 / 进入即取流 /
++//       切走停流 / 再次进入恢复 / 现有三个 tab 切换不变 / 无未捕获异常
++import process from 'node:process';
++
++const args = Object.fromEntries(process.argv.slice(2).map(a => {
++  const m = /^--([^=]+)=(.*)$/.exec(a);
++  return m ? [m[1], m[2]] : [a.replace(/^--/, ''), true];
++}));
++const PORT = args.cdp || 9222;
++const PAGE = args.url || 'http://127.0.0.1:8099/index.html';
++
++const get = async p => (await fetch(`http://127.0.0.1:${PORT}${p}`)).json();
++const sleep = ms => new Promise(r => setTimeout(r, ms));
++
++const target = (await get('/json/list')).find(t => t.type === 'page');
++if (!target) { console.error('FAIL 找不到可用的 page target'); process.exit(2); }
++const ws = new WebSocket(target.webSocketDebuggerUrl);
++let seq = 0;
++const pending = new Map();
++const exceptions = [];
++ws.addEventListener('message', e => {
++  const m = JSON.parse(e.data);
++  if (m.id && pending.has(m.id)) {
++    const p = pending.get(m.id); pending.delete(m.id);
++    m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result);
++  } else if (m.method === 'Runtime.exceptionThrown') {
++    exceptions.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
++  }
++});
++const send = (method, params = {}) => new Promise((resolve, reject) => {
++  const id = ++seq; pending.set(id, { resolve, reject });
++  ws.send(JSON.stringify({ id, method, params }));
++});
++const evaluate = async expr => {
++  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
++  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'eval error');
++  return r.result.value;
++};
++
++const results = [];
++const check = (name, ok, extra) => { results.push([name, !!ok, extra]); };
++
++await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });
++await send('Page.enable');
++await send('Runtime.enable');
++await send('Page.navigate', { url: PAGE });
++await sleep(2200);
++
++// 1. 四个 tab 并列，第 4 个不是链接
++const initial = await evaluate(`(function(){
++  var tabs = document.getElementById('tabs');
++  var btns = tabs.querySelectorAll('.tab');
++  var cam = tabs.querySelector('[data-tab="camera"]');
++  return {
++    count: btns.length,
++    order: Array.prototype.map.call(btns, function(b){ return b.getAttribute('data-tab'); }),
++    camIsButton: cam ? cam.tagName === 'BUTTON' : false,
++    camLabel: cam ? cam.textContent.trim() : '',
++    linkLeft: tabs.querySelectorAll('a.tab').length,
++    active: (tabs.querySelector('.tab.is-on') || {}).getAttribute ? tabs.querySelector('.tab.is-on').getAttribute('data-tab') : '',
++    camViewHidden: document.getElementById('camView').hidden,
++    frameSrc: document.getElementById('camFrame').getAttribute('src'),
++    emptyVisible: !document.getElementById('emptyState').hidden
++  };
++})()`);
++check('一级导航共 4 个 tab', initial.count === 4, initial.order.join(','));
++check('第 4 个是 data-tab=camera 的按钮', initial.camIsButton && initial.camLabel === '摄像头');
++check('导航里已无跳转链接', initial.linkLeft === 0);
++check('默认激活仍是「待判视频」', initial.active === 'judge' && initial.emptyVisible);
++check('摄像头 iframe 初始未加载（懒加载）', initial.camViewHidden && initial.frameSrc === null);
++
++// 2. 首次点开：iframe 载入 + 取流 + 模型
++await evaluate(`document.querySelector('#tabs [data-tab="camera"]').click()`);
++await sleep(1200);
++const afterClick = await evaluate(`(function(){
++  var c = document.getElementById('camFrame');
++  return {
++    camVisible: !document.getElementById('camView').hidden,
++    judgeHidden: document.getElementById('emptyState').hidden && document.getElementById('workspace').hidden,
++    navTreeHidden: document.getElementById('navTree').hidden,
++    active: document.querySelector('#tabs .tab.is-on').getAttribute('data-tab'),
++    src: c.getAttribute('src'),
++    bodyEmbed: !!(c.contentDocument && c.contentDocument.body.classList.contains('is-embed')),
++    iframeToolbarHidden: !!(c.contentDocument && c.contentWindow.getComputedStyle(c.contentDocument.getElementById('toolbar')).display === 'none')
++  };
++})()`);
++check('点开后切换为摄像头视图', afterClick.camVisible && afterClick.judgeHidden);
++check('左侧泳姿树收起', afterClick.navTreeHidden);
++check('页签高亮切到 camera', afterClick.active === 'camera');
++check('iframe 已按 data-src 载入', /camera\.html\?embed=1/.test(afterClick.src || ''));
++check('内嵌模式隐藏了本页工具条', afterClick.bodyEmbed && afterClick.iframeToolbarHidden);
++
++await sleep(7000);
++const camState = await evaluate(`(function(){
++  var w = document.getElementById('camFrame').contentWindow;
++  return w.__CAMERA_DEBUG__ ? w.__CAMERA_DEBUG__.status() : null;
++})()`);
++check('已请求摄像头权限（假设备）', camState && camState.perm === '已允许', camState && camState.perm);
++check('模型已加载', camState && camState.modelReady, camState && camState.model);
++check('进入 tab 即自动取流', camState && camState.running);
++check('实时出帧并检出人体', camState && camState.fps > 0 && camState.persons >= 1,
++  camState && ('fps=' + (camState.fps || 0).toFixed(1) + ' persons=' + camState.persons));
++
++// 3. 切回待判：停流、iframe 保留
++await evaluate(`document.querySelector('#tabs [data-tab="judge"]').click()`);
++await sleep(1200);
++const back = await evaluate(`(function(){
++  var w = document.getElementById('camFrame').contentWindow;
++  return {
++    camHidden: document.getElementById('camView').hidden,
++    judgeVisible: !document.getElementById('emptyState').hidden,
++    navTreeShown: !document.getElementById('navTree').hidden,
++    status: w.__CAMERA_DEBUG__ ? w.__CAMERA_DEBUG__.status() : null
++  };
++})()`);
++check('切回待判视频视图正常', back.camHidden && back.judgeVisible && back.navTreeShown);
++check('离开摄像头 tab 后停止取流', back.status && back.status.running === false);
++
++// 4. 再次进入：自动恢复取流
++await evaluate(`document.querySelector('#tabs [data-tab="camera"]').click()`);
++await sleep(5000);
++const again = await evaluate(`(function(){
++  var w = document.getElementById('camFrame').contentWindow;
++  return w.__CAMERA_DEBUG__ ? w.__CAMERA_DEBUG__.status() : null;
++})()`);
++check('再次进入 tab 自动恢复取流', again && again.running && again.fps > 0);
++
++// 5. 现有两个 tab 行为不变
++await evaluate(`document.querySelector('#tabs [data-tab="std"]').click()`);
++await sleep(700);
++const std = await evaluate(`(function(){
++  return { stdVisible: !document.getElementById('stdView').hidden,
++           camHidden: document.getElementById('camView').hidden,
++           active: document.querySelector('#tabs .tab.is-on').getAttribute('data-tab'),
++           navTreeShown: !document.getElementById('navTree').hidden };
++})()`);
++check('标准动作库 tab 行为不变', std.stdVisible && std.active === 'std' && std.camHidden && std.navTreeShown);
++
++await evaluate(`document.querySelector('#tabs [data-tab="spec"]').click()`);
++await sleep(1200);
++const spec = await evaluate(`(function(){
++  return { specVisible: !document.getElementById('specView').hidden,
++           camHidden: document.getElementById('camView').hidden,
++           navTreeHidden: document.getElementById('navTree').hidden,
++           active: document.querySelector('#tabs .tab.is-on').getAttribute('data-tab') };
++})()`);
++check('规范表格 tab 行为不变', spec.specVisible && spec.active === 'spec' && spec.navTreeHidden && spec.camHidden);
++check('全程无未捕获 JS 异常', exceptions.length === 0);
++
++let bad = 0;
++for (const [name, ok, extra] of results) {
++  if (!ok) bad++;
++  console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra !== undefined ? '  [' + extra + ']' : ''));
++}
 +if (exceptions.length) console.log('exceptions = ' + JSON.stringify(exceptions.slice(0, 5)));
 +ws.close();
 +process.exit(bad ? 1 : 0);

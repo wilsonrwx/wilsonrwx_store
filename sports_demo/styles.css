@@ -2165,22 +2165,19 @@ body { padding-left: 0; }
   .nav-views { padding-left: 0; border-left: 0; }
 }
 
-/* ---------- 摄像头入口（V0.342 原型新增） ----------
- * 一级导航里新增的「摄像头」是独立页链接，复用 .tab 视觉；
- * 不加 data-tab，因此不参与 app.js 的页签切换。 */
-a.tab { text-decoration: none; }
-.nav-primary a.tab { display: flex; }
-.cam-entry-tag {
-  margin-left: auto;
-  font-size: 10px;
-  line-height: 1;
-  font-weight: 600;
-  padding: 3px 5px;
-  border-radius: 4px;
-  color: #B54708;
-  background: #FFF4E5;
-  border: 1px solid #F5D0A9;
+/* ---------- 摄像头入口（V0.342 原型 · 第 4 个 tab） ----------
+ * 入口仍是普通 .tab 按钮（data-tab="camera"），常规与窄屏宽度都不隐藏；
+ * 内容区用 iframe 承载 camera.html，首次切到该 tab 才写入 src，
+ * 因此打开主站不会请求摄像头权限、也不会下载模型（见 app.js syncCameraView）。 */
+.cam-view {
+  height: calc(100vh - 58px);
+  min-height: 520px;
+  background: var(--bg);
 }
-@media (max-width: 900px) {
-  .cam-entry-tag { display: none; }
+.cam-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--bg);
 }

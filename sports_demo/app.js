@@ -1319,6 +1319,8 @@
   // V0.4：两个入口 / 标准动作库 / 判错
   var tabsEl = $('tabs');
   var specView = $('specView');
+  var camView = $('camView');
+  var camFrame = $('camFrame');
   var uploadBtnEmpty = $('uploadBtnEmpty');
   var uploadBtnJudge2 = $('uploadBtnJudge2');
   var judgeCount = $('judgeCount');
@@ -3047,9 +3049,28 @@
     });
   }
 
+  /** 第 4 个 tab（摄像头）：iframe 懒加载 + 离开页签时通知内层停流。
+   *  懒加载保证打开主站时既不请求摄像头权限，也不下载 13MB 模型；
+   *  停流避免切走后后台仍占用摄像头、并按 2~3 FPS 空转推理。 */
+  function syncCameraView() {
+    if (!camView) return;
+    var on = curTab === 'camera';
+    camView.hidden = !on;
+    if (!camFrame) return;
+    if (on && !camFrame.getAttribute('src')) {
+      camFrame.src = camFrame.getAttribute('data-src') || 'camera.html?embed=1';
+    }
+    if (camFrame.contentWindow) {
+      try {
+        camFrame.contentWindow.postMessage({ type: 'camera-visibility', visible: on }, '*');
+      } catch (e) { /* 跨文档异常不影响主站 */ }
+    }
+  }
+
   // ---------------------------------------------------------------- 渲染
   function setTab(tab) {
-    curTab = tab === 'std' ? 'std' : (tab === 'spec' ? 'spec' : 'judge');
+    curTab = tab === 'std' ? 'std'
+      : (tab === 'spec' ? 'spec' : (tab === 'camera' ? 'camera' : 'judge'));
     if (curTab !== 'judge') closePlayer();
     if (curTab !== 'std') closeStdEditor();
     var btns = tabsEl ? tabsEl.querySelectorAll('.tab') : [];
@@ -3132,7 +3153,7 @@
   /** 左侧导航树：一级常驻；二级只展开当前泳姿；三级视角只在该泳姿下展开 */
   function renderNav() {
     if (!navTree) return;
-    if (curTab === 'spec') {
+    if (curTab === 'spec' || curTab === 'camera') {
       navTree.innerHTML = '';
       navTree.hidden = true;
       return;
@@ -3234,8 +3255,17 @@
     var isStd = curTab === 'std';
     var isSpec = curTab === 'spec';
     renderNav();
+    syncCameraView();
     if (isSpec) {
       specView.hidden = false;
+      stdView.hidden = true;
+      emptyState.hidden = true;
+      workspace.hidden = true;
+      return;
+    }
+    if (curTab === 'camera') {
+      // 摄像头 tab 只显示 iframe，待判 / 标准库的内容保持隐藏但状态不丢
+      specView.hidden = true;
       stdView.hidden = true;
       emptyState.hidden = true;
       workspace.hidden = true;
