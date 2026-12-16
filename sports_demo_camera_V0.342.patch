@@ -1,0 +1,1147 @@
+--- a/sports_demo/index.html
++++ b/sports_demo/index.html
+@@ -36,6 +36,12 @@
+           <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="3.6" width="14.8" height="12.8" rx="2.4"/><path d="M2.6 8h14.8M8 8v8.4"/></svg>
+           <span class="tab-label">规范表格</span>
+         </button>
++        <!-- 独立入口：跳到 camera.html，不参与本页 data-tab 切换 -->
++        <a class="tab" href="camera.html" id="camEntry">
++          <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.4" y="5" width="15.2" height="10.4" rx="2.6"/><circle cx="10" cy="10.2" r="2.6"/><path d="M7 5l1.2-1.9h3.6L13 5"/></svg>
++          <span class="tab-label">摄像头</span>
++          <span class="cam-entry-tag">新</span>
++        </a>
+       </nav>
+       <!-- 二级泳姿 / 三级视角按当前一级入口与当前泳姿展开 -->
+       <div class="nav-tree" id="navTree"></div>
+--- a/sports_demo/styles.css
++++ b/sports_demo/styles.css
+@@ -2164,3 +2164,23 @@
+   .nav-primary .tab-ico { width: 16px; height: 16px; }
+   .nav-views { padding-left: 0; border-left: 0; }
+ }
++
++/* ---------- 摄像头入口（V0.342 原型新增） ----------
++ * 一级导航里新增的「摄像头」是独立页链接，复用 .tab 视觉；
++ * 不加 data-tab，因此不参与 app.js 的页签切换。 */
++a.tab { text-decoration: none; }
++.nav-primary a.tab { display: flex; }
++.cam-entry-tag {
++  margin-left: auto;
++  font-size: 10px;
++  line-height: 1;
++  font-weight: 600;
++  padding: 3px 5px;
++  border-radius: 4px;
++  color: #B54708;
++  background: #FFF4E5;
++  border: 1px solid #F5D0A9;
++}
++@media (max-width: 900px) {
++  .cam-entry-tag { display: none; }
++}
+--- /dev/null
++++ b/sports_demo/camera.html
+@@ -0,0 +1,142 @@
++<!DOCTYPE html>
++<html lang="zh-CN">
++<head>
++<meta charset="utf-8" />
++<meta name="viewport" content="width=device-width, initial-scale=1" />
++<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.342</title>
++<link rel="stylesheet" href="styles.css?v=0.342" />
++<link rel="stylesheet" href="camera.css?v=0.342" />
++</head>
++<body class="cam-body">
++  <header class="toolbar" id="toolbar">
++    <div class="brand">
++      <a class="cam-back" href="index.html" aria-label="返回待判视频">← 返回</a>
++      <span class="brand-name">摄像头</span>
++      <span class="brand-tag">实时骨骼点演示 · V0.342</span>
++    </div>
++    <div class="toolbar-right">
++      <span class="cam-badge">通用演示 · 不接泳姿判错</span>
++    </div>
++  </header>
++
++  <div class="cam-body-wrap">
++    <section class="cam-stage-wrap">
++      <div class="cam-stage" id="camStage">
++        <video id="camVideo" playsinline muted autoplay></video>
++        <canvas id="camCanvas"></canvas>
++
++        <!-- 未开流时的占位与主操作 -->
++        <div class="cam-placeholder" id="camPlaceholder">
++          <p class="cam-ph-title" id="camPhTitle">尚未开启摄像头</p>
++          <p class="cam-ph-sub" id="camPhSub">点击下方按钮授权使用本机摄像头，实时识别 17 点人体骨骼并叠加显示。</p>
++          <button class="btn btn-primary" id="camStart" type="button">开启摄像头</button>
++        </div>
++
++        <div class="cam-hud" id="camHud" hidden>
++          <span class="cam-hud-item" id="hudRes">--</span>
++          <span class="cam-hud-item" id="hudFps">0.0 FPS</span>
++          <span class="cam-hud-item" id="hudPersons">0 人</span>
++        </div>
++      </div>
++
++      <div class="cam-controls">
++        <button class="btn btn-primary" id="camStop" type="button" hidden>停止</button>
++        <label class="switch">
++          <input type="checkbox" id="swBones" checked />
++          <span class="switch-track"></span>
++          <span class="switch-label">骨骼点</span>
++        </label>
++        <label class="switch">
++          <input type="checkbox" id="swBoxes" checked />
++          <span class="switch-track"></span>
++          <span class="switch-label">方框</span>
++        </label>
++        <label class="switch">
++          <input type="checkbox" id="swMirror" />
++          <span class="switch-track"></span>
++          <span class="switch-label">镜像预览</span>
++        </label>
++        <span class="cam-grow"></span>
++        <label class="cam-device" for="camDevice" id="camDeviceWrap" hidden>
++          <span class="cam-device-label">摄像头</span>
++          <select class="cam-device-select" id="camDevice"></select>
++        </label>
++      </div>
++
++      <p class="cam-note" id="camNote">说明：本页只做「摄像头 → 取帧 → 人体骨骼点」的通用演示，不接泳姿判错、不写库。模型与「待判视频」链路共用 assets/models/yolov8n-pose.onnx，推理在浏览器本地完成，视频帧不出本机。</p>
++    </section>
++
++    <aside class="cam-side">
++      <section class="cam-card">
++        <h2 class="cam-card-title">运行状态</h2>
++        <ul class="cam-status" id="camStatus">
++          <li class="cam-status-row">
++            <span class="cam-status-key">摄像头权限</span>
++            <span class="cam-status-val" id="stPerm">未请求</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">设备</span>
++            <span class="cam-status-val" id="stDevice">未知</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">模型</span>
++            <span class="cam-status-val" id="stModel">未加载</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">推理</span>
++            <span class="cam-status-val" id="stInfer">待机</span>
++          </li>
++        </ul>
++        <div class="cam-progress" id="camProgress" hidden><i id="camProgressBar"></i></div>
++        <div class="cam-actions">
++          <button class="btn btn-ghost" id="camRetryModel" type="button" hidden>重新加载模型</button>
++        </div>
++      </section>
++
++      <section class="cam-card">
++        <h2 class="cam-card-title">当前画面</h2>
++        <ul class="cam-status">
++          <li class="cam-status-row">
++            <span class="cam-status-key">分辨率</span>
++            <span class="cam-status-val" id="stRes">--</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">模型输入</span>
++            <span class="cam-status-val" id="stInput">640 × 640</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">推理帧率</span>
++            <span class="cam-status-val" id="stFps">0.0 FPS</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">单帧耗时</span>
++            <span class="cam-status-val" id="stCost">-- ms</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">画面人数</span>
++            <span class="cam-status-val" id="stPersons">0</span>
++          </li>
++        </ul>
++      </section>
++
++      <section class="cam-card">
++        <h2 class="cam-card-title">图例</h2>
++        <ul class="cam-legend">
++          <li><i class="lg-dot"></i>17 个 COCO 人体关键点（鼻、眼、耳、肩、肘、腕、髋、膝、踝）</li>
++          <li><i class="lg-line"></i>骨架连线，仅绘制置信度 ≥ 0.30 的点</li>
++          <li><i class="lg-box"></i>人体框，置信度 ≥ 0.35，最多同时显示 4 人骨骼</li>
++        </ul>
++        <p class="cam-tip">真实生产环境需要 https 或 localhost。若页面显示「不支持」，多为浏览器在非安全上下文下关闭了 getUserMedia。</p>
++      </section>
++
++      <section class="cam-card">
++        <h2 class="cam-card-title">日志</h2>
++        <pre class="cam-log" id="camLog"></pre>
++      </section>
++    </aside>
++  </div>
++
++  <script src="assets/ort/ort.min.js"></script>
++  <script src="camera.js?v=0.342"></script>
++</body>
++</html>
+--- /dev/null
++++ b/sports_demo/camera.js
+@@ -0,0 +1,608 @@
++/* 摄像头实时骨骼点演示（V0.342 原型）
++ * 独立入口：getUserMedia 取流 → 逐帧抽帧 → 复用 yolov8n-pose.onnx 单阶段推理
++ * （该模型输出 56 = 4 框 + 1 人置信度 + 17×3 关键点，因此一次推理即得人体框与骨骼点）
++ * → 叠加绘制到同一块 canvas。
++ * 边界：只做通用骨骼点演示，不接泳姿判错、不写 IndexedDB、不改「上传视频 → 判错」链路。
++ */
++(function () {
++  'use strict';
++
++  // 与 app.js 同口径：资源前缀由脚本自身 URL 推导，兼容本地根目录与静态挂载
++  var ASSET_BASE = (function () {
++    try {
++      var s = document.currentScript;
++      if (s && s.src) return new URL('.', s.src).pathname;
++    } catch (e) {}
++    return '/';
++  })();
++
++  var MODEL_URL = ASSET_BASE + 'assets/models/yolov8n-pose.onnx';
++  var MODEL_BYTES = 13484153;
++
++  var IN_SIZE = 640;          // 与 app.js 的 DET_SIZE 一致
++  var CONF_MIN = 0.35;        // 人体框置信度下限（同 app.js DET_SCORE_MIN）
++  var KPT_MIN = 0.3;          // 关键点绘制下限（同 app.js KPT_SCORE_MIN）
++  var IOU_MAX = 0.45;         // NMS 阈值（同 app.js）
++  var MAX_PERSONS = 4;        // 每帧最多画几个人的骨骼
++  var MIN_BOX_AREA = 0.0015;  // 过小框多为反光误检（同 app.js）
++  var POSE_MIN_MEAN = 0.22;   // 关键点平均置信度下限，低于此值只画框
++
++  var COCO_SKELETON = [
++    [0, 1], [0, 2], [1, 3], [2, 4],
++    [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
++    [5, 11], [6, 12], [11, 12],
++    [11, 13], [13, 15], [12, 14], [14, 16]
++  ];
++  var KPT_NAME = ['鼻', '左眼', '右眼', '左耳', '右耳', '左肩', '右肩', '左肘', '右肘',
++    '左腕', '右腕', '左髋', '右髋', '左膝', '右膝', '左踝', '右踝'];
++
++  // ---------------------------------------------------------------- DOM
++  function $(id) { return document.getElementById(id); }
++  var video = $('camVideo');
++  var canvas = $('camCanvas');
++  var ctx = canvas.getContext('2d');
++  var placeholder = $('camPlaceholder');
++  var hud = $('camHud');
++  var btnStart = $('camStart');
++  var btnStop = $('camStop');
++  var btnRetryModel = $('camRetryModel');
++  var swBones = $('swBones');
++  var swBoxes = $('swBoxes');
++  var swMirror = $('swMirror');
++  var deviceWrap = $('camDeviceWrap');
++  var deviceSelect = $('camDevice');
++  var progressWrap = $('camProgress');
++  var progressBar = $('camProgressBar');
++  var logEl = $('camLog');
++
++  // ---------------------------------------------------------------- 预处理器
++  var prepCanvas = document.createElement('canvas');
++  prepCanvas.width = IN_SIZE;
++  prepCanvas.height = IN_SIZE;
++  var prepCtx = prepCanvas.getContext('2d', { willReadFrequently: true });
++  var prepBuf = new Float32Array(IN_SIZE * IN_SIZE * 3);
++
++  // ---------------------------------------------------------------- 状态
++  var session = null;
++  var modelLoading = false;
++  var sessionInput = 'images';
++  var stream = null;
++  var loopId = 0;
++  var inferBusy = false;
++  var running = false;
++
++  var frameCount = 0;
++  var fpsWindowAt = 0;
++  var fps = 0;
++  var lastCost = 0;
++  var persons = [];
++  var personCount = 0;
++
++  function log(msg) {
++    var t = new Date();
++    var hh = ('0' + t.getHours()).slice(-2);
++    var mm = ('0' + t.getMinutes()).slice(-2);
++    var ss = ('0' + t.getSeconds()).slice(-2);
++    logEl.textContent += '[' + hh + ':' + mm + ':' + ss + '] ' + msg + '\n';
++    var lines = logEl.textContent.split('\n');
++    if (lines.length > 40) logEl.textContent = lines.slice(-40).join('\n');
++    logEl.scrollTop = logEl.scrollHeight;
++  }
++
++  function setPerm(text) { $('stPerm').textContent = text; }
++  function setDevice(text) { $('stDevice').textContent = text; }
++  function setModel(text) { $('stModel').textContent = text; }
++  function setInfer(text) { $('stInfer').textContent = text; }
++
++  function showProgress(pct) {
++    if (pct == null) { progressWrap.hidden = true; return; }
++    progressWrap.hidden = false;
++    progressBar.style.width = Math.max(0, Math.min(100, pct * 100)).toFixed(1) + '%';
++  }
++
++  // ---------------------------------------------------------------- 模型
++  function fetchBuffer(url, onProgress) {
++    return fetch(url).then(function (res) {
++      if (!res.ok) throw new Error('HTTP ' + res.status);
++      var total = Number(res.headers.get('content-length') || 0) || MODEL_BYTES;
++      if (!res.body || !res.body.getReader) {
++        return res.arrayBuffer();
++      }
++      var reader = res.body.getReader();
++      var chunks = [];
++      var loaded = 0;
++      return (function pump() {
++        return reader.read().then(function (r) {
++          if (r.done) {
++            var buf = new Uint8Array(loaded);
++            var off = 0;
++            chunks.forEach(function (c) { buf.set(c, off); off += c.length; });
++            return buf.buffer;
++          }
++          chunks.push(r.value);
++          loaded += r.value.length;
++          if (onProgress && total) onProgress(loaded / total);
++          return pump();
++        });
++      })();
++    });
++  }
++
++  function loadModel() {
++    if (session || modelLoading) return;
++    modelLoading = true;
++    btnRetryModel.hidden = true;
++    setModel('加载中 0%');
++    log('开始加载模型 ' + MODEL_URL);
++
++    // 静态站点按扩展名推断 MIME，.mjs 会被当二进制；与 app.js 一致显式指定胶水与 wasm
++    ort.env.wasm.wasmPaths = {
++      mjs: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-loader.js', document.baseURI).href,
++      wasm: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-threaded.wasm', document.baseURI).href
++    };
++    ort.env.wasm.numThreads = (self.crossOriginIsolated && navigator.hardwareConcurrency)
++      ? Math.min(4, navigator.hardwareConcurrency) : 1;
++    ort.env.wasm.simd = true;
++    ort.env.logLevel = 'error';
++
++    var t0 = performance.now();
++    fetchBuffer(MODEL_URL, function (p) {
++      setModel('下载中 ' + Math.round(p * 100) + '%');
++      showProgress(p);
++    }).then(function (buf) {
++      setModel('初始化中…');
++      return ort.InferenceSession.create(buf, {
++        executionProviders: ['wasm'],
++        graphOptimizationLevel: 'all'
++      });
++    }).then(function (s) {
++      session = s;
++      sessionInput = (s.inputNames && s.inputNames[0]) || 'images';
++      modelLoading = false;
++      showProgress(null);
++      var sec = ((performance.now() - t0) / 1000).toFixed(1);
++      setModel('就绪 · ' + sec + 's');
++      log('模型就绪 · 输入 ' + JSON.stringify(s.inputNames) + ' · 输出 ' +
++        JSON.stringify(s.outputNames) + ' · threads=' + ort.env.wasm.numThreads);
++      setInfer('待机');
++    }).catch(function (err) {
++      modelLoading = false;
++      showProgress(null);
++      setModel('加载失败');
++      btnRetryModel.hidden = false;
++      log('模型加载失败：' + (err && err.message ? err.message : err));
++    });
++  }
++  btnRetryModel.addEventListener('click', loadModel);
++
++  // ---------------------------------------------------------------- 摄像头
++  function stopTracks() {
++    if (!stream) return;
++    stream.getTracks().forEach(function (t) { t.stop(); });
++    stream = null;
++  }
++
++  function describeError(err) {
++    var name = err && err.name ? err.name : '';
++    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
++      return { perm: '已拒绝', msg: '摄像头权限被拒绝。请在浏览器地址栏的权限图标里改为「允许」后重试。' };
++    }
++    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
++      return { perm: '无设备', msg: '未检测到摄像头设备。请接入 USB 摄像头或改用带摄像头的设备。' };
++    }
++    if (name === 'NotReadableError' || name === 'TrackStartError') {
++      return { perm: '被占用', msg: '摄像头被其他应用占用（会议软件 / 其他浏览器标签页），请关闭后重试。' };
++    }
++    if (name === 'OverconstrainedError') {
++      return { perm: '已授权', msg: '当前摄像头不支持所选分辨率参数，已回退默认参数，请重试。' };
++    }
++    if (name === 'SecurityError') {
++      return { perm: '不支持', msg: '当前页面不是安全上下文。请用 https 或 http://localhost 打开。' };
++    }
++    return { perm: '失败', msg: '开启摄像头失败：' + (err && err.message ? err.message : err) };
++  }
++
++  function showPlaceholder(title, sub, btnText) {
++    placeholder.hidden = false;
++    $('camPhTitle').textContent = title;
++    $('camPhSub').textContent = sub;
++    btnStart.textContent = btnText || '开启摄像头';
++  }
++
++  function listDevices() {
++    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return Promise.resolve([]);
++    return navigator.mediaDevices.enumerateDevices().then(function (list) {
++      var cams = list.filter(function (d) { return d.kind === 'videoinput'; });
++      if (cams.length > 1) {
++        deviceWrap.hidden = false;
++        deviceSelect.innerHTML = '';
++        cams.forEach(function (d, i) {
++          var o = document.createElement('option');
++          o.value = d.deviceId;
++          o.textContent = d.label || ('摄像头 ' + (i + 1));
++          deviceSelect.appendChild(o);
++        });
++      } else {
++        deviceWrap.hidden = true;
++      }
++      return cams;
++    }, function () { return []; });
++  }
++
++  /** 画布尺寸跟随时取景分辨率；video 元数据可能晚于 play() 到达，故在主循环里也复查一次 */
++  function syncSize() {
++    var w = video.videoWidth || 0;
++    var h = video.videoHeight || 0;
++    if (!w || !h) return;
++    if (canvas.width === w && canvas.height === h) return;
++    canvas.width = w;
++    canvas.height = h;
++    $('stRes').textContent = w + ' × ' + h;
++    $('hudRes').textContent = w + '×' + h;
++    log('取景分辨率 ' + w + ' × ' + h);
++  }
++
++  function startCamera(deviceId) {
++    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
++      setPerm('不支持');
++      showPlaceholder('当前浏览器不支持摄像头', 'navigator.mediaDevices.getUserMedia 不可用。请用 Chrome / Edge 以 https 或 localhost 打开本页。', '重新检测');
++      log('getUserMedia 不可用（非安全上下文或浏览器不支持）');
++      return;
++    }
++    setPerm('请求中…');
++    setInfer('待机');
++    var video0 = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
++    if (deviceId) video0.deviceId = { exact: deviceId };
++    var constraints = { audio: false, video: video0 };
++
++    navigator.mediaDevices.getUserMedia(constraints).then(function (s) {
++      stopTracks();
++      stream = s;
++      video.srcObject = s;
++      var track = s.getVideoTracks()[0];
++      var label = (track && track.label) || '默认摄像头';
++      setPerm('已允许');
++      setDevice(label);
++      log('摄像头已开启：' + label);
++
++      video.onloadedmetadata = syncSize;
++      return video.play().catch(function () {});
++    }).then(function () {
++      placeholder.hidden = true;
++      hud.hidden = false;
++      btnStart.hidden = true;
++      btnStop.hidden = false;
++      // 切换设备会再次进入这里，先停掉上一条循环，避免两条 rAF 叠加
++      if (loopId) cancelAnimationFrame(loopId);
++      running = true;
++      fpsWindowAt = performance.now();
++      frameCount = 0;
++      loopId = requestAnimationFrame(tick);
++      listDevices();
++    }).catch(function (err) {
++      if (loopId) cancelAnimationFrame(loopId);
++      loopId = 0;
++      running = false;
++      var d = describeError(err);
++      setPerm(d.perm);
++      setDevice(d.perm === '无设备' ? '无设备' : '不可用');
++      showPlaceholder('无法开启摄像头', d.msg, '重试');
++      log('getUserMedia 失败：' + (err && err.name ? err.name : '') + ' · ' +
++        (err && err.message ? err.message : err));
++    });
++  }
++
++  function stopCamera() {
++    running = false;
++    if (loopId) cancelAnimationFrame(loopId);
++    loopId = 0;
++    stopTracks();
++    video.srcObject = null;
++    persons = [];
++    personCount = 0;
++    ctx.clearRect(0, 0, canvas.width, canvas.height);
++    btnStart.hidden = false;
++    btnStop.hidden = true;
++    hud.hidden = true;
++    showPlaceholder('摄像头已停止', '点击下方按钮重新开启。', '开启摄像头');
++    setPerm('未开启');
++    setInfer('待机');
++    setFpsLabels(0);
++    $('stPersons').textContent = '0';
++    $('hudPersons').textContent = '0 人';
++    log('摄像头已停止');
++  }
++
++  function setFpsLabels(v) {
++    $('stFps').textContent = v.toFixed(1) + ' FPS';
++    $('hudFps').textContent = v.toFixed(1) + ' FPS';
++  }
++
++  btnStart.addEventListener('click', function () { startCamera(); });
++  btnStop.addEventListener('click', stopCamera);
++  deviceSelect.addEventListener('change', function () {
++    if (!running) return;
++    startCamera(deviceSelect.value);
++  });
++
++  swMirror.addEventListener('change', function () {
++    canvas.classList.toggle('is-mirror', swMirror.checked);
++  });
++
++  // ---------------------------------------------------------------- 预处理
++  /** 等比缩放 + 灰边填充到 640×640，输出 NCHW 0–1 张量 */
++  function prepare() {
++    var w = video.videoWidth;
++    var h = video.videoHeight;
++    if (!w || !h) return null;
++    var r = Math.min(IN_SIZE / w, IN_SIZE / h);
++    var nw = Math.round(w * r);
++    var nh = Math.round(h * r);
++    var ox = (IN_SIZE - nw) / 2;
++    var oy = (IN_SIZE - nh) / 2;
++
++    prepCtx.fillStyle = 'rgb(114,114,114)';
++    prepCtx.fillRect(0, 0, IN_SIZE, IN_SIZE);
++    prepCtx.drawImage(video, 0, 0, w, h, ox, oy, nw, nh);
++
++    var px = prepCtx.getImageData(0, 0, IN_SIZE, IN_SIZE).data;
++    var area = IN_SIZE * IN_SIZE;
++    var data = prepBuf;
++    for (var i = 0, p = 0; p < area; i += 4, p++) {
++      data[p] = px[i] / 255;
++      data[p + area] = px[i + 1] / 255;
++      data[p + area * 2] = px[i + 2] / 255;
++    }
++    return { data: data, ox: ox, oy: oy, scale: r, w: w, h: h };
++  }
++
++  // ---------------------------------------------------------------- 解码
++  /** 输出布局兼容 [1,56,8400] 与 [1,8400,56]；56 = 4 框 + 1 置信度 + 17×3 关键点 */
++  function decode(tensor) {
++    var o = tensor.data;
++    var dims = tensor.dims;
++    var C = 56;
++    var channelMajor = dims.length === 3 && dims[1] === C;
++    var n = channelMajor ? dims[2] : dims[1];
++    var stride = channelMajor ? dims[2] : C;
++    var cand = [];
++    var i, ch;
++
++    for (i = 0; i < n; i++) {
++      var score = channelMajor ? o[4 * stride + i] : o[i * C + 4];
++      if (score < CONF_MIN) continue;
++      var cx = channelMajor ? o[i] : o[i * C];
++      var cy = channelMajor ? o[stride + i] : o[i * C + 1];
++      var bw = channelMajor ? o[stride * 2 + i] : o[i * C + 2];
++      var bh = channelMajor ? o[stride * 3 + i] : o[i * C + 3];
++      var k = new Float32Array(17 * 3);
++      for (var j = 0; j < 17; j++) {
++        var b = 5 + j * 3;
++        k[j * 3] = channelMajor ? o[b * stride + i] : o[i * C + b];
++        k[j * 3 + 1] = channelMajor ? o[(b + 1) * stride + i] : o[i * C + b + 1];
++        k[j * 3 + 2] = channelMajor ? o[(b + 2) * stride + i] : o[i * C + b + 2];
++      }
++      cand.push({
++        x1: cx - bw / 2, y1: cy - bh / 2, x2: cx + bw / 2, y2: cy + bh / 2,
++        score: score, k: k
++      });
++    }
++
++    // 人体单类 NMS
++    cand.sort(function (a, b) { return b.score - a.score; });
++    var kept = [];
++    for (var c = 0; c < cand.length; c++) {
++      var box = cand[c];
++      var ok = true;
++      for (var m = 0; m < kept.length; m++) {
++        var a = kept[m];
++        var ix = Math.max(0, Math.min(box.x2, a.x2) - Math.max(box.x1, a.x1));
++        var iy = Math.max(0, Math.min(box.y2, a.y2) - Math.max(box.y1, a.y1));
++        var inter = ix * iy;
++        var uni = (box.x2 - box.x1) * (box.y2 - box.y1) +
++          (a.x2 - a.x1) * (a.y2 - a.y1) - inter;
++        if (uni > 0 && inter / uni > IOU_MAX) { ok = false; break; }
++      }
++      if (ok) kept.push(box);
++      if (kept.length >= 6) break;
++    }
++    return kept;
++  }
++
++  /** letterbox 坐标 → 画面像素坐标 */
++  function toImage(candList, prep) {
++    var out = [];
++    for (var i = 0; i < candList.length; i++) {
++      var b = candList[i];
++      var x1 = (b.x1 - prep.ox) / prep.scale;
++      var y1 = (b.y1 - prep.oy) / prep.scale;
++      var x2 = (b.x2 - prep.ox) / prep.scale;
++      var y2 = (b.y2 - prep.oy) / prep.scale;
++      var w = x2 - x1;
++      var h = y2 - y1;
++      if (!(w > 6) || !(h > 6) || w * h < MIN_BOX_AREA * prep.w * prep.h) continue;
++      var k = new Float32Array(17 * 3);
++      for (var j = 0; j < 17; j++) {
++        // 关键点统一存画面归一化坐标（0–1），绘制时再乘画布宽高
++        k[j * 3] = ((b.k[j * 3] - prep.ox) / prep.scale) / prep.w;
++        k[j * 3 + 1] = ((b.k[j * 3 + 1] - prep.oy) / prep.scale) / prep.h;
++        k[j * 3 + 2] = b.k[j * 3 + 2];
++      }
++      out.push({ x: x1, y: y1, w: w, h: h, score: b.score, k: k });
++    }
++    out.sort(function (a, b) { return b.w * b.h - a.w * a.h; });
++    return out;
++  }
++
++  // ---------------------------------------------------------------- 推理
++  // 逐帧推理会产生大量张量，wasm 堆中的副本需显式回收（同 app.js）
++  function disposeTensor(t) {
++    try { if (t && typeof t.dispose === 'function') t.dispose(); } catch (e) {}
++  }
++
++  function infer() {
++    if (inferBusy || !session || !running) return;
++    var prep = prepare();
++    if (!prep) return;
++    inferBusy = true;
++    var t0 = performance.now();
++    var input = new ort.Tensor('float32', prep.data, [1, 3, IN_SIZE, IN_SIZE]);
++    var held = null;
++    var feed = {};
++    feed[sessionInput] = input;
++
++    session.run(feed).then(function (res) {
++      held = res;
++      var tensor = res[session.outputNames[0]];
++      var list = toImage(decode(tensor), prep);
++      persons = list;
++      personCount = list.length;
++      lastCost = performance.now() - t0;
++      frameCount += 1;
++      var now = performance.now();
++      if (now - fpsWindowAt >= 1000) {
++        fps = frameCount * 1000 / (now - fpsWindowAt);
++        frameCount = 0;
++        fpsWindowAt = now;
++        setFpsLabels(fps);
++        $('stCost').textContent = lastCost.toFixed(0) + ' ms';
++        $('stPersons').textContent = String(personCount);
++        $('hudPersons').textContent = personCount + ' 人';
++      }
++      setInfer('运行中 · ' + lastCost.toFixed(0) + ' ms');
++    }).catch(function (err) {
++      setInfer('推理失败');
++      log('推理失败：' + (err && err.message ? err.message : err));
++      running = false;
++    }).then(function () {
++      disposeTensor(input);
++      if (held) {
++        Object.keys(held).forEach(function (k) { disposeTensor(held[k]); });
++      }
++      inferBusy = false;
++    });
++  }
++
++  // ---------------------------------------------------------------- 绘制
++  function drawSkeleton(k, w, h, r) {
++    var px = new Float32Array(17 * 2);
++    var ok = new Uint8Array(17);
++    var sum = 0;
++    for (var i = 0; i < 17; i++) {
++      var s = k[i * 3 + 2];
++      if (s >= KPT_MIN) {
++        px[i * 2] = k[i * 3] * w;
++        px[i * 2 + 1] = k[i * 3 + 1] * h;
++        ok[i] = 1;
++        sum += s;
++      }
++    }
++    var mean = sum / 17;
++    if (mean < POSE_MIN_MEAN) return 0;
++
++    ctx.lineCap = 'round';
++    ctx.lineJoin = 'round';
++    ctx.strokeStyle = '#325DE6';
++    ctx.lineWidth = Math.max(1.5, r * 0.55);
++    for (var s2 = 0; s2 < COCO_SKELETON.length; s2++) {
++      var a = COCO_SKELETON[s2][0];
++      var b = COCO_SKELETON[s2][1];
++      if (!ok[a] || !ok[b]) continue;
++      ctx.beginPath();
++      ctx.moveTo(px[a * 2], px[a * 2 + 1]);
++      ctx.lineTo(px[b * 2], px[b * 2 + 1]);
++      ctx.stroke();
++    }
++
++    for (var j = 0; j < 17; j++) {
++      if (!ok[j]) continue;
++      ctx.beginPath();
++      ctx.arc(px[j * 2], px[j * 2 + 1], r, 0, Math.PI * 2);
++      ctx.fillStyle = '#F6C038';
++      ctx.fill();
++      ctx.lineWidth = Math.max(1, r * 0.3);
++      ctx.strokeStyle = 'rgba(16,24,40,.55)';
++      ctx.stroke();
++    }
++    return mean;
++  }
++
++  function drawFrame() {
++    var w = canvas.width;
++    var h = canvas.height;
++    if (!w || !h) return;
++    ctx.setTransform(1, 0, 0, 1, 0, 0);
++    ctx.clearRect(0, 0, w, h);
++    if (video.readyState >= 2) ctx.drawImage(video, 0, 0, w, h);
++
++    var r = Math.max(3, h / 240);
++    var shown = 0;
++    for (var i = 0; i < persons.length && shown < MAX_PERSONS; i++) {
++      var p = persons[i];
++      if (swBoxes.checked) {
++        ctx.strokeStyle = 'rgba(50,93,230,.95)';
++        ctx.lineWidth = Math.max(1.5, r * 0.6);
++        ctx.strokeRect(p.x, p.y, p.w, p.h);
++        if (p.score) {
++          ctx.font = '600 ' + Math.max(11, r * 3.2).toFixed(0) + 'px -apple-system, "PingFang SC", sans-serif';
++          var label = p.score.toFixed(2);
++          var tw = ctx.measureText(label).width;
++          ctx.fillStyle = 'rgba(50,93,230,.9)';
++          ctx.fillRect(p.x, Math.max(0, p.y - r * 4), tw + r * 1.4, r * 4);
++          ctx.fillStyle = '#fff';
++          ctx.fillText(label, p.x + r * 0.7, Math.max(r * 2.6, p.y - r * 1.2));
++        }
++      }
++      if (swBones.checked) {
++        if (drawSkeleton(p.k, w, h, r)) shown += 1;
++      }
++    }
++  }
++
++  // ---------------------------------------------------------------- 主循环
++  function tick() {
++    if (!running) return;
++    loopId = requestAnimationFrame(tick);
++    if (document.hidden) return;
++    syncSize();
++    drawFrame();
++    if (!inferBusy && session && video.readyState >= 2) infer();
++  }
++
++  // ---------------------------------------------------------------- 启动
++  function boot() {
++    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
++      setPerm('不支持');
++      showPlaceholder('当前环境无法调用摄像头',
++        '浏览器在非安全上下文（http 且非 localhost）下会关闭 getUserMedia。请用 https 或 http://localhost 打开本页。',
++        '重新检测');
++      log('getUserMedia 不可用');
++    } else {
++      showPlaceholder('尚未开启摄像头',
++        '点击下方按钮授权使用本机摄像头，实时识别 17 点人体骨骼并叠加显示。', '开启摄像头');
++      // 未授权前 enumerateDevices 拿不到 label，这里只做能力探测
++      listDevices();
++    }
++    loadModel();
++  }
++
++  boot();
++
++  window.__CAMERA_DEBUG__ = {
++    status: function () {
++      return {
++        running: running,
++        fps: fps,
++        cost: lastCost,
++        persons: personCount,
++        modelReady: !!session,
++        sessionInput: sessionInput,
++        perm: $('stPerm').textContent,
++        device: $('stDevice').textContent,
++        model: $('stModel').textContent,
++        firstKpt: persons[0] ? Array.prototype.slice.call(persons[0].k, 0, 12) : null,
++        firstBox: persons[0] ? [persons[0].x, persons[0].y, persons[0].w, persons[0].h] : null
++      };
++    }
++  };
++})();
+--- /dev/null
++++ b/sports_demo/camera.css
+@@ -0,0 +1,261 @@
++/* 摄像头实时骨骼点演示（V0.342 原型）
++ * 只新增本页样式；颜色与控件沿用 styles.css 的变量与 .btn / .switch 组件。 */
++
++.cam-body { min-height: 100vh; }
++
++.cam-back {
++  color: var(--ink-2);
++  text-decoration: none;
++  font-size: 14px;
++  font-weight: 500;
++  padding: 6px 10px;
++  border-radius: 8px;
++}
++.cam-back:hover { color: var(--ink); background: #eef1f6; }
++
++.cam-badge {
++  font-size: 12px;
++  color: #B54708;
++  background: #FFF4E5;
++  border: 1px solid #F5D0A9;
++  border-radius: 999px;
++  padding: 6px 12px;
++}
++
++.cam-body-wrap {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) 332px;
++  gap: 20px;
++  padding: 20px;
++  align-items: start;
++}
++
++/* ---------- 画面区 ---------- */
++.cam-stage-wrap { min-width: 0; }
++
++.cam-stage {
++  position: relative;
++  width: 100%;
++  aspect-ratio: 16 / 9;
++  background: #0B1220;
++  border-radius: 14px;
++  overflow: hidden;
++  box-shadow: 0 8px 24px rgba(16, 24, 40, .12);
++}
++
++/* video 只作为取帧源，画面统一由 canvas 输出，保证骨骼与底图严格对齐 */
++#camVideo {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  opacity: 0;
++  pointer-events: none;
++  left: 0;
++  top: 0;
++}
++
++#camCanvas {
++  display: block;
++  width: 100%;
++  height: 100%;
++  object-fit: contain;
++  background: #0B1220;
++}
++#camCanvas.is-mirror { transform: scaleX(-1); }
++
++.cam-placeholder {
++  position: absolute;
++  inset: 0;
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 10px;
++  padding: 24px;
++  text-align: center;
++  background: rgba(11, 18, 32, .92);
++  color: #fff;
++}
++.cam-ph-title { margin: 0; font-size: 17px; font-weight: 600; }
++.cam-ph-sub {
++  margin: 0 0 6px;
++  max-width: 460px;
++  font-size: 13px;
++  line-height: 1.65;
++  color: #AEB9CC;
++}
++
++.cam-hud {
++  position: absolute;
++  left: 12px;
++  top: 12px;
++  display: flex;
++  gap: 8px;
++  pointer-events: none;
++}
++.cam-hud-item {
++  font-size: 12px;
++  line-height: 1;
++  padding: 6px 10px;
++  border-radius: 999px;
++  color: #fff;
++  background: rgba(16, 24, 40, .62);
++  backdrop-filter: blur(4px);
++}
++
++.cam-controls {
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: 14px;
++  margin-top: 14px;
++  padding: 12px 14px;
++  background: var(--card);
++  border: 1px solid var(--line);
++  border-radius: 12px;
++}
++.cam-grow { flex: 1 1 auto; }
++
++.cam-device { display: inline-flex; align-items: center; gap: 8px; }
++.cam-device-label { font-size: 13px; color: var(--ink-2); }
++.cam-device-select {
++  max-width: 220px;
++  font-family: inherit;
++  font-size: 13px;
++  padding: 7px 10px;
++  border: 1px solid var(--line);
++  border-radius: 8px;
++  background: #fff;
++  color: var(--ink);
++}
++
++.cam-note {
++  margin: 12px 2px 0;
++  font-size: 12px;
++  line-height: 1.7;
++  color: var(--ink-3);
++}
++
++/* ---------- 侧栏 ---------- */
++.cam-side { display: flex; flex-direction: column; gap: 14px; }
++
++.cam-card {
++  background: var(--card);
++  border: 1px solid var(--line);
++  border-radius: 12px;
++  padding: 14px 16px 16px;
++}
++.cam-card-title {
++  margin: 0 0 10px;
++  font-size: 13px;
++  font-weight: 600;
++  letter-spacing: .3px;
++  color: var(--ink-2);
++}
++
++.cam-status { list-style: none; margin: 0; padding: 0; }
++.cam-status-row {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: 10px;
++  padding: 7px 0;
++  border-bottom: 1px dashed var(--line);
++  font-size: 13px;
++}
++.cam-status-row:last-child { border-bottom: none; }
++.cam-status-key { color: var(--ink-2); white-space: nowrap; }
++.cam-status-val {
++  color: var(--ink);
++  font-weight: 600;
++  text-align: right;
++  word-break: break-all;
++  font-variant-numeric: tabular-nums;
++}
++
++.cam-progress {
++  height: 6px;
++  margin-top: 12px;
++  border-radius: 999px;
++  background: #EDF0F5;
++  overflow: hidden;
++}
++.cam-progress i {
++  display: block;
++  height: 100%;
++  width: 0;
++  background: var(--blue);
++  transition: width .2s ease;
++}
++
++.cam-actions { margin-top: 10px; }
++.cam-actions .btn { padding: 8px 12px; font-size: 13px; }
++
++.cam-legend { list-style: none; margin: 0; padding: 0; }
++.cam-legend li {
++  display: flex;
++  gap: 9px;
++  align-items: flex-start;
++  font-size: 12px;
++  line-height: 1.6;
++  color: var(--ink-2);
++  padding: 5px 0;
++}
++.lg-dot {
++  flex: 0 0 auto;
++  width: 9px;
++  height: 9px;
++  margin-top: 5px;
++  border-radius: 50%;
++  background: var(--gold);
++  border: 1px solid rgba(16, 24, 40, .55);
++}
++.lg-line {
++  flex: 0 0 auto;
++  width: 14px;
++  height: 3px;
++  margin-top: 8px;
++  border-radius: 2px;
++  background: var(--blue);
++}
++.lg-box {
++  flex: 0 0 auto;
++  width: 13px;
++  height: 10px;
++  margin-top: 5px;
++  border: 2px solid var(--blue);
++  border-radius: 2px;
++}
++
++.cam-tip {
++  margin: 10px 0 0;
++  font-size: 12px;
++  line-height: 1.65;
++  color: var(--ink-3);
++}
++
++.cam-log {
++  margin: 0;
++  max-height: 168px;
++  overflow: auto;
++  padding: 10px;
++  border-radius: 8px;
++  background: #0B1220;
++  color: #C8D2E4;
++  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
++  font-size: 11.5px;
++  line-height: 1.6;
++  white-space: pre-wrap;
++  word-break: break-all;
++}
++
++/* ---------- 窄屏 ---------- */
++@media (max-width: 1080px) {
++  .cam-body-wrap { grid-template-columns: minmax(0, 1fr); padding: 14px; }
++  .cam-side { flex-direction: row; flex-wrap: wrap; }
++  .cam-card { flex: 1 1 240px; }
++}
++@media (max-width: 640px) {
++  .cam-stage { aspect-ratio: 4 / 3; }
++  .cam-side { flex-direction: column; }
++}
+--- /dev/null
++++ b/sports_demo/tests/camera-smoke.mjs
+@@ -0,0 +1,83 @@
++// 摄像头入口最小回归（无需测试框架，Node 18+ 自带 fetch / WebSocket）
++//
++// 用法：
++//   1) 起静态服务：   cd sports_demo && python3 -m http.server 8099
++//   2) 起带「假摄像头」的 Chrome（沙箱无真机时用 y4m 视频模拟取流）：
++//      ffmpeg -loop 1 -i someone.jpg -t 6 -r 10 -pix_fmt yuv420p person.y4m
++//      /opt/google/chrome/chrome --headless=new --remote-debugging-port=9444 \
++//        --user-data-dir=/tmp/chrome-cam --no-sandbox --use-fake-device-for-media-stream \
++//        --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=/tmp/person.y4m \
++//        --autoplay-policy=no-user-gesture-required about:blank
++//   3) node tests/camera-smoke.mjs --cdp=9444 --url=http://127.0.0.1:8099/camera.html
++//
++// 覆盖：页面加载无 JS 异常 / 模型就绪 / 权限与设备状态 / 取景尺寸同步 / 推理 FPS 与人数 / 骨骼点数据有效
++import process from 'node:process';
++
++const args = Object.fromEntries(process.argv.slice(2).map(a => {
++  const m = /^--([^=]+)=(.*)$/.exec(a);
++  return m ? [m[1], m[2]] : [a.replace(/^--/, ''), true];
++}));
++const PORT = args.cdp || 9222;
++const PAGE = args.url || 'http://127.0.0.1:8099/camera.html';
++const WAIT = Number(args.wait || 7000);
++
++const get = async p => (await fetch(`http://127.0.0.1:${PORT}${p}`)).json();
++const sleep = ms => new Promise(r => setTimeout(r, ms));
++
++const target = (await get('/json/list')).find(t => t.type === 'page');
++if (!target) { console.error('FAIL 找不到可用的 page target'); process.exit(2); }
++
++const ws = new WebSocket(target.webSocketDebuggerUrl);
++let seq = 0;
++const pending = new Map();
++const exceptions = [];
++ws.addEventListener('message', e => {
++  const m = JSON.parse(e.data);
++  if (m.id && pending.has(m.id)) {
++    const p = pending.get(m.id); pending.delete(m.id);
++    m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result);
++  } else if (m.method === 'Runtime.exceptionThrown') {
++    exceptions.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
++  }
++});
++const send = (method, params = {}) => new Promise((resolve, reject) => {
++  const id = ++seq; pending.set(id, { resolve, reject });
++  ws.send(JSON.stringify({ id, method, params }));
++});
++const evaluate = async expr => {
++  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
++  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'eval error');
++  return r.result.value;
++};
++
++await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });
++await send('Page.enable');
++await send('Runtime.enable');
++await send('Page.navigate', { url: PAGE });
++await sleep(1500);
++await evaluate(`(function(){var b=document.getElementById('camStart'); if(b) b.click();})()`);
++await sleep(WAIT);
++
++const s = await evaluate('window.__CAMERA_DEBUG__ ? window.__CAMERA_DEBUG__.status() : null');
++const checks = [
++  ['模型就绪', !!(s && s.modelReady && /就绪/.test(s.model))],
++  ['模型输入名为 images', !!(s && s.sessionInput === 'images')],
++  ['摄像头权限已允许', !!(s && s.perm === '已允许')],
++  ['设备已识别', !!(s && s.device && s.device !== '未知')],
++  ['主循环运行中', !!(s && s.running)],
++  ['推理帧率 > 0', !!(s && s.fps > 0)],
++  ['单帧耗时已统计', !!(s && s.cost > 0)],
++  ['骨骼点数据有效（置信度 > 0.3）', !!(s && s.firstKpt && s.firstKpt[2] > 0.3 && s.firstKpt[5] > 0.3)],
++  ['关键点落在画面内', !!(s && s.firstKpt && s.firstKpt[0] > 0 && s.firstKpt[0] < 1 && s.firstKpt[1] > 0 && s.firstKpt[1] < 1)],
++  ['无未捕获 JS 异常', exceptions.length === 0]
++];
++
++let bad = 0;
++for (const [name, ok] of checks) {
++  if (!ok) bad++;
++  console.log((ok ? 'PASS ' : 'FAIL ') + name);
++}
++console.log('\nstatus = ' + JSON.stringify(s));
++if (exceptions.length) console.log('exceptions = ' + JSON.stringify(exceptions.slice(0, 5)));
++ws.close();
++process.exit(bad ? 1 : 0);
