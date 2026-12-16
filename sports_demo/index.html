@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.346-dev</title>
+<link rel="stylesheet" href="styles.css?v=0.346-dev" />
+</head>
+<body>
+  <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
+  <header class="toolbar" id="toolbar">
+    <div class="brand">
+      <span class="brand-name">救生员和裁判的 AI 助手</span>
+      <span class="brand-tag">V0.346-dev · 技术验证 DEMO</span>
+    </div>
+    <div class="toolbar-right">
+      <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
+        <span class="ai-open-dot" id="aiOpenDot"></span><span id="aiOpenText">大模型 · 未启用</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左侧导航：一级入口 → 二级泳姿 → 三级视角；右侧为内容区 -->
+  <div class="app-body">
+    <aside class="sidenav" id="sidenav" aria-label="主导航">
+      <nav class="tabs nav-primary" id="tabs" aria-label="功能入口">
+        <button class="tab is-on" type="button" data-tab="judge">
+          <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="4.4" width="14.8" height="11.2" rx="2.6"/><path d="M8.6 7.9v4.2l3.8-2.1z"/></svg>
+          <span class="tab-label">待判视频</span>
+        </button>
+        <button class="tab" type="button" data-tab="std">
+          <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l7 3.4-7 3.4-7-3.4z"/><path d="M3 9.8l7 3.4 7-3.4"/><path d="M3 13.2l7 3.4 7-3.4"/></svg>
+          <span class="tab-label">标准动作库</span>
+        </button>
+        <button class="tab" type="button" data-tab="spec">
+          <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="3.6" width="14.8" height="12.8" rx="2.4"/><path d="M2.6 8h14.8M8 8v8.4"/></svg>
+          <span class="tab-label">规范表格</span>
+        </button>
+        <!-- 第 4 个一级入口，与其它 tab 同构：data-tab 由 app.js 统一切换 -->
+        <button class="tab" type="button" data-tab="camera">
+          <svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.4" y="5" width="15.2" height="10.4" rx="2.6"/><circle cx="10" cy="10.2" r="2.6"/><path d="M7 5l1.2-1.9h3.6L13 5"/></svg>
+          <span class="tab-label">摄像头</span>
+        </button>
+      </nav>
+      <!-- 二级泳姿 / 三级视角按当前一级入口与当前泳姿展开 -->
+      <div class="nav-tree" id="navTree"></div>
+    </aside>
+
+    <div class="app-content">
+
+  <!-- 待判入口：空状态 -->
+  <main class="empty" id="emptyState">
+    <p class="empty-text" id="emptyTitle">请上传待判视频</p>
+    <p class="empty-sub" id="emptySub">上传后选择一条标准动作进行比对，输出错误段与红框。</p>
+    <button class="btn btn-primary" id="uploadBtnEmpty" type="button">上传视频</button>
+    <p class="empty-cover" id="emptyCover">判定覆盖：规范 10 类中可判 8 类（BR-GLIDE-001、BR-OUT-001、BR-OUT-002、BR-IN-001、BR-IN-002、BR-KICK-001、BR-KICK-003、BR-CYCLE-001）；暂不支持 BR-IN-003（手脚同时发力，需重叠分段）与 BR-KICK-002（蹬夹外翻不足，缺踝角 / 外翻角指标）。</p>
+  </main>
+
+  <!-- 待判入口：视频列表 + 播放区 -->
+  <main class="workspace" id="workspace" hidden>
+    <section class="list-wrap" id="listWrap">
+      <div class="judge-list-head" id="judgeHead">
+        <h2 class="judge-list-title">待判视频</h2>
+        <span class="judge-list-count" id="judgeCount"></span>
+        <span class="judge-list-boundary" id="judgeBoundary"></span>
+        <span class="judge-grow"></span>
+        <button class="btn btn-primary" id="uploadBtnJudge2" type="button">上传待判视频</button>
+      </div>
+      <ul class="video-list" id="videoList"></ul>
+    </section>
+
+    <section class="player" id="player" hidden>
+      <div class="player-head">
+        <button class="btn btn-ghost" id="backBtn" type="button">返回列表</button>
+        <span class="player-name" id="playerName"></span>
+        <span class="player-view" id="playerView" hidden></span>
+      </div>
+      <div class="stage" id="stage">
+        <video id="video" playsinline preload="metadata" controls></video>
+        <canvas id="overlay"></canvas>
+        <div class="calib-hint" id="calibHint" hidden>
+          <p class="calib-text" id="calibText">水面线标定：用于判断人体框是否整框入水。请在画面中点击两点确定水面位置，支持斜置。</p>
+          <div class="calib-actions">
+            <input class="calib-name" id="calibName" type="text" maxlength="24" placeholder="机位/场馆名称（可选）" />
+            <button class="btn btn-primary" id="calibOk" type="button" disabled>确认水面线</button>
+            <span class="calib-dots" id="calibDots"></span>
+            <button class="btn btn-ghost" id="calibRedo" type="button">重画</button>
+            <button class="btn btn-ghost" id="calibCancel" type="button">取消</button>
+          </div>
+        </div>
+      </div>
+      <p class="player-hint" id="playerHint"></p>
+
+      <!-- 显示开关：两个独立开关，互不影响，可同时关闭 -->
+      <div class="disp-switches" id="dispSwitches">
+        <label class="switch">
+          <input type="checkbox" id="swBoxes" checked />
+          <span class="switch-track"></span>
+          <span class="switch-label">方框</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="swBones" checked />
+          <span class="switch-track"></span>
+          <span class="switch-label">骨骼点</span>
+        </label>
+        <span class="disp-note" id="dispNote"></span>
+      </div>
+
+      <!-- 错误判定：选择标准动作 → 输出错误段 + 画面红框 -->
+      <section class="judge" id="judgePanel" hidden>
+        <div class="judge-head">
+          <h2 class="judge-title">错误判定</h2>
+          <span class="judge-badge" id="judgeBadge">未判定</span>
+          <span class="judge-grow"></span>
+        </div>
+        <div class="judge-controls">
+          <label class="judge-pick-label" for="stdPick">比对标准</label>
+          <select class="judge-pick" id="stdPick"></select>
+          <button class="btn btn-primary judge-run" id="judgeRun" type="button">开始判错</button>
+          <span class="judge-hint" id="judgeHint"></span>
+        </div>
+        <!-- 判定不可用时的显式原因与下一步（缺同视角标准 / 视角判不出 / 未接入判定） -->
+        <div class="judge-notice" id="judgeNotice" hidden></div>
+        <p class="judge-coverage" id="judgeCoverage"></p>
+        <p class="judge-view" id="judgeViewNote"></p>
+        <p class="judge-meta" id="judgeMeta"></p>
+        <div class="judge-list" id="judgeList"></div>
+      </section>
+
+      <section class="phase" id="phasePanel" hidden>
+        <div class="phase-head">
+          <h2 class="phase-title" id="phaseTitle">蛙泳分段</h2>
+          <span class="phase-cur" id="phaseCur">未分段</span>
+          <span class="phase-grow"></span>
+          <span class="phase-meta" id="phaseMeta"></span>
+        </div>
+        <div class="phase-bar" id="phaseBar"></div>
+        <div class="phase-list" id="phaseList"></div>
+        <p class="phase-note" id="phaseNote"></p>
+      </section>
+
+      <section class="water" id="waterPanel" hidden>
+        <div class="water-head">
+          <h2 class="water-title">水下时长</h2>
+          <span class="water-tag" id="waterSolo">整框判定</span>
+          <span class="water-grow"></span>
+          <button class="btn btn-ghost water-calib" id="calibBtn" type="button">标定水面线</button>
+        </div>
+        <div class="view-mode" id="viewMode" role="group" aria-label="机位模式">
+          <button class="vm-btn is-on" type="button" data-mode="side">侧视（水线）</button>
+          <button class="vm-btn" type="button" data-mode="bottom">池底（水平面）</button>
+        </div>
+        <p class="view-note" id="viewNote"></p>
+        <div class="water-readings" id="waterReadings" hidden>
+          <div class="water-reading">
+            <span class="water-label">本次水下总时长</span>
+            <span class="water-value" id="waterTotal">约 -- 秒</span>
+          </div>
+          <div class="water-reading">
+            <span class="water-label">单次最长</span>
+            <span class="water-value" id="waterLongest">约 -- 秒</span>
+          </div>
+        </div>
+        <div class="water-alert" id="waterAlert">
+          <span class="alert-title">超时提醒</span>
+          <input class="alert-input" id="alertX" type="number" inputmode="decimal" step="0.1" min="0.1" max="600" placeholder="秒" aria-label="水下连续时长提醒阈值（秒）" />
+          <span class="alert-unit">秒</span>
+          <button class="btn btn-primary alert-btn" id="alertOk" type="button">确认</button>
+          <span class="alert-hint" id="alertHint"></span>
+        </div>
+        <div class="water-msg" id="waterMsg"></div>
+        <div class="water-timeline" id="waterTimeline" hidden>
+          <div class="wt-track" id="wtTrack"></div>
+          <div class="wt-axis"><span>0s</span><span id="wtMid"></span><span id="wtEnd"></span></div>
+          <div class="wt-legend">
+            <i class="wt-key"></i><span>水下段（点击跳到该段）</span>
+            <i class="wt-key long"></i><span>单次超过 20 秒</span>
+          </div>
+        </div>
+        <p class="water-note" id="waterNote"></p>
+      </section>
+
+      <!-- V0.26：手部 / 脚部运动轨迹（读取已有 133 点关键点，不重跑推理） -->
+      <section class="trace" id="tracePanel" hidden></section>
+    </section>
+  </main>
+
+  <!-- 标准动作库入口 -->
+  <main class="workspace std-view" id="stdView" hidden>
+
+    <section class="std-empty" id="stdEmpty">
+      <p class="empty-text" id="stdEmptyTitle">还没有标准动作</p>
+      <p class="empty-sub" id="stdEmptySub">标准动作由你上传：一段标准蛙泳视频，标注泳姿与各阶段后入库。系统不预置、不使用示例数据。</p>
+      <button class="btn btn-primary" id="uploadBtnStd" type="button">上传标准蛙泳视频</button>
+    </section>
+
+    <section class="std-list-wrap" id="stdListWrap" hidden>
+      <div class="std-head">
+        <h2 class="std-title">标准动作库</h2>
+        <span class="std-count" id="stdCount"></span>
+        <span class="std-boundary" id="stdBoundary"></span>
+        <span class="std-grow"></span>
+        <button class="btn btn-primary" id="uploadBtnStd2" type="button">上传标准视频</button>
+      </div>
+      <ul class="video-list" id="stdList"></ul>
+    </section>
+
+    <section class="std-editor" id="stdEditor" hidden>
+      <div class="player-head">
+        <button class="btn btn-ghost" id="stdBack" type="button">返回标准库</button>
+        <span class="player-name" id="stdName"></span>
+      </div>
+      <div class="stage std-stage" id="stdStage">
+        <video id="stdVideo" playsinline preload="metadata" controls></video>
+        <canvas id="stdOverlay"></canvas>
+      </div>
+      <p class="player-hint" id="stdHint"></p>
+      <p class="std-boundary-note" id="stdBoundaryNote" hidden></p>
+
+      <section class="phase">
+        <div class="phase-head">
+          <h2 class="phase-title" id="stdPhaseTitle">阶段标注</h2>
+          <span class="phase-cur" id="stdPhaseCur">未标注</span>
+          <span class="phase-grow"></span>
+          <span class="phase-meta" id="stdPhaseMeta"></span>
+        </div>
+        <div class="phase-bar" id="stdPhaseBar"></div>
+        <div class="phase-list" id="stdSegList"></div>
+        <p class="phase-note" id="stdPhaseNote"></p>
+      </section>
+
+      <!-- V0.26：标准动作的手部 / 脚部运动轨迹 -->
+      <section class="trace" id="stdTracePanel" hidden></section>
+
+      <section class="std-form">
+        <div class="std-form-head">
+          <h2 class="phase-title">标注</h2>
+          <span class="std-form-grow"></span>
+          <span class="std-form-note" id="stdStrokeNote">泳姿固定为蛙泳</span>
+        </div>
+        <div class="std-form-row" id="stdViewRow">
+          <label class="std-label" for="stdViewMode">视角</label>
+          <select class="std-input" id="stdViewMode">
+            <option value="above-oblique">水上斜侧</option>
+            <option value="above-front">水上正前</option>
+            <option value="above-back">水上正后</option>
+            <option value="above-top">水上正顶</option>
+            <option value="under-oblique">水下斜侧</option>
+            <option value="under-front">水下正前</option>
+            <option value="under-back">水下正后</option>
+            <option value="under-bottom">水下正底</option>
+          </select>
+          <span class="std-hint">视角一致时阈值才可比；保存后卡片归入对应视角页签</span>
+        </div>
+        <div class="std-group-bar" id="stdGroupBar" hidden>
+          <div class="std-group-tabs" id="stdGroupTabs" role="tablist" aria-label="阶段组"></div>
+          <button class="btn btn-ghost std-group-btn" id="stdGroupAdd" type="button">+ 添加阶段（循环）</button>
+          <button class="btn btn-ghost std-group-btn" id="stdGroupDel" type="button">删除本组</button>
+        </div>
+        <p class="std-group-note" id="stdGroupNote"></p>
+        <div class="std-phase-rows" id="stdDrownRows" hidden></div>
+        <div class="std-phase-rows" id="stdPhaseRows"></div>
+        <div class="std-form-actions">
+          <button class="btn btn-primary" id="stdSave" type="button">保存标准动作</button>
+          <button class="btn btn-ghost" id="stdAutoFill" type="button">按自动分段重填</button>
+          <button class="btn btn-ghost" id="stdDrownAdd" type="button" hidden>+ 添加状态区间</button>
+          <span class="std-save-hint" id="stdSaveHint"></span>
+        </div>
+        <p class="std-form-note" id="stdCalibNote"></p>
+      </section>
+    </section>
+  </main>
+
+  <!-- 规范表格入口：只读展示 85 张规范表 + 5 张阶段配置表 -->
+  <main class="workspace spec-view" id="specView" hidden>
+    <div class="spec-head">
+      <div class="spec-head-main">
+        <h2 class="spec-title">规范表格</h2>
+        <p class="spec-sub">来源：站点内置副本 assets/spec-tables/（桌面 CR/03_PRD/表格 为唯一源文件）。本地「更新表格」会先同步桌面五张表再重读；线上可点「选用本地文件」把桌面五张 xlsx 存入本机覆写（仅当前浏览器生效，可随时清除还原）。共 85 张规范表 + 5 张阶段配置表，只读展示；阶段配置表单独成组并排在最前。</p>
+      </div>
+      <span class="spec-grow"></span>
+      <button class="btn btn-primary" id="specReload" type="button">更新表格</button>
+      <button class="btn btn-ghost" id="specPick" type="button">临时查看本地文件</button>
+      <input type="file" id="specFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden />
+    </div>
+    <div class="spec-status" id="specStatus"></div>
+    <nav class="spec-chips" id="specChips" aria-label="按规范文档筛选"></nav>
+    <div class="spec-groups" id="specGroups"></div>
+  </main>
+
+  <!-- 摄像头入口：同一页内第 4 个 tab。iframe 懒加载——首次切到该 tab 才写入 src，
+       因此不会在打开主站时就请求摄像头权限或下载模型（见 app.js syncCameraView）。 -->
+  <main class="cam-view" id="camView" hidden>
+    <iframe class="cam-frame" id="camFrame" title="摄像头实时骨骼点演示"
+      allow="camera; microphone" data-src="camera.html?embed=1"></iframe>
+  </main>
+    </div>
+  </div>
+
+  <!-- 阶段配置读取结果：常驻页面底部，不遮挡页面内容；右侧可手动强制刷新 -->
+  <div class="banner banner-config is-off" id="phaseCfgBanner">
+    <span class="banner-text" id="phaseCfgText">阶段配置：读取中…</span>
+    <button class="btn banner-btn" id="phaseCfgReload" type="button">更新表格</button>
+    <button class="btn banner-btn" id="phaseCfgPick" type="button">选用本地文件</button>
+    <button class="btn banner-btn" id="phaseCfgClear" type="button" hidden>清除覆写</button>
+    <input type="file" id="phaseCfgFiles" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden />
+  </div>
+
+  <!-- 大模型设置：厂商切换、Key 保存、连通性测试；未配置时继续用模板兜底 -->
+  <dialog class="ai-dialog" id="coachAiDialog" aria-labelledby="aiTitle">
+    <div class="ai-dialog-head">
+      <div>
+        <h3 class="ai-title" id="aiTitle">大模型设置</h3>
+        <p class="ai-sub">内置 6 家 OpenAI 兼容厂商。新增厂商可用 <code>COACH_AI.registerProvider(...)</code>，会自动出现在下拉框；也可以选「自定义」直接填接口。</p>
+      </div>
+      <button class="ai-x" id="aiCloseX" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="ai-fields">
+      <label class="ai-check"><input type="checkbox" id="aiEnabled" /><span>启用大模型（未启用时使用模板版）</span></label>
+      <label class="ai-field"><span class="ai-label">厂商</span><select id="aiProvider"></select></label>
+      <label class="ai-field"><span class="ai-label">模型</span><input id="aiModel" type="text" spellcheck="false" placeholder="留空使用厂商默认" /></label>
+      <label class="ai-field ai-wide"><span class="ai-label">接口地址</span><input id="aiEndpoint" type="url" spellcheck="false" placeholder="https://.../chat/completions" /></label>
+      <label class="ai-field ai-wide"><span class="ai-label">API Key</span>
+        <div class="ai-key-row">
+          <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." />
+          <button class="ai-key-toggle" id="aiKeyToggle" type="button">显示</button>
+        </div>
+      </label>
+      <label class="ai-field"><span class="ai-label">调用模式</span>
+        <select id="aiMode">
+          <option value="direct">浏览器直连</option>
+          <option value="proxy">自有后端代理</option>
+        </select>
+      </label>
+      <label class="ai-field"><span class="ai-label">代理地址</span><input id="aiProxy" type="url" spellcheck="false" placeholder="https://your-server/coach" /></label>
+    </div>
+    <div class="ai-status" id="aiStatus"></div>
+    <div class="ai-actions">
+      <button class="btn btn-primary" id="aiSave" type="button">保存配置</button>
+      <button class="btn btn-ghost" id="aiTest" type="button">测试连接</button>
+      <button class="btn btn-ghost" id="aiClear" type="button">清除配置</button>
+      <span class="ai-grow"></span>
+      <button class="btn btn-ghost" id="aiClose" type="button">关闭</button>
+    </div>
+    <p class="ai-note">Key 只保存在本机浏览器 localStorage，不会上传。没有 Key 时不会发起请求，判定结果继续使用模板版；调用失败也会自动退回模板。线上建议用 proxy 模式，把 Key 放到自己的后端。</p>
+  </dialog>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <input type="file" id="fileInput" accept="video/*" hidden />
+
+  <script src="assets/ort/ort.min.js"></script>
+  <script src="spec-tables.js?v=0.346-dev"></script>
+  <script src="coach-lib.js?v=0.346-dev"></script>
+  <script src="coach-ai.config.js?v=0.346-dev"></script>
+  <script src="coach-ai.js?v=0.346-dev"></script>
+  <script src="app.js?v=0.346-dev"></script>
+</body>
+</html>

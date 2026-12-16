@@ -1,0 +1,837 @@
+diff -ruN a/camera.html b/camera.html
+--- a/camera.html	2026-12-17 01:42:56.712507034 +0800
++++ b/camera.html	2026-12-17 01:54:35.843114380 +0800
+@@ -3,16 +3,16 @@
+ <head>
+ <meta charset="utf-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+-<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.345</title>
+-<link rel="stylesheet" href="styles.css?v=0.345" />
+-<link rel="stylesheet" href="camera.css?v=0.345" />
++<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.346-dev</title>
++<link rel="stylesheet" href="styles.css?v=0.346-dev" />
++<link rel="stylesheet" href="camera.css?v=0.346-dev" />
+ </head>
+ <body class="cam-body">
+   <header class="toolbar" id="toolbar">
+     <div class="brand">
+       <a class="cam-back" href="index.html" aria-label="返回待判视频">← 返回</a>
+       <span class="brand-name">摄像头</span>
+-      <span class="brand-tag">实时骨骼点演示 · V0.345</span>
++      <span class="brand-tag">实时骨骼点演示 · V0.346-dev</span>
+     </div>
+     <div class="toolbar-right">
+       <span class="cam-badge">通用演示 · 不接泳姿判错</span>
+@@ -28,12 +28,13 @@
+         <!-- 未开流时的占位与主操作 -->
+         <div class="cam-placeholder" id="camPlaceholder">
+           <p class="cam-ph-title" id="camPhTitle">尚未开启摄像头</p>
+-          <p class="cam-ph-sub" id="camPhSub">点击下方按钮授权使用本机摄像头，实时识别 17 点人体骨骼并叠加显示。</p>
++          <p class="cam-ph-sub" id="camPhSub">点击下方按钮授权使用本机摄像头，实时识别 33 点人体骨骼并叠加显示。</p>
+           <button class="btn btn-primary" id="camStart" type="button">开启摄像头</button>
+         </div>
+ 
+         <div class="cam-hud" id="camHud" hidden>
+           <span class="cam-hud-item" id="hudRes">--</span>
++          <span class="cam-hud-item" id="hudEngine">MediaPipe 33 点</span>
+           <span class="cam-hud-item" id="hudFps">0.0 FPS</span>
+           <span class="cam-hud-item" id="hudPersons">0 人</span>
+         </div>
+@@ -63,7 +64,7 @@
+         </label>
+       </div>
+ 
+-      <p class="cam-note" id="camNote">说明：本页只做「摄像头 → 取帧 → 人体骨骼点」的通用演示，不接泳姿判错、不写库。模型与「待判视频」链路共用 assets/models/yolov8n-pose.onnx，推理在浏览器本地完成，视频帧不出本机。</p>
++      <p class="cam-note" id="camNote">说明：本页只做「摄像头 → 取帧 → 人体骨骼点」的通用演示，不接泳姿判错、不写库。默认使用本地 MediaPipe Pose Landmarker（lite，33 点），原 ONNX yolov8n-pose 17 点链路保留为回退开关。模型、wasm 均在浏览器本地运行，视频帧不出本机，也不依赖外网 CDN。</p>
+     </section>
+ 
+     <aside class="cam-side">
+@@ -90,8 +91,7 @@
+         <div class="cam-progress" id="camProgress" hidden><i id="camProgressBar"></i></div>
+         <div class="cam-actions">
+           <button class="btn btn-ghost" id="camRetryModel" type="button" hidden>重新加载模型</button>
+-        </div>
+-      </section>
++        </div>      </section>
+ 
+       <section class="cam-card">
+         <h2 class="cam-card-title">性能</h2>
+@@ -117,12 +117,21 @@
+             <span class="cam-status-val" id="stCost">-- ms</span>
+           </li>
+           <li class="cam-status-row">
+-            <span class="cam-status-key">Execution Provider</span>
+-            <span class="cam-status-val" id="stEp">wasm</span>
++            <span class="cam-status-key">Delegate</span>
++            <span class="cam-status-val" id="stEp">—</span>
++          </li>
++          <li class="cam-status-row">
++            <span class="cam-status-key">推理后端</span>
++            <span class="cam-status-val" id="stThreads">MediaPipe · lite</span>
+           </li>
+           <li class="cam-status-row">
+-            <span class="cam-status-key">wasm 线程数</span>
+-            <span class="cam-status-val" id="stThreads">1</span>
++            <span class="cam-status-key">推理引擎</span>
++            <span class="cam-status-val">
++              <select class="cam-rate" id="camEngine" aria-label="推理引擎">
++                <option value="mediapipe" selected>MediaPipe 33 点（默认）</option>
++                <option value="onnx">ONNX 17 点（回退）</option>
++              </select>
++            </span>
+           </li>
+           <li class="cam-status-row">
+             <span class="cam-status-key">主线程长任务</span>
+@@ -140,11 +149,11 @@
+             </span>
+           </li>
+         </ul>
+-        <label class="cam-check">
++        <label class="cam-check" id="camWebgpuWrap" hidden>
+           <input type="checkbox" id="camWebgpu" />
+-          <span>尝试 WebGPU（实验，失败自动回退 wasm）</span>
++          <span>ONNX 回退时尝试 WebGPU（实验，失败自动回退 wasm）</span>
+         </label>
+-        <p class="cam-tip" id="camPerfTip">推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加，因此视频帧率不随推理耗时下降。</p>
++        <p class="cam-tip" id="camPerfTip">MediaPipe 在主线程同步推理，面板给出 delegate 与单帧耗时；视频绘制仍按显示器刷新率走。需要对比时可在地址后加 <code>?mp=CPU</code> 或 <code>?mp=GPU</code>。</p>
+       </section>
+ 
+       <section class="cam-card">
+@@ -152,7 +161,7 @@
+         <ul class="cam-status">
+           <li class="cam-status-row">
+             <span class="cam-status-key">模型输入</span>
+-            <span class="cam-status-val" id="stInput">640 × 640</span>
++            <span class="cam-status-val" id="stInput">256 × 256</span>
+           </li>
+           <li class="cam-status-row">
+             <span class="cam-status-key">画面人数</span>
+@@ -164,11 +173,11 @@
+       <section class="cam-card">
+         <h2 class="cam-card-title">图例</h2>
+         <ul class="cam-legend">
+-          <li><i class="lg-dot"></i>17 个 COCO 人体关键点（鼻、眼、耳、肩、肘、腕、髋、膝、踝）</li>
+-          <li><i class="lg-line"></i>骨架连线，仅绘制置信度 ≥ 0.30 的点</li>
+-          <li><i class="lg-box"></i>人体框，置信度 ≥ 0.35，最多同时显示 4 人骨骼</li>
++          <li><i class="lg-dot"></i>33 个 MediaPipe 人体关键点（面部 11、上肢 12、髋 2、下肢 8），可见度 ≥ 0.50 才绘制</li>
++          <li><i class="lg-line"></i>骨架连线，一条动作链共 35 段；单帧最多 1 人（lite 单人姿态）</li>
++          <li><i class="lg-box"></i>方框由可见关键点外接框推导，仅作视觉参考；切到 ONNX 回退时为检测框</li>
+         </ul>
+-        <p class="cam-tip">真实生产环境需要 https 或 localhost。若页面显示「不支持」，多为浏览器在非安全上下文下关闭了 getUserMedia。</p>
++        <p class="cam-tip">通用演示，不接判错。切换 ONNX 17 点回退后沿用原 COCO 骨架与置信度阈值。真实生产环境需要 https 或 localhost。</p>
+       </section>
+ 
+       <section class="cam-card">
+@@ -179,6 +188,6 @@
+   </div>
+ 
+   <script src="assets/ort/ort.min.js"></script>
+-  <script src="camera.js?v=0.345"></script>
++  <script src="camera.js?v=0.346-dev"></script>
+ </body>
+ </html>
+diff -ruN a/camera.js b/camera.js
+--- a/camera.js	2026-12-17 01:42:56.872507630 +0800
++++ b/camera.js	2026-12-17 01:48:23.353722666 +0800
+@@ -1,13 +1,14 @@
+-/* 摄像头实时骨骼点演示（V0.345 性能补丁）
+- * 独立入口：getUserMedia 取流 → 主线程按 rAF 绘制 → 按节流频率把帧交给 Worker 推理
+- * （yolov8n-pose.onnx 输出 56 = 4 框 + 1 人置信度 + 17×3 关键点，一次推理即得框与骨骼）
+- * → 骨架用「最近一次」推理结果叠加，推理与视频刷新彻底解耦。
++/* 摄像头实时骨骼点演示（V0.346-dev · MediaPipe 轻模型）
+  *
+- * 性能补丁要点：
+- *   1. 推理、letterbox、张量化、解码/NMS 全部在 camera-worker.js 内完成，主线程只剩 drawImage + 骨架；
+- *   2. 推理节流到 5/8/10/15 FPS（默认 8），视频刷新仍按显示器 rAF（30/60 FPS）走；
+- *   3. 单帧只允许一个在飞请求（backpressure），不会排队堆积、不会重复创建 session；
+- *   4. 面板新增 视频 FPS / 绘制 FPS / 推理 FPS / 单帧耗时 / EP / wasm 线程 / 主线程长任务。
++ * 双引擎，默认 MediaPipe：
++ *   1. mediapipe（默认）：@mediapipe/tasks-vision + pose_landmarker_lite.task，
++ *      输出 33 个 landmarks，优先 GPU delegate，初始化失败自动回退 CPU；
++ *      资源全部本地化在 assets/mediapipe/（wasm + task），不走外网 CDN。
++ *   2. onnx（回退开关）：V0.345 原链路，yolov8n-pose.onnx 17 点，
++ *      推理在 camera-worker.js 内完成，代码与阈值保持原样。
++ *
++ * 共同点：视频刷新按显示器 rAF 走，推理按 5/8/10/15 FPS 节流；
++ * 面板显示 delegate、单帧耗时、推理 FPS、视频 FPS、主线程长任务。
+  *
+  * 边界：只做通用骨骼点演示，不接泳姿判错、不写 IndexedDB、不改「上传视频 → 判错」链路。
+  */
+@@ -27,16 +28,33 @@
+     return '/';
+   })();
+ 
++  var MP_DIR = new URL(ASSET_BASE + 'assets/mediapipe/', document.baseURI).href;
++  var MP_WASM_DIR = MP_DIR + 'wasm';
++  var MP_BUNDLE_URL = MP_DIR + 'vision_bundle.mjs?v=0.346-dev';
++  var MP_MODEL_URL = MP_DIR + 'pose_landmarker_lite.task';
++
+   var MODEL_URL = new URL(ASSET_BASE + 'assets/models/yolov8n-pose.onnx', document.baseURI).href;
+   var WORKER_URL = new URL(ASSET_BASE + 'camera-worker.js', document.baseURI).href;
+ 
+-  var IN_SIZE = 640;          // 与 app.js 的 DET_SIZE 一致
++  var IN_SIZE = 640;          // ONNX 回退链路的输入尺寸，与 app.js 的 DET_SIZE 一致
+   var CONF_MIN = 0.35;        // 人体框置信度下限（同 app.js DET_SCORE_MIN）
+-  var KPT_MIN = 0.3;          // 关键点绘制下限（同 app.js KPT_SCORE_MIN）
++  var KPT_MIN = 0.3;          // ONNX 关键点绘制下限（同 app.js KPT_SCORE_MIN）
+   var IOU_MAX = 0.45;         // NMS 阈值（同 app.js）
+-  var MAX_PERSONS = 4;        // 每帧最多画几个人的骨骼
++  var MAX_PERSONS = 4;        // ONNX 每帧最多画几个人的骨骼
+   var MIN_BOX_AREA = 0.0015;  // 过小框多为反光误检（同 app.js）
+-  var POSE_MIN_MEAN = 0.22;   // 关键点平均置信度下限，低于此值只画框
++  var POSE_MIN_MEAN = 0.22;   // ONNX 关键点平均置信度下限，低于此值只画框
++
++  // MediaPipe：lite 模型内部输入 256×256，单姿态；可见度低于 0.5 的点不画
++  var MP_NUM_POSES = 1;
++  var MP_VIS_MIN = 0.5;
++  var MP_SKELETON = [
++    [0, 1], [1, 2], [2, 3], [3, 7], [0, 4], [4, 5], [5, 6], [6, 8], [9, 10],
++    [11, 12], [11, 13], [13, 15], [15, 17], [15, 19], [15, 21], [17, 19],
++    [12, 14], [14, 16], [16, 18], [16, 20], [16, 22], [18, 20],
++    [11, 23], [12, 24], [23, 24],
++    [23, 25], [24, 26], [25, 27], [26, 28],
++    [27, 29], [28, 30], [29, 31], [30, 32], [27, 31], [28, 32]
++  ];
+ 
+   var DEFAULT_INFER_RATE = 8; // 推理目标帧率（5–10 FPS 足够，视频刷新不受影响）
+   var RATES = [5, 8, 10, 15];
+@@ -63,6 +81,7 @@
+   var swMirror = $('swMirror');
+   var swWebgpu = $('camWebgpu');
+   var rateSelect = $('camRate');
++  var engineSelect = $('camEngine');
+   var deviceWrap = $('camDeviceWrap');
+   var deviceSelect = $('camDevice');
+   var progressWrap = $('camProgress');
+@@ -70,6 +89,10 @@
+   var logEl = $('camLog');
+ 
+   // ---------------------------------------------------------------- 状态
++  var ENGINE_MP = 'mediapipe';
++  var ENGINE_ONNX = 'onnx';
++  var engine = ENGINE_MP;
++
+   var worker = null;
+   var workerReady = false;
+   var workerBusy = false;
+@@ -78,6 +101,23 @@
+   var modelLoading = false;
+   var preferWebgpu = false;
+ 
++  // MediaPipe 状态
++  var mp = null;              // PoseLandmarker 实例
++  var mpLoading = false;
++  var mpReady = false;
++  var mpDelegate = '—';       // GPU / CPU
++  var mpDelegateNote = '';    // GPU 失败原因等，只进日志
++  var mpGpuFailed = false;
++  var mpPoses = [];           // 每帧的 33 点归一化坐标
++  var mpError = '';
++  var mpLastTs = 0;
++  var mpLoadT0 = 0;
++  // 仅用于沙箱 / 排障：?mp=CPU 或 ?mp=GPU 强制 delegate；正常不传
++  var mpForceDelegate = (function () {
++    var v = (new URLSearchParams(window.location.search).get('mp') || '').toUpperCase();
++    return (v === 'CPU' || v === 'GPU') ? v : '';
++  })();
++
+   var stream = null;
+   var loopId = 0;
+   var running = false;
+@@ -129,7 +169,8 @@
+   }
+ 
+   // ---------------------------------------------------------------- 主线程长任务
+-  // 只统计本页主线程的 longtask（>50ms）。改造前每帧都是 400ms+ 长任务，改造后应接近 0。
++  // 只统计本页主线程的 longtask（>50ms）。MediaPipe 在主线程同步推理，
++  // 单帧耗时超过 50ms 时会体现在这里；ONNX 回退链路应接近 0。
+   try {
+     if (typeof PerformanceObserver === 'function') {
+       new PerformanceObserver(function (list) {
+@@ -143,12 +184,188 @@
+     }
+   } catch (e) {}
+ 
+-  // ---------------------------------------------------------------- Worker
++  // ---------------------------------------------------------------- MediaPipe
++  function engineLabel() {
++    return engine === ENGINE_MP ? 'MediaPipe · lite' : 'ONNX · yolov8n-pose';
++  }
++
++  function setEnginePanel() {
++    if (engine === ENGINE_MP) {
++      $('stEp').textContent = mpDelegate === '—' ? '—' : mpDelegate + (mpGpuFailed ? '（GPU 回退）' : '');
++      $('stThreads').textContent = engineLabel();
++      $('stInput').textContent = '256 × 256';
++      $('hudEngine').textContent = 'MediaPipe 33 点';
++    } else {
++      $('stEp').textContent = workerInfo.ep;
++      $('stThreads').textContent = engineLabel() + ' · ' + workerInfo.threads + ' 线程';
++      $('stInput').textContent = IN_SIZE + ' × ' + IN_SIZE;
++      $('hudEngine').textContent = 'ONNX 17 点';
++    }
++    if (engineSelect) engineSelect.value = engine;
++    if (swWebgpu) {
++      var wrap = $('camWebgpuWrap');
++      if (wrap) wrap.hidden = engine !== ENGINE_ONNX;
++    }
++  }
++
++  /** 带进度地把本地 .task 读成 Uint8Array（5.6 MB，避免 createFromOptions 内静默等待） */
++  function fetchModelBuffer(url, onProgress) {
++    return fetch(url, { cache: 'force-cache' }).then(function (res) {
++      if (!res.ok) throw new Error('HTTP ' + res.status + ' · ' + url);
++      var total = Number(res.headers.get('content-length') || 0) || 0;
++      if (!res.body || !res.body.getReader) return res.arrayBuffer();
++      var reader = res.body.getReader();
++      var chunks = [];
++      var loaded = 0;
++      return (function pump() {
++        return reader.read().then(function (r) {
++          if (r.done) {
++            var buf = new Uint8Array(loaded);
++            var off = 0;
++            chunks.forEach(function (c) { buf.set(c, off); off += c.length; });
++            return buf;
++          }
++          chunks.push(r.value);
++          loaded += r.value.length;
++          if (onProgress) onProgress(total ? loaded / total : 0);
++          return pump();
++        });
++      })();
++    });
++  }
++
++  function createMp(visionMod, fileset, modelBuffer, delegate) {
++    return visionMod.PoseLandmarker.createFromOptions(fileset, {
++      baseOptions: {
++        modelAssetBuffer: modelBuffer,
++        delegate: delegate
++      },
++      runningMode: 'VIDEO',
++      numPoses: MP_NUM_POSES,
++      minPoseDetectionConfidence: 0.5,
++      minPosePresenceConfidence: 0.5,
++      minTrackingConfidence: 0.5,
++      outputSegmentationMasks: false
++    });
++  }
++
++  function loadMediaPipe() {
++    if (mpLoading || mpReady) return;
++    mpLoading = true;
++    mpError = '';
++    mpLoadT0 = performance.now();
++    btnRetryModel.hidden = true;
++    showProgress(0);
++    setModel('加载中 0%');
++    setInfer('待机');
++    $('stEp').textContent = '—';
++    $('stThreads').textContent = engineLabel();
++    $('stInput').textContent = '256 × 256';
++    log('开始加载 MediaPipe Pose Landmarker（本地资源 ' + MP_DIR + '）');
++
++    var visionMod = null;
++    var fileset = null;
++    import(MP_BUNDLE_URL).then(function (mod) {
++      log('tasks-vision 已载入：' + (mod && mod.PoseLandmarker ? 'vision_bundle.mjs' : '缺少 PoseLandmarker 导出'));
++      if (!mod || !mod.PoseLandmarker || !mod.FilesetResolver) {
++        throw new Error('vision_bundle.mjs 未导出 PoseLandmarker / FilesetResolver');
++      }
++      visionMod = mod;
++      setModel('初始化 wasm…');
++      return mod.FilesetResolver.forVisionTasks(MP_WASM_DIR);
++    }).then(function (fs) {
++      fileset = fs;
++      return fetchModelBuffer(MP_MODEL_URL, function (p) {
++        setModel('模型 ' + Math.round(p * 100) + '%');
++        showProgress(p);
++      });
++    }).then(function (modelBuffer) {
++      setModel('创建 Pose Landmarker…');
++      var order = mpForceDelegate ? [mpForceDelegate] : ['GPU', 'CPU'];
++      var lastErr = null;
++      return (function tryNext(i) {
++        if (i >= order.length) throw lastErr || new Error('delegate 均不可用');
++        var d = order[i];
++        return createMp(visionMod, fileset, modelBuffer, d).then(function (instance) {
++          mp = instance;
++          mpDelegate = d;
++          if (d === 'CPU' && !mpForceDelegate) {
++            mpGpuFailed = true;
++            mpDelegateNote = lastErr ? String(lastErr.message || lastErr) : 'GPU delegate 初始化失败';
++            log('GPU delegate 不可用，已回退 CPU：' + mpDelegateNote);
++          } else if (d === 'CPU') {
++            mpGpuFailed = false;
++            mpDelegateNote = 'query ?mp=CPU 强制';
++            log('按 ?mp=CPU 强制使用 CPU delegate');
++          } else {
++            log('delegate=GPU 初始化成功');
++          }
++          return instance;
++        }, function (err) {
++          lastErr = err || new Error('unknown');
++          log(d + ' delegate 初始化失败：' + (lastErr.message || lastErr));
++          return tryNext(i + 1);
++        });
++      })(0);
++    }).then(function () {
++      var loadMs = Math.round(performance.now() - mpLoadT0);
++      mpReady = true;
++      mpLoading = false;
++      showProgress(null);
++      setModel('就绪 · ' + (loadMs / 1000).toFixed(1) + 's');
++      setEnginePanel();
++      setInfer('待机');
++      log('MediaPipe 就绪 · delegate=' + mpDelegate + ' · 33 landmarks · 加载 ' + loadMs + ' ms' +
++        ' · 推理目标 ' + inferRate + ' FPS');
++    }).catch(function (err) {
++      mpLoading = false;
++      mpReady = false;
++      mpError = err && err.message ? err.message : String(err);
++      showProgress(null);
++      setModel('加载失败');
++      setInfer('推理失败');
++      btnRetryModel.hidden = false;
++      log('MediaPipe 加载失败：' + mpError);
++      // 本地资源缺失 / wasm 不被支持时，回退到原 ONNX 17 点链路，保证演示可用
++      if (engine === ENGINE_MP) {
++        engine = ENGINE_ONNX;
++        log('已自动切到 ONNX 17 点回退链路');
++        setEnginePanel();
++        loadModel();
++      }
++    });
++  }
++
++  /** 单帧 MediaPipe 推理：主线程同步，耗时即用户感知的单帧成本 */
++  function runMediaPipe(ts) {
++    if (!mp || !mpReady) return;
++    var t0 = performance.now();
++    var stamp = Math.max(mpLastTs + 1, Math.round(t0));
++    mpLastTs = stamp;
++    try {
++      var res = mp.detectForVideo(video, stamp);
++      var cost = performance.now() - t0;
++      mpPoses = (res && res.landmarks) ? res.landmarks : [];
++      personCount = mpPoses.length;
++      lastCost = Math.round(cost);
++      lastRunMs = lastCost;
++      lastPrepMs = 0;
++      inferDone += 1;
++      winInfer += 1;
++      setInfer('运行中 · ' + lastCost + ' ms（' + mpDelegate + '）');
++    } catch (err) {
++      setInfer('推理失败');
++      if (inferDone === 0) log('MediaPipe 推理失败：' + (err && err.message ? err.message : err));
++    }
++  }
++
++  // ---------------------------------------------------------------- ONNX Worker（回退）
+   function onWorkerMessage(e) {
+     var m = e.data;
+     if (!m || !m.type) return;
+     if (m.type === 'log') { log(m.msg); return; }
+     if (m.type === 'progress') {
++      if (engine !== ENGINE_ONNX) return;
+       if (m.phase === 'download') {
+         setModel('下载中 ' + Math.round((m.pct || 0) * 100) + '%');
+         showProgress(m.pct);
+@@ -166,8 +383,7 @@
+       workerInfo.input = m.input || 'images';
+       workerInfo.output = m.output || 'output0';
+       setModel(m.reuse ? '就绪' : '就绪 · ' + (m.loadMs / 1000).toFixed(1) + 's');
+-      $('stEp').textContent = workerInfo.ep;
+-      $('stThreads').textContent = String(workerInfo.threads);
++      if (engine === ENGINE_ONNX) setEnginePanel();
+       log('模型就绪 · 输入 ' + JSON.stringify(workerInfo.input) + ' · 输出 ' +
+         JSON.stringify(workerInfo.output) + ' · EP=' + workerInfo.ep +
+         ' · threads=' + workerInfo.threads + ' · 推理目标 ' + inferRate + ' FPS');
+@@ -176,6 +392,7 @@
+     }
+     if (m.type === 'result') {
+       workerBusy = false;
++      if (engine !== ENGINE_ONNX) return;
+       persons = m.persons || [];
+       personCount = persons.length;
+       lastCost = m.costMs || 0;
+@@ -226,14 +443,14 @@
+ 
+     var threads = (self.crossOriginIsolated && navigator.hardwareConcurrency)
+       ? Math.min(4, navigator.hardwareConcurrency) : 1;
+-    $('stThreads').textContent = String(threads);
+ 
+     var tip = $('camPerfTip');
+     if (tip) {
+       tip.textContent = self.crossOriginIsolated
+-        ? '推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加。当前页面已满足 crossOriginIsolated，wasm 走多线程（' + threads + ' 线程）。'
+-        : '推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加，视频帧率不随推理耗时下降。当前页面 crossOriginIsolated 为 false，wasm 只能单线程；需站点下发 COOP/COEP 才能开多线程。';
++        ? 'ONNX 回退：推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加。当前页面已满足 crossOriginIsolated，wasm 走多线程（' + threads + ' 线程）。'
++        : 'ONNX 回退：推理在 Web Worker 内完成，主线程只做视频绘制与骨架叠加。当前页面 crossOriginIsolated 为 false，wasm 只能单线程；需站点下发 COOP/COEP 才能开多线程。';
+     }
++    if (engine === ENGINE_ONNX) setEnginePanel();
+ 
+     ensureWorker().postMessage({
+       type: 'init',
+@@ -264,7 +481,47 @@
+     loadModel();
+   }
+ 
+-  btnRetryModel.addEventListener('click', function () { restartWorker('手动重试'); });
++  function switchEngine(next, reason) {
++    if (next !== ENGINE_MP && next !== ENGINE_ONNX) return;
++    if (next === engine) return;
++    engine = next;
++    persons = [];
++    mpPoses = [];
++    personCount = 0;
++    lastCost = 0;
++    lastPostAt = 0;
++    setEnginePanel();
++    log('推理引擎切到 ' + (engine === ENGINE_MP ? 'MediaPipe 33 点' : 'ONNX 17 点回退') +
++      (reason ? '（' + reason + '）' : ''));
++
++    if (engine === ENGINE_MP) {
++      resetMetrics();
++      if (mpReady) {
++        setModel('就绪');
++        setInfer('待机');
++      } else {
++        loadMediaPipe();
++      }
++    } else {
++      resetMetrics();
++      if (workerReady) {
++        setModel('就绪');
++        setInfer('待机');
++        setEnginePanel();
++      } else {
++        loadModel();
++      }
++    }
++  }
++
++  btnRetryModel.addEventListener('click', function () {
++    if (engine === ENGINE_MP && !mpReady) {
++      mpLoading = false;
++      loadMediaPipe();
++    } else {
++      restartWorker('手动重试');
++    }
++  });
+ 
+   if (rateSelect) {
+     rateSelect.value = String(DEFAULT_INFER_RATE);
+@@ -274,10 +531,17 @@
+     });
+   }
+ 
++  if (engineSelect) {
++    engineSelect.value = engine;
++    engineSelect.addEventListener('change', function () {
++      switchEngine(engineSelect.value, '面板切换');
++    });
++  }
++
+   if (swWebgpu) {
+     swWebgpu.addEventListener('change', function () {
+       preferWebgpu = !!swWebgpu.checked;
+-      restartWorker(preferWebgpu ? '尝试 WebGPU' : '回到 wasm');
++      if (engine === ENGINE_ONNX) restartWorker(preferWebgpu ? '尝试 WebGPU' : '回到 wasm');
+     });
+   }
+ 
+@@ -385,7 +649,11 @@
+       loopId = requestAnimationFrame(tick);
+       startVideoFpsProbe();
+       // 模型只在首次进入/重建后加载一次，切设备不会重复下载
+-      if (!workerReady && !modelLoading) loadModel();
++      if (engine === ENGINE_MP) {
++        if (!mpReady && !mpLoading) loadMediaPipe();
++      } else if (!workerReady && !modelLoading) {
++        loadModel();
++      }
+       listDevices();
+     }).catch(function (err) {
+       if (loopId) cancelAnimationFrame(loopId);
+@@ -409,6 +677,7 @@
+     workerBusy = false;
+     bitmapPending = false;
+     persons = [];
++    mpPoses = [];
+     personCount = 0;
+     ctx.clearRect(0, 0, canvas.width, canvas.height);
+     btnStart.hidden = false;
+@@ -424,9 +693,9 @@
+   }
+ 
+   /** 面板显示推理 FPS；画面 HUD 显示视频 FPS（用户感知的流畅度） */
+-  function setFpsLabels(infer, video) {
++  function setFpsLabels(infer, videoFpsVal) {
+     $('stFps').textContent = infer.toFixed(1) + ' FPS';
+-    $('hudFps').textContent = (video == null ? infer : video).toFixed(1) + ' FPS';
++    $('hudFps').textContent = (videoFpsVal == null ? infer : videoFpsVal).toFixed(1) + ' FPS';
+   }
+ 
+   function resetMetrics() {
+@@ -468,7 +737,79 @@
+   });
+ 
+   // ---------------------------------------------------------------- 绘制
+-  function drawSkeleton(k, w, h, r) {
++  /** MediaPipe 33 点：归一化坐标 × 画布尺寸；可见度 < 0.5 的点与连线不画 */
++  function drawMpSkeleton(pose, w, h, r) {
++    var px = new Float32Array(33 * 2);
++    var ok = new Uint8Array(33);
++    var sum = 0;
++    var vis = 0;
++    for (var i = 0; i < 33; i++) {
++      var p = pose[i];
++      if (!p) continue;
++      var v = (p.visibility == null) ? 1 : p.visibility;
++      if (v >= MP_VIS_MIN) {
++        px[i * 2] = p.x * w;
++        px[i * 2 + 1] = p.y * h;
++        ok[i] = 1;
++        sum += v;
++        vis += 1;
++      }
++    }
++    if (vis < 4) return 0;
++
++    ctx.lineCap = 'round';
++    ctx.lineJoin = 'round';
++    ctx.strokeStyle = '#325DE6';
++    ctx.lineWidth = Math.max(1.5, r * 0.55);
++    for (var s = 0; s < MP_SKELETON.length; s++) {
++      var a = MP_SKELETON[s][0];
++      var b = MP_SKELETON[s][1];
++      if (!ok[a] || !ok[b]) continue;
++      ctx.beginPath();
++      ctx.moveTo(px[a * 2], px[a * 2 + 1]);
++      ctx.lineTo(px[b * 2], px[b * 2 + 1]);
++      ctx.stroke();
++    }
++
++    for (var j = 0; j < 33; j++) {
++      if (!ok[j]) continue;
++      ctx.beginPath();
++      ctx.arc(px[j * 2], px[j * 2 + 1], r, 0, Math.PI * 2);
++      ctx.fillStyle = '#F6C038';
++      ctx.fill();
++      ctx.lineWidth = Math.max(1, r * 0.3);
++      ctx.strokeStyle = 'rgba(16,24,40,.55)';
++      ctx.stroke();
++    }
++    return sum / vis;
++  }
++
++  /** 33 点外接框：lite 模型不直接给框，用可见点推导，仅作视觉参考 */
++  function mpBounds(pose, w, h) {
++    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, n = 0;
++    for (var i = 0; i < 33; i++) {
++      var p = pose[i];
++      if (!p) continue;
++      var v = (p.visibility == null) ? 1 : p.visibility;
++      if (v < MP_VIS_MIN) continue;
++      if (p.x < minX) minX = p.x;
++      if (p.x > maxX) maxX = p.x;
++      if (p.y < minY) minY = p.y;
++      if (p.y > maxY) maxY = p.y;
++      n += 1;
++    }
++    if (n < 6) return null;
++    var padX = (maxX - minX) * 0.04;
++    var padY = (maxY - minY) * 0.04;
++    return {
++      x: (minX - padX) * w,
++      y: (minY - padY) * h,
++      w: (maxX - minX + padX * 2) * w,
++      h: (maxY - minY + padY * 2) * h
++    };
++  }
++
++  function drawOnnxSkeleton(k, w, h, r) {
+     var px = new Float32Array(17 * 2);
+     var ok = new Uint8Array(17);
+     var sum = 0;
+@@ -521,6 +862,24 @@
+     if (video.readyState >= 2) ctx.drawImage(video, 0, 0, w, h);
+ 
+     var r = Math.max(3, h / 240);
++
++    if (engine === ENGINE_MP) {
++      for (var m = 0; m < mpPoses.length && m < MP_NUM_POSES; m++) {
++        var pose = mpPoses[m];
++        if (!pose) continue;
++        if (swBoxes.checked) {
++          var b = mpBounds(pose, w, h);
++          if (b) {
++            ctx.strokeStyle = 'rgba(50,93,230,.95)';
++            ctx.lineWidth = Math.max(1.5, r * 0.6);
++            ctx.strokeRect(b.x, b.y, b.w, b.h);
++          }
++        }
++        if (swBones.checked) drawMpSkeleton(pose, w, h, r);
++      }
++      return;
++    }
++
+     var shown = 0;
+     for (var i = 0; i < persons.length && shown < MAX_PERSONS; i++) {
+       var p = persons[i];
+@@ -539,7 +898,7 @@
+         }
+       }
+       if (swBones.checked) {
+-        if (drawSkeleton(p.k, w, h, r)) shown += 1;
++        if (drawOnnxSkeleton(p.k, w, h, r)) shown += 1;
+       }
+     }
+   }
+@@ -547,14 +906,23 @@
+   // ---------------------------------------------------------------- 调度
+   /** 推理节流：到点且上一帧已回才发新帧，保证 Worker 内永远只有 1 个在飞请求 */
+   function maybeInfer(ts) {
+-    if (!running || !workerReady || workerBusy || bitmapPending) return;
++    if (!running) return;
+     if (video.readyState < 2) return;
+     if (ts - lastPostAt < 1000 / inferRate) return;
++
++    if (engine === ENGINE_MP) {
++      if (!mpReady) return;
++      lastPostAt = ts;
++      runMediaPipe(ts);
++      return;
++    }
++
++    if (!workerReady || workerBusy || bitmapPending) return;
+     lastPostAt = ts;
+     bitmapPending = true;
+     createImageBitmap(video).then(function (bmp) {
+       bitmapPending = false;
+-      if (!running || !workerReady) {
++      if (!running || !workerReady || engine !== ENGINE_ONNX) {
+         if (typeof bmp.close === 'function') bmp.close();
+         return;
+       }
+@@ -581,8 +949,12 @@
+     setFpsLabels(fps, videoFps);
+     $('stVideoFps').textContent = videoFps.toFixed(1) + ' FPS';
+     $('stDrawFps').textContent = drawFps.toFixed(1) + ' FPS';
+-    $('stCost').textContent = lastCost > 0
+-      ? (lastCost + ' ms（推理 ' + lastRunMs + ' / 预处理 ' + lastPrepMs + '）') : '-- ms';
++    if (engine === ENGINE_MP) {
++      $('stCost').textContent = lastCost > 0 ? (lastCost + ' ms（' + mpDelegate + '）') : '-- ms';
++    } else {
++      $('stCost').textContent = lastCost > 0
++        ? (lastCost + ' ms（推理 ' + lastRunMs + ' / 预处理 ' + lastPrepMs + '）') : '-- ms';
++    }
+     $('stLong').textContent = longCount + ' 次 · 最长 ' + Math.round(longMax) + ' ms';
+     $('stPersons').textContent = String(personCount);
+     $('hudPersons').textContent = personCount + ' 人';
+@@ -610,12 +982,13 @@
+       log('getUserMedia 不可用');
+     } else {
+       showPlaceholder('尚未开启摄像头',
+-        '点击下方按钮授权使用本机摄像头，实时识别 17 点人体骨骼并叠加显示。', '开启摄像头');
++        '点击下方按钮授权使用本机摄像头，实时识别 33 点人体骨骼并叠加显示。', '开启摄像头');
+       // 未授权前 enumerateDevices 拿不到 label，这里只做能力探测
+       listDevices();
+     }
+     if (swWebgpu) swWebgpu.checked = preferWebgpu;
+-    loadModel();
++    setEnginePanel();
++    loadMediaPipe();
+   }
+ 
+   // 主站切走页签时通知停流（只停止取流，已加载的模型保留，回来即复用）
+@@ -643,6 +1016,7 @@
+   window.__CAMERA_DEBUG__ = {
+     status: function () {
+       return {
++        engine: engine,
+         running: running,
+         fps: fps,
+         videoFps: videoFps,
+@@ -653,9 +1027,10 @@
+         inferFrames: inferDone,
+         inferRate: inferRate,
+         persons: personCount,
+-        modelReady: workerReady,
++        modelReady: engine === ENGINE_MP ? mpReady : workerReady,
++        delegate: engine === ENGINE_MP ? mpDelegate : workerInfo.ep,
+         sessionInput: workerInfo.input,
+-        ep: workerInfo.ep,
++        ep: engine === ENGINE_MP ? mpDelegate : workerInfo.ep,
+         threads: workerInfo.threads,
+         longCount: longCount,
+         longMax: Math.round(longMax),
+@@ -663,6 +1038,8 @@
+         perm: $('stPerm').textContent,
+         device: $('stDevice').textContent,
+         model: $('stModel').textContent,
++        mpLandmarks: mpPoses[0] ? mpPoses[0].length : 0,
++        mpError: mpError,
+         firstKpt: persons[0] ? Array.prototype.slice.call(persons[0].k, 0, 12) : null,
+         firstBox: persons[0] ? [persons[0].x, persons[0].y, persons[0].w, persons[0].h] : null
+       };
+diff -ruN a/index.html b/index.html
+--- a/index.html	2026-12-17 01:42:48.812477615 +0800
++++ b/index.html	2026-12-17 01:46:12.973237816 +0800
+@@ -3,15 +3,15 @@
+ <head>
+ <meta charset="utf-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.345</title>
+-<link rel="stylesheet" href="styles.css?v=0.345" />
++<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.346-dev</title>
++<link rel="stylesheet" href="styles.css?v=0.346-dev" />
+ </head>
+ <body>
+   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
+   <header class="toolbar" id="toolbar">
+     <div class="brand">
+       <span class="brand-name">救生员和裁判的 AI 助手</span>
+-      <span class="brand-tag">V0.345 · 技术验证 DEMO</span>
++      <span class="brand-tag">V0.346-dev · 技术验证 DEMO</span>
+     </div>
+     <div class="toolbar-right">
+       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
+@@ -350,10 +350,10 @@
+   <input type="file" id="fileInput" accept="video/*" hidden />
+ 
+   <script src="assets/ort/ort.min.js"></script>
+-  <script src="spec-tables.js?v=0.345"></script>
+-  <script src="coach-lib.js?v=0.345"></script>
+-  <script src="coach-ai.config.js?v=0.345"></script>
+-  <script src="coach-ai.js?v=0.345"></script>
+-  <script src="app.js?v=0.345"></script>
++  <script src="spec-tables.js?v=0.346-dev"></script>
++  <script src="coach-lib.js?v=0.346-dev"></script>
++  <script src="coach-ai.config.js?v=0.346-dev"></script>
++  <script src="coach-ai.js?v=0.346-dev"></script>
++  <script src="app.js?v=0.346-dev"></script>
+ </body>
+ </html>
+diff -ruN a/start.command b/start.command
+--- a/start.command	1970-01-01 08:00:00.000000000 +0800
++++ b/start.command	2026-12-17 01:54:46.583154218 +0800
+@@ -0,0 +1,16 @@
++#!/bin/bash
++# 《冠军路》技术 DEMO 本地启动脚本（V0.346-dev · MediaPipe 摄像头版）
++# 双击运行：在本目录起一个只监听 127.0.0.1 的静态服务器，并用默认浏览器打开。
++# 说明：MediaPipe 的 wasm / ES module / 模型都通过 fetch 加载，必须走 http，
++#       直接双击 index.html 用 file:// 打开会失败。
++cd "$(dirname "$0")" || exit 1
++PORT=8765
++echo "站点目录：$(pwd)"
++echo "地址：http://127.0.0.1:${PORT}/index.html"
++python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 &
++PID=$!
++trap 'kill $PID 2>/dev/null' EXIT INT TERM
++sleep 1
++open "http://127.0.0.1:${PORT}/index.html"
++echo "服务已启动，按 Ctrl+C 停止。"
++wait $PID
