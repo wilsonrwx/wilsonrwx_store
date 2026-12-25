@@ -1974,11 +1974,11 @@ html, body { background: var(--bg); }
 }
 
 /* ================================================================
-   V0.350 左侧思维导图式导航
-   中心主题 → 游泳 → 摄像头 / 标准动作库 / 待判视频 / 规范表格 / 防溺水；
+   V0.351 左侧思维导图式导航
+   根节点「救生员与裁判 AI 助手」→ 游泳 → 摄像头 / 标准动作库 / 待判视频 / 规范表格 / 防溺水；
    标准动作库、待判视频按泳姿分组，每个泳姿下挂 8 个视角；
    防溺水按水上 / 水下分组，各挂 4 个视角；
-   羽毛球、篮球、排球为建设中占位（置灰不可点）。
+   羽毛球、篮球、排球与游泳同级并列，为建设中占位（置灰不可点）。
    缩进与树形连接线由 .mm-kids 的左竖线 + 行内横线绘制，纯 HTML/CSS。
    只改导航形态，不改任何判定与数据逻辑。
    ================================================================ */
@@ -2063,7 +2063,7 @@ body { padding-left: 0; }
   padding-left: 12px;
   border-left: 1px solid #e3e7ee;
 }
-.mm-kids-root { margin-top: 8px; }
+.mm-kids-root { margin-top: 8px; border-left-color: #cfd5e0; }
 .mm-node { position: relative; }
 .mm-kids > .mm-node > .mm-row::before {
   content: "";
@@ -2074,6 +2074,8 @@ body { padding-left: 0; }
   height: 1px;
   background: #e3e7ee;
 }
+/* 与游泳并列的根下一级占位节点：横线加深，一眼看出同级 */
+.mm-kids-root > .mm-node > .mm-row.is-sibling::before { background: #cfd5e0; }
 .mm-row {
   position: relative;
   display: flex;

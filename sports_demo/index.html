@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.350</title>
-<link rel="stylesheet" href="styles.css?v=0.350" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.351</title>
+<link rel="stylesheet" href="styles.css?v=0.351" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.350 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.351 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -20,8 +20,8 @@
     </div>
   </header>
 
-  <!-- 左侧导航（V0.350）：思维导图式缩进树，中心主题 → 游泳 → 摄像头 / 标准动作库 / 待判视频 /
-       规范表格 / 防溺水；羽毛球、篮球、排球为建设中占位。整棵树由 app.js 的 renderNav 渲染，
+  <!-- 左侧导航（V0.351）：思维导图式缩进树，救生员与裁判 AI 助手（根）→ 游泳 → 摄像头 / 标准动作库 / 待判视频 /
+       规范表格 / 防溺水；羽毛球、篮球、排球与游泳同级并列，为建设中占位。整棵树由 app.js 的 renderNav 渲染，
        节点动作仍调用原有的 setTab / switchStroke / 视角选择，判定与数据链路不变。 -->
   <div class="app-body">
     <aside class="sidenav" id="sidenav" aria-label="主导航">
@@ -332,10 +332,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.350"></script>
-  <script src="coach-lib.js?v=0.350"></script>
-  <script src="coach-ai.config.js?v=0.350"></script>
-  <script src="coach-ai.js?v=0.350"></script>
-  <script src="app.js?v=0.350"></script>
+  <script src="spec-tables.js?v=0.351"></script>
+  <script src="coach-lib.js?v=0.351"></script>
+  <script src="coach-ai.config.js?v=0.351"></script>
+  <script src="coach-ai.js?v=0.351"></script>
+  <script src="app.js?v=0.351"></script>
 </body>
 </html>

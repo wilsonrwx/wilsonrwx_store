@@ -3086,9 +3086,9 @@
     if (window.SpecTables) window.SpecTables.setActive(curTab === 'spec');
   }
 
-  // ---------------------------------------------------------------- 左侧思维导图导航（V0.350）
-  // 结构：中心主题 → 游泳 → 摄像头 / 标准动作库[4 泳姿 × 8 视角] / 待判视频[同构] /
-  // 规范表格 / 防溺水[水上·水下 × 4 视角]；羽毛球、篮球、排球为建设中占位（置灰不可点）。
+  // ---------------------------------------------------------------- 左侧思维导图导航（V0.351）
+  // 结构：救生员与裁判 AI 助手（根）→ 游泳 → 摄像头 / 标准动作库[4 泳姿 × 8 视角] / 待判视频[同构] /
+  // 规范表格 / 防溺水[水上·水下 × 4 视角]；羽毛球、篮球、排球与游泳同级并列，为建设中占位（置灰不可点）。
   // 只改导航形态：节点动作仍走 setTab / switchStroke / 视角选择，判定与数据链路不变。
   var NAV_STROKE_ORDER = ['free', 'breast', 'back', 'fly'];
   var NAV_MEDIA = [
@@ -3197,6 +3197,7 @@
     if (o.on) cls += ' is-on';
     if (o.path) cls += ' is-path';
     if (o.disabled) cls += ' is-disabled';
+    if (o.sibling) cls += ' is-sibling';
     var caret = o.branch
       ? '<button type="button" class="mm-caret' + (o.open ? ' is-open' : '') + '"' +
         ' data-mm-toggle="' + o.id + '" aria-expanded="' + (o.open ? 'true' : 'false') + '"' +
@@ -3344,22 +3345,23 @@
       drownKids
     );
 
-    // 树根：中心主题 → 游泳；羽毛球 / 篮球 / 排球为建设中占位
+    // 树根：救生员与裁判 AI 助手 → 游泳；羽毛球 / 篮球 / 排球与游泳同级并列，为建设中占位
     var rootOpen = navIsOpen('root');
     var swimOpen = navIsOpen('swim');
     html += '<button type="button" class="mm-root' + (rootOpen ? ' is-open' : '') + '"' +
       ' data-mm-toggle="root" aria-expanded="' + (rootOpen ? 'true' : 'false') + '">' +
       '<span class="mm-root-mark" aria-hidden="true"></span>' +
-      '<span class="mm-name">中心主题</span>' +
+      '<span class="mm-name">救生员与裁判 AI 助手</span>' +
       '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
       '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>';
     if (rootOpen) {
+      // 根的下一级：游泳（唯一可展开的业务分支）+ 羽毛球 / 篮球 / 排球（并级占位）
       var rootKids = navNode(
         navRow({ id: 'swim', name: '游泳', branch: true, open: swimOpen, toggle: true }),
         swimOpen ? swimKids : ''
       );
       NAV_DISABLED.forEach(function (name) {
-        rootKids += navNode(navRow({ name: name, disabled: true, badge: '建设中' }));
+        rootKids += navNode(navRow({ name: name, disabled: true, badge: '建设中', sibling: true }));
       });
       html += '<div class="mm-kids mm-kids-root">' + rootKids + '</div>';
     }
