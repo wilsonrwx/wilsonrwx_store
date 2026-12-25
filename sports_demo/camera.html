@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>摄像头 · 实时骨骼点演示 · 技术验证 DEMO · V0.350</title>
+<link rel="stylesheet" href="styles.css?v=0.350" />
+<link rel="stylesheet" href="camera.css?v=0.350" />
+</head>
+<body class="cam-body">
+  <header class="toolbar" id="toolbar">
+    <div class="brand">
+      <a class="cam-back" href="index.html" aria-label="返回待判视频">← 返回</a>
+      <span class="brand-name">摄像头</span>
+      <span class="brand-tag">实时骨骼点演示 · V0.350</span>
+    </div>
+    <div class="toolbar-right">
+      <span class="cam-badge">通用演示 · 不接泳姿判错</span>
+    </div>
+  </header>
+
+  <div class="cam-body-wrap">
+    <section class="cam-stage-wrap">
+      <div class="cam-stage" id="camStage">
+        <video id="camVideo" playsinline muted autoplay></video>
+        <canvas id="camCanvas"></canvas>
+
+        <!-- 未开流时的占位与主操作 -->
+        <div class="cam-placeholder" id="camPlaceholder">
+          <p class="cam-ph-title" id="camPhTitle">尚未开启摄像头</p>
+          <p class="cam-ph-sub" id="camPhSub">点击下方按钮授权使用本机摄像头，实时识别 33 点人体骨骼并叠加显示。</p>
+          <button class="btn btn-primary" id="camStart" type="button">开启摄像头</button>
+        </div>
+
+        <div class="cam-hud" id="camHud" hidden>
+          <span class="cam-hud-item" id="hudRes">--</span>
+          <span class="cam-hud-item" id="hudEngine">MediaPipe 33 点</span>
+          <span class="cam-hud-item" id="hudFps">0.0 FPS</span>
+          <span class="cam-hud-item" id="hudPersons">0 人</span>
+        </div>
+      </div>
+
+      <div class="cam-controls">
+        <button class="btn btn-primary" id="camStop" type="button" hidden>停止</button>
+        <label class="switch">
+          <input type="checkbox" id="swBones" checked />
+          <span class="switch-track"></span>
+          <span class="switch-label">骨骼点</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="swBoxes" checked />
+          <span class="switch-track"></span>
+          <span class="switch-label">方框</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="swMirror" />
+          <span class="switch-track"></span>
+          <span class="switch-label">镜像预览</span>
+        </label>
+        <span class="cam-grow"></span>
+        <label class="cam-device" for="camDevice" id="camDeviceWrap" hidden>
+          <span class="cam-device-label">摄像头</span>
+          <select class="cam-device-select" id="camDevice"></select>
+        </label>
+      </div>
+
+      <p class="cam-note" id="camNote">说明：本页只做「摄像头 → 取帧 → 人体骨骼点」的通用演示，不接泳姿判错、不写库。默认使用本地 MediaPipe Pose Landmarker（lite，33 点），原 ONNX yolov8n-pose 17 点链路保留为回退开关。模型、wasm 均在浏览器本地运行，视频帧不出本机，也不依赖外网 CDN。</p>
+    </section>
+
+    <aside class="cam-side">
+      <section class="cam-card">
+        <h2 class="cam-card-title">运行状态</h2>
+        <ul class="cam-status" id="camStatus">
+          <li class="cam-status-row">
+            <span class="cam-status-key">摄像头权限</span>
+            <span class="cam-status-val" id="stPerm">未请求</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">设备</span>
+            <span class="cam-status-val" id="stDevice">未知</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">模型</span>
+            <span class="cam-status-val" id="stModel">未加载</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">推理</span>
+            <span class="cam-status-val" id="stInfer">待机</span>
+          </li>
+        </ul>
+        <div class="cam-progress" id="camProgress" hidden><i id="camProgressBar"></i></div>
+        <div class="cam-actions">
+          <button class="btn btn-ghost" id="camRetryModel" type="button" hidden>重新加载模型</button>
+        </div>      </section>
+
+      <section class="cam-card">
+        <h2 class="cam-card-title">性能</h2>
+        <ul class="cam-status">
+          <li class="cam-status-row">
+            <span class="cam-status-key">摄像头分辨率</span>
+            <span class="cam-status-val" id="stRes">--</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">视频 FPS</span>
+            <span class="cam-status-val" id="stVideoFps">0.0 FPS</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">绘制 FPS</span>
+            <span class="cam-status-val" id="stDrawFps">0.0 FPS</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">推理 FPS</span>
+            <span class="cam-status-val" id="stFps">0.0 FPS</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">单帧推理耗时</span>
+            <span class="cam-status-val" id="stCost">-- ms</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">Delegate</span>
+            <span class="cam-status-val" id="stEp">—</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">推理后端</span>
+            <span class="cam-status-val" id="stThreads">MediaPipe · lite</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">推理引擎</span>
+            <span class="cam-status-val">
+              <select class="cam-rate" id="camEngine" aria-label="推理引擎">
+                <option value="mediapipe" selected>MediaPipe 33 点（默认）</option>
+                <option value="onnx">ONNX 17 点（回退）</option>
+              </select>
+            </span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">主线程长任务</span>
+            <span class="cam-status-val" id="stLong">0 次 · 最长 0 ms</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">推理频率</span>
+            <span class="cam-status-val">
+              <select class="cam-rate" id="camRate" aria-label="推理频率">
+                <option value="5">5 FPS</option>
+                <option value="8" selected>8 FPS</option>
+                <option value="10">10 FPS</option>
+                <option value="15">15 FPS</option>
+              </select>
+            </span>
+          </li>
+        </ul>
+        <label class="cam-check" id="camWebgpuWrap" hidden>
+          <input type="checkbox" id="camWebgpu" />
+          <span>ONNX 回退时尝试 WebGPU（实验，失败自动回退 wasm）</span>
+        </label>
+        <p class="cam-tip" id="camPerfTip">MediaPipe 在主线程同步推理，面板给出 delegate 与单帧耗时；视频绘制仍按显示器刷新率走。需要对比时可在地址后加 <code>?mp=CPU</code> 或 <code>?mp=GPU</code>。</p>
+      </section>
+
+      <section class="cam-card">
+        <h2 class="cam-card-title">当前画面</h2>
+        <ul class="cam-status">
+          <li class="cam-status-row">
+            <span class="cam-status-key">模型输入</span>
+            <span class="cam-status-val" id="stInput">256 × 256</span>
+          </li>
+          <li class="cam-status-row">
+            <span class="cam-status-key">画面人数</span>
+            <span class="cam-status-val" id="stPersons">0</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="cam-card">
+        <h2 class="cam-card-title">图例</h2>
+        <ul class="cam-legend">
+          <li><i class="lg-dot"></i>33 个 MediaPipe 人体关键点（面部 11、上肢 12、髋 2、下肢 8），可见度 ≥ 0.50 才绘制</li>
+          <li><i class="lg-line"></i>骨架连线，一条动作链共 35 段；单帧最多 1 人（lite 单人姿态）</li>
+          <li><i class="lg-box"></i>方框由可见关键点外接框推导，仅作视觉参考；切到 ONNX 回退时为检测框</li>
+        </ul>
+        <p class="cam-tip">通用演示，不接判错。切换 ONNX 17 点回退后沿用原 COCO 骨架与置信度阈值。真实生产环境需要 https 或 localhost。</p>
+      </section>
+
+      <section class="cam-card">
+        <h2 class="cam-card-title">日志</h2>
+        <pre class="cam-log" id="camLog"></pre>
+      </section>
+    </aside>
+  </div>
+
+  <script src="assets/ort/ort.min.js"></script>
+  <script src="camera.js?v=0.350"></script>
+</body>
+</html>
