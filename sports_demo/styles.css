@@ -2387,32 +2387,34 @@ body { padding-left: 0; }
   background: var(--bg);
 }
 
-/* ---------- 进度比对（V0.360）：按移动端原型「游泳教学进度对比(参考)」复刻 ----------
+/* ---------- 进度比对（V0.360）：按原型「游泳教学进度对比(参考)」复刻，桌面网页版 ----------
  * 结构：标题行 → 示例数据提示 → 「官方教案进度 / 我的进度」切换 → 双轨对比时间轴。
+ * 原型是竖向卡片流；宽屏下不改变模块顺序与字段，只把两侧卡片列拉开、加宽中缝，
+ * 让内容占满横向空间（不再做 375px 等移动端适配）。
  * 配色照原型：官方侧粉底 #FFF4F1、我的侧绿底 #E4FBE5、红轨 #DA2B09、绿轨 #44C125、
- * 金星 #F7C531；圆角与阴影沿用站点卡片口径。窄屏两列等宽，桌面居中限宽 480px。 */
-.progress-view { max-width: 1280px; padding: 16px 12px 40px; }
+ * 金星 #F7C531；圆角与阴影沿用站点卡片口径。 */
+.progress-view { max-width: 1280px; padding: 24px 24px 48px; }
 
 .pg-sheet {
-  max-width: 480px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 10px 12px 16px;
+  padding: 18px 24px 26px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(29, 33, 41, .04), 0 6px 20px rgba(29, 33, 41, .06);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(29, 33, 41, .04), 0 8px 26px rgba(29, 33, 41, .06);
 }
 
 /* 标题行：返回、「更多」与圆形图标在原图中没有明确动作，这里只做静态占位 */
-.pg-topbar { display: flex; align-items: center; gap: 6px; min-height: 40px; }
-.pg-back { flex: 0 0 24px; width: 24px; height: 24px; position: relative; }
+.pg-topbar { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.pg-back { flex: 0 0 28px; width: 28px; height: 28px; position: relative; }
 .pg-back::before {
   content: "";
   position: absolute;
-  left: 8px;
-  top: 7px;
-  width: 9px;
-  height: 9px;
+  left: 9px;
+  top: 8px;
+  width: 10px;
+  height: 10px;
   border-left: 2px solid #1f2329;
   border-bottom: 2px solid #1f2329;
   transform: rotate(45deg);
@@ -2422,10 +2424,10 @@ body { padding-left: 0; }
   min-width: 0;
   margin: 0;
   text-align: center;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
   color: #1f2329;
-  letter-spacing: .2px;
+  letter-spacing: .3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2434,13 +2436,13 @@ body { padding-left: 0; }
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 9px;
+  gap: 9px;
+  padding: 6px 12px;
   border: 1px solid #d9dde3;
   border-radius: 999px;
 }
-.pg-dots { font-size: 12px; line-height: 1; letter-spacing: .5px; color: #1f2329; }
-.pg-ring { position: relative; width: 13px; height: 13px; border: 2px solid #1f2329; border-radius: 50%; }
+.pg-dots { font-size: 13px; line-height: 1; letter-spacing: .5px; color: #1f2329; }
+.pg-ring { position: relative; width: 15px; height: 15px; border: 2px solid #1f2329; border-radius: 50%; }
 .pg-ring::after {
   content: "";
   position: absolute;
@@ -2451,27 +2453,27 @@ body { padding-left: 0; }
 
 /* 示例数据提示：本页数值全部来自原型，不接真实学员数据 */
 .pg-sample {
-  margin: 10px 0 0;
-  padding: 7px 10px;
+  margin: 14px 0 0;
+  padding: 9px 12px;
   border: 1px solid #f0d9a4;
   border-radius: 8px;
   background: #fff8e8;
   color: #8a5a00;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
-/* 切换控件：高度 40px，符合点击区域下限；本轮为静态占位，无实际动作 */
-.pg-switch { display: flex; gap: 8px; margin: 12px 0; }
+/* 切换控件：左「官方教案进度」、右「我的进度」；本轮为静态占位，无实际动作 */
+.pg-switch { display: flex; justify-content: flex-start; gap: 14px; margin: 16px 0 20px; }
 .pg-ctl {
-  flex: 1 1 0;
+  flex: 0 1 380px;
   min-width: 0;
-  min-height: 40px;
+  min-height: 46px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 0 11px;
+  gap: 8px;
+  padding: 0 16px;
   border: 1px solid #dcdfe6;
   border-radius: 8px;
   background: #fff;
@@ -2480,23 +2482,23 @@ body { padding-left: 0; }
 }
 .pg-chev {
   flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   fill: none;
   stroke: #8a9099;
   stroke-width: 1.6;
   stroke-linecap: round;
 }
 
-/* 双轨时间轴：左列 / 红轨 / 绿轨 / 右列，轨线靠每个分段的竖线首尾相接 */
-.pg-timeline { --pg-rail-w: 22px; }
+/* 双轨时间轴：左列 / 红轨 / 绿轨 / 右列；轨线由每个分段的竖线首尾相接 */
+.pg-timeline { --pg-rail-w: 56px; }
 .pg-band {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pg-rail-w) var(--pg-rail-w) minmax(0, 1fr);
 }
 .pg-cell { display: flex; align-items: flex-start; min-width: 0; }
-.pg-cell-l { justify-content: flex-end; padding-right: 4px; }
-.pg-cell-r { justify-content: flex-start; padding-left: 4px; }
+.pg-cell-l { justify-content: flex-end; padding-right: 6px; }
+.pg-cell-r { justify-content: flex-start; padding-left: 6px; }
 .pg-rail {
   position: relative;
   display: flex;
@@ -2519,12 +2521,12 @@ body { padding-left: 0; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--rail);
   color: #fff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
 }
@@ -2534,46 +2536,46 @@ body { padding-left: 0; }
   position: relative;
   width: 100%;
   min-width: 0;
-  padding: 7px 8px 8px;
-  border-radius: 10px;
-  font-size: 12px;
-  line-height: 1.4;
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
   color: #1f2329;
 }
 .pg-card.is-off { background: #fff4f1; }
 .pg-card.is-on { background: #e4fbe5; }
-.pg-card.is-blank { min-height: 84px; }
-.pg-card.has-video { padding-bottom: 30px; }
+.pg-card.is-blank { min-height: 120px; }
+.pg-card.has-video { padding-bottom: 46px; }
 .pg-card::after {
   content: "";
   position: absolute;
-  top: 10px;
+  top: 14px;
   width: 0;
   height: 0;
-  border: 6px solid transparent;
+  border: 7px solid transparent;
 }
-.pg-cell-l .pg-card.is-off::after { right: -10px; border-left-color: #fff4f1; }
-.pg-cell-r .pg-card.is-on::after { left: -10px; border-right-color: #e4fbe5; }
+.pg-cell-l .pg-card.is-off::after { right: -12px; border-left-color: #fff4f1; }
+.pg-cell-r .pg-card.is-on::after { left: -12px; border-right-color: #e4fbe5; }
 
-.pg-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
+.pg-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .pg-cell-l .pg-card-head { justify-content: flex-end; }
-.pg-card-title { font-size: 13px; font-weight: 700; white-space: nowrap; }
-.pg-date { margin-left: auto; font-size: 12px; color: #2e9c12; white-space: nowrap; }
-.pg-card.has-shield .pg-card-head { padding-right: 20px; }
+.pg-card-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.pg-date { margin-left: auto; font-size: 13px; color: #2e9c12; white-space: nowrap; }
+.pg-card.has-shield .pg-card-head { padding-right: 34px; }
 
-.pg-stars { display: flex; gap: 3px; margin-top: 4px; font-size: 14px; line-height: 1; }
+.pg-stars { display: flex; gap: 6px; margin-top: 8px; font-size: 19px; line-height: 1; }
 .pg-stars .is-on { color: #f7c531; }
 .pg-stars .is-off { color: #c7cec8; }
 
 .pg-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 5px 0 0;
+  gap: 10px;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
-.pg-list li { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.pg-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pg-txt { min-width: 0; overflow-wrap: anywhere; }
 .pg-time { color: #da2b09; font-weight: 700; }
 
@@ -2582,10 +2584,10 @@ body { padding-left: 0; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
 }
@@ -2596,43 +2598,43 @@ body { padding-left: 0; }
 .pg-ic.is-clock { background: #f5b700; color: #fff; }
 
 /* 图片类内容一律用占位框，不嵌真实图片 */
-.pg-video { position: absolute; right: 6px; bottom: 5px; width: 30px; height: 24px; color: #8a9099; }
+.pg-video { position: absolute; right: 12px; bottom: 10px; width: 44px; height: 34px; color: #8a9099; }
 .pg-video svg { display: block; width: 100%; height: 100%; }
 
-.pg-shield { position: absolute; top: 1px; right: 1px; width: 22px; height: 22px; }
+.pg-shield { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; }
 .pg-shield svg { display: block; width: 100%; height: 100%; }
 
 /* Z2 划水分界：黄色点状线 + 绿色轨上的定位图标 */
-.pg-divider { position: relative; height: 0; margin: 6px 0 0; border-top: 3px dotted #f5c518; }
+.pg-divider { position: relative; height: 0; margin: 10px 0 0; border-top: 3px dotted #f5c518; }
 .pg-pin {
   position: absolute;
-  left: calc(50% + 11px);
+  left: calc(50% + 28px);
   bottom: 0;
-  width: 14px;
-  height: 18px;
+  width: 18px;
+  height: 24px;
   transform: translateX(-50%);
 }
 .pg-pin svg { display: block; width: 100%; height: 100%; }
 
-/* 添加进度：原型中的绿色按钮，本轮为占位（未接数据），保持图上尺寸 */
-.pg-add-card { display: flex; align-items: center; justify-content: center; min-height: 84px; }
+/* 添加进度：原型中的绿色按钮，本轮为占位（未接数据），保持图上样式 */
+.pg-add-card { display: flex; align-items: center; justify-content: center; min-height: 120px; }
 .pg-add {
-  min-height: 40px;
-  min-width: 108px;
-  padding: 0 16px;
+  min-height: 46px;
+  min-width: 150px;
+  padding: 0 22px;
   border: 0;
   border-radius: 8px;
   background: #299a0c;
   color: #fff;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: .3px;
 }
 .pg-add[disabled] { opacity: 1; cursor: default; }
 
 /* 进度轨收尾：小旗「24」+ 奖杯 */
-.pg-band-end { position: relative; min-height: 64px; }
+.pg-band-end { position: relative; min-height: 100px; }
 .pg-end {
   position: absolute;
   left: 50%;
@@ -2640,34 +2642,20 @@ body { padding-left: 0; }
   transform: translateX(-50%);
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 10px;
 }
 .pg-flag { display: inline-flex; align-items: flex-start; }
-.pg-flag i { display: block; width: 2px; height: 24px; background: #d8451f; }
+.pg-flag i { display: block; width: 2px; height: 32px; background: #d8451f; }
 .pg-flag b {
   display: block;
-  margin-top: 3px;
-  padding: 0 2px;
+  margin-top: 4px;
+  padding: 0 3px;
   border: 1.5px solid #d8451f;
   border-radius: 2px;
   background: #fff;
   color: #d8451f;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
 }
-.pg-cup { width: 22px; height: 22px; }
-
-/* 窄屏（375px 一类）：进一步压缩留白，字号仍不低于 12px */
-@media (max-width: 420px) {
-  .progress-view { padding: 12px 8px 32px; }
-  .pg-sheet { padding: 8px 10px 14px; border-radius: 12px; }
-  .pg-title { font-size: 15px; }
-  .pg-ctl { padding: 0 9px; font-size: 14px; }
-  .pg-timeline { --pg-rail-w: 20px; }
-  .pg-card { padding: 6px 7px 7px; }
-  .pg-card-title { font-size: 12.5px; }
-  .pg-card.has-shield .pg-card-head { padding-right: 8px; }
-  .pg-stars { gap: 2px; font-size: 13px; }
-  .pg-pin { left: calc(50% + 10px); }
-}
+.pg-cup { width: 30px; height: 30px; }
