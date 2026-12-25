@@ -285,6 +285,17 @@ html, body {
   color: var(--ink-3);
 }
 .player-hint.is-warn { color: #b42318; font-weight: 600; }
+.player-rule {
+  margin: 8px 2px 0;
+  padding: 9px 13px;
+  border: 1px solid #ffe1b8;
+  border-radius: 8px;
+  background: #fff8ec;
+  color: #9a5b00;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.player-rule[hidden] { display: none; }
 
 /* ---------- 显示开关（方框 / 骨骼点，各自独立） ---------- */
 .disp-switches {

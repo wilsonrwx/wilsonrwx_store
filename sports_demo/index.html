@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.352</title>
-<link rel="stylesheet" href="styles.css?v=0.352" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.353</title>
+<link rel="stylesheet" href="styles.css?v=0.353" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.352 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.353 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -72,6 +72,7 @@
         </div>
       </div>
       <p class="player-hint" id="playerHint"></p>
+      <p class="player-rule" id="playerRuleNote" hidden></p>
 
       <!-- 显示开关：两个独立开关，互不影响，可同时关闭 -->
       <div class="disp-switches" id="dispSwitches">
@@ -282,7 +283,7 @@
     </div>
     <p class="ball-notice" id="ballNotice">该运动暂无判错规则，仅完成骨骼识别</p>
     <div class="ball-list-head"><span id="ballCount"></span></div>
-    <ul class="ball-list" id="ballList"></ul>
+    <ul class="video-list" id="ballList"></ul>
   </main>
 
   <!-- 摄像头入口：同一页内第 4 个 tab。iframe 懒加载——首次切到该 tab 才写入 src，
@@ -347,10 +348,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.352"></script>
-  <script src="coach-lib.js?v=0.352"></script>
-  <script src="coach-ai.config.js?v=0.352"></script>
-  <script src="coach-ai.js?v=0.352"></script>
-  <script src="app.js?v=0.352"></script>
+  <script src="spec-tables.js?v=0.353"></script>
+  <script src="coach-lib.js?v=0.353"></script>
+  <script src="coach-ai.config.js?v=0.353"></script>
+  <script src="coach-ai.js?v=0.353"></script>
+  <script src="app.js?v=0.353"></script>
 </body>
 </html>

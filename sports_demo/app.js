@@ -1278,6 +1278,7 @@
   var playerName = $('playerName');
   var playerViewEl = $('playerView');
   var playerHint = $('playerHint');
+  var playerRuleNote = $('playerRuleNote');
   var fileInput = $('fileInput');
   var banner = $('banner');
   var waterPanel = $('waterPanel');
@@ -2685,7 +2686,8 @@
           }
         };
         // 蛙泳分段：基于关键点的规则型分段（无骨骼数据时返回 null）
-        out.phases = buildPhases(out);
+        // 球类项目只做骨骼识别，不套用泳姿分段，避免把蛙泳阶段写到球类结果里
+        out.phases = item.sport ? null : buildPhases(out);
         return out;
       });
     }).catch(function (err) {
@@ -2859,9 +2861,10 @@
           duration: item.duration,
           createdAt: item.createdAt,
           status: item.status,
-          stroke: item.scene === 'drown' ? '' : (item.stroke || curEntry),
+          // 球类项目不写游泳泳姿字段，避免把当前泳姿带进独立 store
+          stroke: item.sport ? '' : (item.scene === 'drown' ? '' : (item.stroke || curEntry)),
           scene: item.scene || '',
-          legacyStroke: !!item.legacyStroke,
+          legacyStroke: item.sport ? false : !!item.legacyStroke,
           thumb: item.thumb || '',
           failReason: item.failReason || '',
           fps: item.result ? item.result.fps : 0,
@@ -3092,6 +3095,9 @@
     curTab = tab === 'std' ? 'std'
       : (tab === 'spec' ? 'spec' : (tab === 'camera' ? 'camera' : (tab === 'ball' ? 'ball' : 'judge')));
     if (curTab !== 'judge') closePlayer();
+    // 进入球类页签时关掉游泳播放器；离开球类时关掉球类播放器，避免两套数据共用一个 activeId
+    if (curTab === 'ball' && activeId && !findBallItem(activeId)) closePlayer();
+    if (curTab !== 'ball' && activeId && findBallItem(activeId)) closePlayer();
     if (curTab !== 'std') closeStdEditor();
     render();
     if (window.SpecTables) window.SpecTables.setActive(curTab === 'spec');
@@ -3208,6 +3214,7 @@
     ballItems.splice(idx, 1);
     try { URL.revokeObjectURL(it.url); } catch (e) { /* noop */ }
     removePersisted(id, 'ball');
+    if (activeId === id) closePlayer();
     render();
   }
 
@@ -3227,6 +3234,11 @@
             try {
               if (!row || !row.sport || !ballSportMeta(row.sport)) return;
               if (!ballViewMeta(row.viewKey)) return;
+              // 与游泳恢复同一口径：只有 blob 可用且结果完整才按 ready 恢复，
+              // 否则标为 failed 并说明原因（避免刷新后出现“有条目但没骨骼”）
+              var v3 = row.version === 3 && row.boxes instanceof Array;
+              var blobOk = row.blob instanceof Blob && row.blob.size > 0;
+              var ready = blobOk && row.status === 'ready' && v3;
               ballItems.push({
                 id: row.id,
                 sport: row.sport,
@@ -3236,15 +3248,29 @@
                 size: row.size || 0,
                 duration: row.duration || 0,
                 createdAt: row.createdAt || 0,
-                status: row.status || 'ready',
-                progress: 1,
+                status: ready ? 'ready' : 'failed',
+                progress: ready ? 1 : 0,
                 stroke: '', scene: '', viewMode: 'ball',
-                thumb: '', result: null, judge: null,
-                fps: row.fps || 0,
-                count: row.count || 0,
-                failReason: row.failReason || '',
+                thumb: row.thumb || '',
+                judge: null,
+                showBoxes: row.showBoxes !== false,
+                showBones: row.showBones !== false,
+                failReason: ready ? '' : (blobOk ? (row.failReason || '旧数据') : '本地缓存已失效，请重新上传'),
                 file: row.blob || null,
-                url: row.blob ? URL.createObjectURL(row.blob) : ''
+                url: blobOk ? URL.createObjectURL(row.blob) : '',
+                result: ready ? {
+                  version: 3,
+                  fps: row.fps,
+                  count: row.count,
+                  boxes: normalizeBoxes(row.boxes),
+                  phases: null,
+                  times: row.times ? new Float32Array(row.times) : null,
+                  edge: (row.edge && row.edge.data && row.edge.rows) ? row.edge : null,
+                  plane: (row.plane && row.plane.data && row.plane.gw) ? row.plane : null,
+                  srcW: row.srcW || 0,
+                  srcH: row.srcH || 0,
+                  stats: row.stats || null
+                } : null
               });
             } catch (e) { /* 单条坏掉只跳过 */ }
           });
@@ -3263,30 +3289,54 @@
     var totalDur = 0, totalSize = 0;
     list.forEach(function (it) { totalDur += it.duration || 0; totalSize += it.size || 0; });
     ballTitle.textContent = sp.name + ' · ' + ballDirName(ballSel.dir) + ' · ' + vm.name;
-    ballSub.textContent = '上传后按现有姿态识别链路（YOLOv8n-pose → RTMW → 手部回归）逐帧处理并入库，数据与游泳分开存放。';
+    ballSub.textContent = '上传后按现有姿态识别链路（YOLOv8n-pose → RTMW → 手部回归）逐帧处理并入库，点击卡片可播放并叠加骨骼点；数据与游泳分开存放。';
     ballCount.textContent = '共 ' + list.length + ' 条' +
       (list.length ? ' · 总时长 ' + fmtDuration(totalDur) + ' · 总大小 ' + fmtSize(totalSize) : '');
     ballNotice.textContent = BALL_NO_RULE;
     var html = '';
     list.forEach(function (item) {
-      var statusText = (item.status === 'processing' || item.status === 'queued')
-        ? '识别中 ' + Math.round((item.progress || 0) * 100) + '%'
-        : item.status === 'failed' ? '视觉识别失败' : '识别完成（仅骨骼点）';
-      html += '<li class="ball-card' + (item.status === 'failed' ? ' is-fail' : '') + '" data-id="' + item.id + '">' +
-        '<div class="ball-card-body">' +
-        '<div class="ball-card-name" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</div>' +
-        '<div class="ball-card-meta"><span class="status' + (item.status === 'failed' ? ' fail' : '') + '">' +
-        statusText + '</span><span class="dot"></span><span>' + fmtDuration(item.duration || 0) + '</span>' +
-        (item.size ? '<span class="dot"></span><span>' + fmtSize(item.size) + '</span>' : '') +
-        (item.count ? '<span class="dot"></span><span>' + item.count + ' 帧识别点</span>' : '') +
-        '</div>' +
-        (item.status === 'failed' && item.failReason
-          ? '<div class="ball-card-reason">原因：' + escapeHtml(String(item.failReason).slice(0, 80)) + '</div>' : '') +
-        (item.status === 'ready' && item.url
-          ? '<video class="ball-video" preload="metadata" controls src="' + item.url + '"></video>' : '') +
-        '</div>' +
-        '<button class="card-del" data-del-ball="' + item.id + '" title="删除" aria-label="删除">✕</button>' +
-        '</li>';
+      // 与游泳待判列表同一套卡片结构与状态文案；单张失败只影响它自己
+      try {
+        var clickable = item.status === 'ready' && !!item.result;
+        var cls = 'card' + (clickable ? ' is-clickable' : '') + (item.id === activeId ? ' active' : '');
+        var thumbHtml;
+        if (item.status === 'processing' || item.status === 'queued') {
+          thumbHtml = '<div class="thumb">' +
+            '<div class="thumb-spinner"></div>' +
+            '<div class="thumb-progress"><i style="width:' + Math.round((item.progress || 0) * 100) + '%"></i></div>' +
+            '</div>';
+        } else if (item.status === 'failed') {
+          thumbHtml = '<div class="thumb"><div class="thumb-fail">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">' +
+            '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l4.5-4.5 3.5 3.5 3-3L21 17"/>' +
+            '<circle cx="8" cy="9" r="1.4"/></svg></div></div>';
+        } else {
+          thumbHtml = '<div class="thumb">' + (item.thumb ? '<img src="' + item.thumb + '" alt="">' : '') + '</div>';
+        }
+        var statusText = (item.status === 'processing' || item.status === 'queued')
+          ? '识别中 ' + Math.round((item.progress || 0) * 100) + '%'
+          : item.status === 'failed' ? '视觉识别失败' : '识别完成（仅骨骼点）';
+        html += '<li class="' + cls + '" data-id="' + item.id + '">' +
+          thumbHtml +
+          '<button class="card-del" data-del-ball="' + item.id + '" title="删除" aria-label="删除">✕</button>' +
+          '<div class="card-body">' +
+          '<div class="card-name" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</div>' +
+          '<div class="card-meta"><span class="status' + (item.status === 'failed' ? ' fail' : '') + '">' +
+          statusText + '</span><span class="dot"></span><span>' + fmtDuration(item.duration || 0) + '</span>' +
+          (item.size ? '<span class="dot"></span><span>' + fmtSize(item.size) + '</span>' : '') +
+          '<span class="dot"></span><span>' + escapeHtml(vm.name) + ' · ' + escapeHtml(ballDirName(item.kind)) + '</span>' +
+          (item.result && item.result.count ? '<span class="dot"></span><span>' + item.result.count + ' 帧</span>' : '') +
+          '</div>' +
+          (item.status === 'failed' && item.failReason
+            ? '<div class="card-reason" title="' + escapeHtml(item.failReason) + '">原因：' +
+              escapeHtml(String(item.failReason).slice(0, 60)) + '</div>' : '') +
+          (item.saveFailed
+            ? '<div class="card-reason" title="' + escapeHtml(item.saveError || '') +
+              '">本地保存失败：刷新后该条目会消失，请清理浏览器存储后重新上传</div>' : '') +
+          '</div></li>';
+      } catch (e) {
+        console.warn('[球类卡片渲染失败·已降级]', item && item.id, e && e.message);
+      }
     });
     ballList.innerHTML = html;
   }
@@ -3707,6 +3757,8 @@
 
     // 球类节点：项目 / 目录 / 视角三级都只切球类视图，不碰游泳的状态
     if (sport || bdir || bview) {
+      // 切视角 / 目录时退出播放器，直接回到该视角列表
+      if (activeId && findBallItem(activeId)) closePlayer();
       if (sport) ballSel.sport = sport;
       if (bdir) ballSel.dir = bdir;
       if (bview) ballSel.view = bview;
@@ -3734,15 +3786,24 @@
     var isSpec = curTab === 'spec';
     renderNav();
     syncCameraView();
-    // 球类项目：独立视图，不加载/不影响游泳的列表、播放器与判定面板
+    // 球类项目：独立视图，不加载/不影响游泳的列表、判定面板；播放时复用同一个播放器区
     if (curTab === 'ball') {
       specView.hidden = true;
       stdView.hidden = true;
       emptyState.hidden = true;
-      workspace.hidden = true;
-      if (ballView) {
-        ballView.hidden = false;
-        renderBallView();
+      var bItem = activeId ? findBallItem(activeId) : null;
+      var bPlaying = !!(bItem && bItem.status === 'ready' && bItem.result);
+      if (bPlaying) {
+        if (ballView) ballView.hidden = true;
+        workspace.hidden = false;
+        listWrap.hidden = true;
+        player.hidden = false;
+      } else {
+        if (ballView) {
+          ballView.hidden = false;
+          renderBallView();
+        }
+        workspace.hidden = true;
       }
       return;
     }
@@ -7496,18 +7557,36 @@
   }
 
   // ---------------------------------------------------------------- 播放区
+  /** 球类条目按 id 查（游泳 items 与球类 ballItems 各自独立，只在播放器入口合并查找） */
+  function findBallItem(id) {
+    for (var i = 0; i < ballItems.length; i++) if (ballItems[i].id === id) return ballItems[i];
+    return null;
+  }
+  /** 播放器统一取条目：先游泳、再球类；两边数据互不写入 */
+  function findAnyItem(id) {
+    return items.find(function (v) { return v.id === id; }) || findBallItem(id);
+  }
+
   function openPlayer(id) {
-    var item = items.find(function (v) { return v.id === id; });
+    var item = findAnyItem(id);
     if (!item || item.status !== 'ready' || !item.result) return;
+    var isBall = !!item.sport;
     activeId = id;
     listWrap.hidden = true;
     player.hidden = false;
     playerName.textContent = item.name;
-    // 播放时常驻显示该视频的自动识别视角，避免切页签后对“当前在看哪个视角”产生歧义
+    // 播放时常驻显示归属：游泳按自动识别视角；球类按项目 / 目录 / 视角
     if (playerViewEl) {
-      var pv = judgeViewOfItem(item);
-      playerViewEl.textContent = pv.pending ? '视角待识别'
-        : (pv.key ? '该视频属于「' + viewName(pv.key) + '」' : '该视频无法判断视角');
+      if (isBall) {
+        var bsp = ballSportMeta(item.sport);
+        var bvm = ballViewMeta(item.viewKey);
+        playerViewEl.textContent = (bsp ? bsp.name : item.sport) + ' · ' +
+          ballDirName(item.kind) + ' · ' + (bvm ? bvm.name : '');
+      } else {
+        var pv = judgeViewOfItem(item);
+        playerViewEl.textContent = pv.pending ? '视角待识别'
+          : (pv.key ? '该视频属于「' + viewName(pv.key) + '」' : '该视频无法判断视角');
+      }
       playerViewEl.hidden = false;
     }
     var st = item.result.stats;
@@ -7518,6 +7597,11 @@
       (st ? ' · 识别耗时 ' + (st.totalMs / 1000).toFixed(1) + 's' : '') +
       (item.result.boxes ? '' : ' · 旧版记录：无方框数据，重新上传可生成') +
       (item.result.version === 2 ? ' · 旧版记录：无骨骼点，重新上传可生成' : '');
+    // 球类没有判错规则：只做骨骼识别，结果区固定标注，不伪造判罚
+    if (playerRuleNote) {
+      playerRuleNote.hidden = !isBall;
+      playerRuleNote.textContent = isBall ? BALL_NO_RULE + '；本页只展示识别结果，不做判罚。' : '';
+    }
     // 进入播放器时重置上一次的失败提示；若 9 秒内仍无任何画面数据，则按缓存失效提示
     clearTimeout(openPlayerGuard);
     playerHint.classList.remove('is-warn');
@@ -7540,19 +7624,28 @@
     videoEl.currentTime = 0;
     render();
     layoutOverlay();
-    // 已有判定但缓存里没有加密帧（如刷新后重开）：后台补跑命中段加密
-    if (item.judge && item.judge.hits && item.judge.hits.length && !item.result.dense) {
-      refineHitFrames(item);
-    }
-    // 超时阈值按视频保存：切视频时恢复该视频已确认的 X（没设过就清空输入）
-    alertXSec = item.alertX != null ? Number(item.alertX) : null;
-    alertInput.value = alertXSec != null ? String(alertXSec) : '';
     alertBadge.on = false;
     alertBadge.segIdx = -1;
-    openWater(item);
-    renderPhases(item);
-    renderJudgePanel(item);
-    showTracePanel(tracePanel, item);
+    if (isBall) {
+      // 球类：只叠加方框 / 骨骼点，不进入水面、分段、判错、轨迹面板
+      activeWater = null;
+      waterPanel.hidden = true;
+      phasePanel.hidden = true;
+      judgePanel.hidden = true;
+      if (tracePanel) { tracePanel.hidden = true; tracePanel.innerHTML = ''; }
+    } else {
+      // 已有判定但缓存里没有加密帧（如刷新后重开）：后台补跑命中段加密
+      if (item.judge && item.judge.hits && item.judge.hits.length && !item.result.dense) {
+        refineHitFrames(item);
+      }
+      // 超时阈值按视频保存：切视频时恢复该视频已确认的 X（没设过就清空输入）
+      alertXSec = item.alertX != null ? Number(item.alertX) : null;
+      alertInput.value = alertXSec != null ? String(alertXSec) : '';
+      openWater(item);
+      renderPhases(item);
+      renderJudgePanel(item);
+      showTracePanel(tracePanel, item);
+    }
     videoEl.play().catch(function () { /* 自动播放被拦截时忽略 */ });
   }
 
@@ -7566,6 +7659,7 @@
     videoEl.dataset.id = '';
     playerName.textContent = '';
     if (playerViewEl) { playerViewEl.textContent = ''; playerViewEl.hidden = true; }
+    if (playerRuleNote) { playerRuleNote.textContent = ''; playerRuleNote.hidden = true; }
     playerHint.textContent = '';
     endCalib(false);
     activeWater = null;
@@ -7585,12 +7679,12 @@
   }
 
   function activeResult() {
-    var item = items.find(function (v) { return v.id === activeId; });
+    var item = findAnyItem(activeId);
     return item && item.status === 'ready' ? item.result : null;
   }
 
   function activeItem() {
-    return items.find(function (v) { return v.id === activeId; }) || null;
+    return findAnyItem(activeId) || null;
   }
 
   // ---------------------------------------------------------------- 判错面板
@@ -7673,6 +7767,8 @@
   }
 
   function renderJudgePanel(item) {
+    // 球类没有判错规则：不渲染判错面板，结果区由球类视图/播放器固定提示
+    if (!item || item.sport) { judgePanel.hidden = true; return; }
     setJudgeNotice(null);
     judgePanel.hidden = false;
     judgeRunBtn.textContent = '开始判错';
@@ -10629,6 +10725,7 @@
   }
 
   function renderWaterPanel(item) {
+    if (!item || item.sport) { waterPanel.hidden = true; return; }
     renderWaterPanelBody(item);
     // 水面标定/机位切换后，已生成的溺水结论同步刷新
     refreshDrownJudge(item);
@@ -12084,7 +12181,7 @@
   /** 渲染蛙泳分段面板：色条 + 段清单（起止时间、依据） */
   function renderPhases(item) {
     var res = item && item.result;
-    if (!item) { phasePanel.hidden = true; return; }
+    if (!item || item.sport) { phasePanel.hidden = true; phaseBar.innerHTML = ''; phaseList.innerHTML = ''; lastPhaseIdx = -1; return; }
     phasePanel.hidden = false;
     if (isDrownRec(item)) {
       phaseTitle.textContent = '溺水状态区间（人工标注）';
@@ -13473,11 +13570,13 @@
     if (videoEl.readyState < 2) return;
 
     var item = activeItem();
+    var isBall = !!(item && item.sport);
     var showBoxes = !item || item.showBoxes !== false;
     var showBones = !item || item.showBones !== false;
 
     // 两个开关都关时只留原视频：水线/水面区域属于叠加绘制，一并隐藏
-    if (showBoxes || showBones) drawWaterOverlay(w, h, result);
+    // 球类没有水面判定，不绘制水线
+    if (!isBall && (showBoxes || showBones)) drawWaterOverlay(w, h, result);
 
     if (!result.boxes) {
       // 旧版记录没有方框数据：不绘制任何叠加内容，也不借用旧骨骼
@@ -13522,14 +13621,17 @@
     }
 
     // 判定命中的错误红框：落在触发关节/身体区域，可多错叠加
-    if (showBoxes || showBones) drawErrorBoxes(w, h);
+    if (!isBall && (showBoxes || showBones)) drawErrorBoxes(w, h);
 
     // 当前动作段标识（按泳姿取阶段集；画在左下角，便于对照画面；两个开关都关时随叠加一起隐藏）
-    if (showBoxes || showBones) drawPhaseChip(w, h);
-    updatePhaseUI();
+    // 球类不做泳姿分段，跳过段标识与面板刷新
+    if (!isBall) {
+      if (showBoxes || showBones) drawPhaseChip(w, h);
+      updatePhaseUI();
+    }
 
-    // 提醒标识最后画：压在方框之上，始终位于画面正中
-    drawAlertBadge(w, h);
+    // 提醒标识最后画：压在方框之上，始终位于画面正中（球类无超时提醒）
+    if (!isBall) drawAlertBadge(w, h);
   }
 
   var rafId = null;
@@ -13576,8 +13678,19 @@
   if (ballList) {
     ballList.addEventListener('click', function (e) {
       var del = e.target.closest('[data-del-ball]');
-      if (!del) return;
-      deleteBallItem(del.getAttribute('data-del-ball'));
+      if (del) {
+        e.stopPropagation();
+        deleteBallItem(del.getAttribute('data-del-ball'));
+        return;
+      }
+      // 与游泳列表一致：点卡片进入播放器，叠加方框与骨骼点
+      var card = e.target.closest('.card');
+      if (!card) return;
+      var it = findBallItem(card.getAttribute('data-id'));
+      if (it && it.status === 'ready') openPlayer(it.id);
+      else if (it && it.status === 'failed' && it.failReason) {
+        showBanner('该视频视觉识别失败：' + it.failReason + '，请换一段重传');
+      }
     });
   }
   $('uploadBtnStd').addEventListener('click', function () { pickFiles('std'); });
