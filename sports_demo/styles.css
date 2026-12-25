@@ -2387,8 +2387,10 @@ body { padding-left: 0; }
   background: var(--bg);
 }
 
-/* ---------- 进度比对（V0.360）：按原型「游泳教学进度对比(参考)」复刻，桌面网页版 ----------
- * 结构：标题行 → 示例数据提示 → 「官方教案进度 / 我的进度」切换 → 双轨对比时间轴。
+/* ---------- 进度比对（V0.361）：按原型「游泳教学进度对比(参考)」复刻，桌面网页版 ----------
+ * 结构：示例数据提示 → 「官方教案进度 / 我的进度」切换 → 双轨对比时间轴。
+ * V0.361 删除了原型顶部的标题行（返回 / 标题 / 更多 / 圆环），网页端不需要，
+ * 删后不留空槽：提示条直接作为卡片首行，下方的切换与时间轴整体上移。
  * 原型是竖向卡片流；宽屏下不改变模块顺序与字段，只把两侧卡片列拉开、加宽中缝，
  * 让内容占满横向空间（不再做 375px 等移动端适配）。
  * 配色照原型：官方侧粉底 #FFF4F1、我的侧绿底 #E4FBE5、红轨 #DA2B09、绿轨 #44C125、
@@ -2405,55 +2407,9 @@ body { padding-left: 0; }
   box-shadow: 0 1px 2px rgba(29, 33, 41, .04), 0 8px 26px rgba(29, 33, 41, .06);
 }
 
-/* 标题行：返回、「更多」与圆形图标在原图中没有明确动作，这里只做静态占位 */
-.pg-topbar { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.pg-back { flex: 0 0 28px; width: 28px; height: 28px; position: relative; }
-.pg-back::before {
-  content: "";
-  position: absolute;
-  left: 9px;
-  top: 8px;
-  width: 10px;
-  height: 10px;
-  border-left: 2px solid #1f2329;
-  border-bottom: 2px solid #1f2329;
-  transform: rotate(45deg);
-}
-.pg-title {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  text-align: center;
-  font-size: 20px;
-  font-weight: 600;
-  color: #1f2329;
-  letter-spacing: .3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pg-actions {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 12px;
-  border: 1px solid #d9dde3;
-  border-radius: 999px;
-}
-.pg-dots { font-size: 13px; line-height: 1; letter-spacing: .5px; color: #1f2329; }
-.pg-ring { position: relative; width: 15px; height: 15px; border: 2px solid #1f2329; border-radius: 50%; }
-.pg-ring::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: #1f2329;
-}
-
-/* 示例数据提示：本页数值全部来自原型，不接真实学员数据 */
+/* 示例数据提示：本页数值全部来自原型，不接真实学员数据；V0.361 起它是卡片首行 */
 .pg-sample {
-  margin: 14px 0 0;
+  margin: 0;
   padding: 9px 12px;
   border: 1px solid #f0d9a4;
   border-radius: 8px;
