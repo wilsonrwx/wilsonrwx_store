@@ -1973,12 +1973,74 @@ html, body { background: var(--bg); }
   .card-body { padding: 10px 40px 10px 12px; }
 }
 
+/* ---------- 球类项目视图（V0.352）：羽毛球 / 篮球 / 足球 ---------- */
+.ball-view { padding: 18px 20px 32px; }
+.ball-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.ball-head-main { flex: 1 1 auto; min-width: 0; }
+.ball-title { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.ball-sub { margin: 0; font-size: 12px; line-height: 1.7; color: var(--ink-3); }
+.ball-notice {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid #ffe1b8;
+  border-radius: 8px;
+  background: #fff8ec;
+  color: #9a5b00;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.ball-list-head {
+  margin: 14px 2px 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.ball-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ball-card {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.ball-card.is-fail { border-color: #ffd9d9; background: #fffafa; }
+.ball-card-body { flex: 1 1 auto; min-width: 0; }
+.ball-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ball-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.ball-card-reason { margin-top: 6px; font-size: 11.5px; color: #c0392b; }
+.ball-video { display: block; width: 100%; max-width: 420px; margin-top: 8px; border-radius: 8px; background: #000; }
+.ball-card .card-del { position: static; align-self: flex-start; }
+
 /* ================================================================
-   V0.351 左侧思维导图式导航
+   V0.352 左侧思维导图式导航
    根节点「救生员与裁判 AI 助手」→ 游泳 → 摄像头 / 标准动作库 / 待判视频 / 规范表格 / 防溺水；
    标准动作库、待判视频按泳姿分组，每个泳姿下挂 8 个视角；
    防溺水按水上 / 水下分组，各挂 4 个视角；
-   羽毛球、篮球、排球与游泳同级并列，为建设中占位（置灰不可点）。
+   羽毛球、篮球、足球与游泳同级并列，各自下挂「标准动作库 / 待判视频」× 4 视角。
    缩进与树形连接线由 .mm-kids 的左竖线 + 行内横线绘制，纯 HTML/CSS。
    只改导航形态，不改任何判定与数据逻辑。
    ================================================================ */

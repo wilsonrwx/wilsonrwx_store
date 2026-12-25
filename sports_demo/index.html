@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.351</title>
-<link rel="stylesheet" href="styles.css?v=0.351" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.352</title>
+<link rel="stylesheet" href="styles.css?v=0.352" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.351 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.352 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -270,6 +270,21 @@
     <div class="spec-groups" id="specGroups"></div>
   </main>
 
+  <!-- 球类项目（V0.352）：羽毛球 / 篮球 / 足球；每个项目 × 标准动作库/待判视频 × 侧面/正面/背面/顶视。
+       只跑现有姿态识别链路并入库，不接入判错规则，数据与游泳分开存放。 -->
+  <main class="workspace ball-view" id="ballView" hidden>
+    <div class="ball-head">
+      <div class="ball-head-main">
+        <h2 class="ball-title" id="ballTitle">羽毛球 · 待判视频 · 侧面</h2>
+        <p class="ball-sub" id="ballSub"></p>
+      </div>
+      <button class="btn btn-primary" id="ballUpload" type="button">上传视频</button>
+    </div>
+    <p class="ball-notice" id="ballNotice">该运动暂无判错规则，仅完成骨骼识别</p>
+    <div class="ball-list-head"><span id="ballCount"></span></div>
+    <ul class="ball-list" id="ballList"></ul>
+  </main>
+
   <!-- 摄像头入口：同一页内第 4 个 tab。iframe 懒加载——首次切到该 tab 才写入 src，
        因此不会在打开主站时就请求摄像头权限或下载模型（见 app.js syncCameraView）。 -->
   <main class="cam-view" id="camView" hidden>
@@ -332,10 +347,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.351"></script>
-  <script src="coach-lib.js?v=0.351"></script>
-  <script src="coach-ai.config.js?v=0.351"></script>
-  <script src="coach-ai.js?v=0.351"></script>
-  <script src="app.js?v=0.351"></script>
+  <script src="spec-tables.js?v=0.352"></script>
+  <script src="coach-lib.js?v=0.352"></script>
+  <script src="coach-ai.config.js?v=0.352"></script>
+  <script src="coach-ai.js?v=0.352"></script>
+  <script src="app.js?v=0.352"></script>
 </body>
 </html>

@@ -1325,6 +1325,12 @@
   var judgeCount = $('judgeCount');
   var judgeBoundary = $('judgeBoundary');
   var stdView = $('stdView');
+  var ballView = $('ballView');
+  var ballTitle = $('ballTitle');
+  var ballSub = $('ballSub');
+  var ballCount = $('ballCount');
+  var ballNotice = $('ballNotice');
+  var ballList = $('ballList');
   var stdEmpty = $('stdEmpty');
   var stdListWrap = $('stdListWrap');
   var stdList = $('stdList');
@@ -2696,7 +2702,7 @@
 
   /** 识别完成后把待判页签定位到该视频的归档视角，避免它从当前视角列表里“消失” */
   function focusJudgeItemView(item) {
-    if (!item || item.kind === 'std') return '';
+    if (!item || item.kind === 'std' || item.sport) return '';
     var entry = entryOf(item);
     if (entry !== curEntry && !isEntryKey(entry)) return '';
     var vb = judgeViewOfItem(item);
@@ -2758,7 +2764,8 @@
             item.saveFailed = false;
             item.saveError = '';
           }
-          // 轨迹缓存失败不影响判定与播放，单独吞掉
+          // 轨迹缓存失败不影响判定与播放，单独吞掉；球类项目不产出泳姿轨迹，直接跳过
+          if (item.sport) return null;
           return ensureTrace(item, true).catch(function (e) {
             console.warn('[轨迹缓存失败·已忽略]', item.name, e && e.message);
             return null;
@@ -2788,10 +2795,11 @@
 
   // ---------------------------------------------------------------- 本地持久化
   var DB_NAME = 'lifeguard-demo';
-  var DB_VERSION = 3;
+  var DB_VERSION = 4;
   var DB_STORE = 'videos';
   var DB_STORE_STD = 'standards';
   var DB_STORE_TRACE = 'traces';
+  var DB_STORE_BALL = 'ballvideos';
   var dbPromise = null;
 
   function openDB() {
@@ -2805,6 +2813,8 @@
         if (!db.objectStoreNames.contains(DB_STORE_STD)) db.createObjectStore(DB_STORE_STD, { keyPath: 'id' });
         // V0.26：轨迹单独存储，避免每次进入页面重复计算；不改动既有两个 store
         if (!db.objectStoreNames.contains(DB_STORE_TRACE)) db.createObjectStore(DB_STORE_TRACE, { keyPath: 'id' });
+        // V0.352：球类项目单独一个 store，游泳的 videos / standards 结构与数据都不动
+        if (!db.objectStoreNames.contains(DB_STORE_BALL)) db.createObjectStore(DB_STORE_BALL, { keyPath: 'id' });
       };
       req.onsuccess = function () { resolve(req.result); };
       req.onerror = function () { resolve(null); };
@@ -2832,7 +2842,7 @@
     return openDB().then(function (db) {
       if (!db) return fail('IndexedDB 不可用', '当前浏览器不支持或已禁用');
       if (!item.file) return { ok: true };
-      var storeName = item.kind === 'std' ? DB_STORE_STD : DB_STORE;
+      var storeName = item.sport ? DB_STORE_BALL : (item.kind === 'std' ? DB_STORE_STD : DB_STORE);
       return new Promise(function (resolve) {
         var tx;
         try {
@@ -2873,6 +2883,7 @@
           calibPlane: item.calibPlane || null,
           viewMode: item.viewMode || 'side',
           viewKey: item.viewKey || '',
+          sport: item.sport || '',
           autoView: item.autoView || null,
           alertX: item.alertX || null,
           // 标准动作
@@ -2909,7 +2920,7 @@
     return openDB().then(function (db) {
       if (!db) return;
       try {
-        var storeName = kind === 'std' ? DB_STORE_STD : DB_STORE;
+        var storeName = kind === 'std' ? DB_STORE_STD : (kind === 'ball' ? DB_STORE_BALL : DB_STORE);
         db.transaction(storeName, 'readwrite').objectStore(storeName).delete(id);
       } catch (e) { /* noop */ }
     });
@@ -3079,23 +3090,218 @@
   // ---------------------------------------------------------------- 渲染
   function setTab(tab) {
     curTab = tab === 'std' ? 'std'
-      : (tab === 'spec' ? 'spec' : (tab === 'camera' ? 'camera' : 'judge'));
+      : (tab === 'spec' ? 'spec' : (tab === 'camera' ? 'camera' : (tab === 'ball' ? 'ball' : 'judge')));
     if (curTab !== 'judge') closePlayer();
     if (curTab !== 'std') closeStdEditor();
     render();
     if (window.SpecTables) window.SpecTables.setActive(curTab === 'spec');
   }
 
-  // ---------------------------------------------------------------- 左侧思维导图导航（V0.351）
+  // ---------------------------------------------------------------- 球类项目（V0.352）
+  // 羽毛球 / 篮球 / 足球与游泳同级并列：每个项目下挂「标准动作库 / 待判视频」两个目录，
+  // 每个目录下 4 个视角（侧面 / 正面 / 背面 / 顶视）。上传后只跑现有姿态识别链路并入库，
+  // 不含任何判错规则（结果区固定提示“暂无判错规则”），数据按 sport 独立存 ballvideos，
+  // 不进入游泳的 videos / standards 两个 store，也不参与游泳的统计与规则。
+  var BALL_SPORTS = [
+    { key: 'badminton', name: '羽毛球' },
+    { key: 'basketball', name: '篮球' },
+    { key: 'football', name: '足球' }
+  ];
+  var BALL_DIRS = [
+    { key: 'std', name: '标准动作库' },
+    { key: 'judge', name: '待判视频' }
+  ];
+  var BALL_VIEWS = [
+    { key: 'b-side', name: '侧面' },
+    { key: 'b-front', name: '正面' },
+    { key: 'b-back', name: '背面' },
+    { key: 'b-top', name: '顶视' }
+  ];
+  var BALL_NO_RULE = '该运动暂无判错规则，仅完成骨骼识别';
+  var BALL_SEL_STORE = 'lifeguard-ball-sel-v1';
+  var ballItems = [];
+
+  function ballSportMeta(key) {
+    for (var i = 0; i < BALL_SPORTS.length; i++) if (BALL_SPORTS[i].key === key) return BALL_SPORTS[i];
+    return null;
+  }
+  function ballDirName(key) {
+    for (var i = 0; i < BALL_DIRS.length; i++) if (BALL_DIRS[i].key === key) return BALL_DIRS[i].name;
+    return '';
+  }
+  function ballViewMeta(key) {
+    for (var i = 0; i < BALL_VIEWS.length; i++) if (BALL_VIEWS[i].key === key) return BALL_VIEWS[i];
+    return null;
+  }
+  function loadBallSel() {
+    var def = { sport: 'badminton', dir: 'judge', view: 'b-side' };
+    try {
+      var raw = localStorage.getItem(BALL_SEL_STORE);
+      if (!raw) return def;
+      var o = JSON.parse(raw);
+      if (!o) return def;
+      if (ballSportMeta(o.sport)) def.sport = o.sport;
+      if (o.dir === 'std' || o.dir === 'judge') def.dir = o.dir;
+      if (ballViewMeta(o.view)) def.view = o.view;
+    } catch (e) { /* 隐私模式退回默认 */ }
+    return def;
+  }
+  var ballSel = loadBallSel();
+  function saveBallSel() {
+    try { localStorage.setItem(BALL_SEL_STORE, JSON.stringify(ballSel)); } catch (e) { /* noop */ }
+  }
+  /** 某项目 / 目录 / 视角下的视频（视角独立存储，互不串数据） */
+  function ballItemsOf(sport, dir, view) {
+    return ballItems.filter(function (it) {
+      return it.sport === sport && it.kind === dir && it.viewKey === view;
+    });
+  }
+  function ballCounts(sport, dir) {
+    var map = {};
+    BALL_VIEWS.forEach(function (vm) { map[vm.key] = ballItemsOf(sport, dir, vm.key).length; });
+    return map;
+  }
+
+  function addBallFile(file) {
+    var isVideo = file.type.indexOf('video') === 0 || /\.(mp4|mov|m4v|webm|ogv)$/i.test(file.name);
+    var item = {
+      id: uid(),
+      sport: ballSel.sport,
+      kind: ballSel.dir,
+      viewKey: ballSel.view,
+      name: file.name,
+      size: file.size,
+      file: file,
+      url: URL.createObjectURL(file),
+      createdAt: Date.now(),
+      status: 'queued',
+      progress: 0,
+      stroke: '',
+      scene: '',
+      legacyStroke: false,
+      viewMode: 'ball',
+      thumb: '',
+      duration: 0,
+      result: null,
+      failReason: '',
+      autoView: null,
+      annotated: false,
+      savedAt: 0,
+      judge: null
+    };
+    ballItems.unshift(item);
+    render();
+    if (!isVideo) {
+      item.status = 'failed';
+      item.failReason = '非视频文件';
+      render();
+      return;
+    }
+    enqueue(item);
+  }
+
+  function deleteBallItem(id) {
+    var idx = -1;
+    for (var i = 0; i < ballItems.length; i++) if (ballItems[i].id === id) idx = i;
+    if (idx < 0) return;
+    var it = ballItems[idx];
+    ballItems.splice(idx, 1);
+    try { URL.revokeObjectURL(it.url); } catch (e) { /* noop */ }
+    removePersisted(id, 'ball');
+    render();
+  }
+
+  /** 球类视频从独立 store 恢复；blob 失效或记录损坏只跳过该条 */
+  function restoreBall() {
+    return openDB().then(function (db) {
+      if (!db) return;
+      return new Promise(function (resolve) {
+        var req;
+        try {
+          req = db.transaction(DB_STORE_BALL, 'readonly').objectStore(DB_STORE_BALL).getAll();
+        } catch (e) { resolve(); return; }
+        req.onsuccess = function () {
+          var rows = req.result || [];
+          rows.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+          rows.forEach(function (row) {
+            try {
+              if (!row || !row.sport || !ballSportMeta(row.sport)) return;
+              if (!ballViewMeta(row.viewKey)) return;
+              ballItems.push({
+                id: row.id,
+                sport: row.sport,
+                kind: row.kind === 'std' ? 'std' : 'judge',
+                viewKey: row.viewKey,
+                name: row.name || '',
+                size: row.size || 0,
+                duration: row.duration || 0,
+                createdAt: row.createdAt || 0,
+                status: row.status || 'ready',
+                progress: 1,
+                stroke: '', scene: '', viewMode: 'ball',
+                thumb: '', result: null, judge: null,
+                fps: row.fps || 0,
+                count: row.count || 0,
+                failReason: row.failReason || '',
+                file: row.blob || null,
+                url: row.blob ? URL.createObjectURL(row.blob) : ''
+              });
+            } catch (e) { /* 单条坏掉只跳过 */ }
+          });
+          resolve();
+        };
+        req.onerror = function () { resolve(); };
+      });
+    }).catch(function () { /* 数据库不可用时不阻塞页面 */ });
+  }
+
+  /** 球类视频列表：条数 + 总时长 + 总大小，单条显示时长/大小/识别状态 */
+  function renderBallView() {
+    var sp = ballSportMeta(ballSel.sport) || BALL_SPORTS[0];
+    var vm = ballViewMeta(ballSel.view) || BALL_VIEWS[0];
+    var list = ballItemsOf(sp.key, ballSel.dir, vm.key);
+    var totalDur = 0, totalSize = 0;
+    list.forEach(function (it) { totalDur += it.duration || 0; totalSize += it.size || 0; });
+    ballTitle.textContent = sp.name + ' · ' + ballDirName(ballSel.dir) + ' · ' + vm.name;
+    ballSub.textContent = '上传后按现有姿态识别链路（YOLOv8n-pose → RTMW → 手部回归）逐帧处理并入库，数据与游泳分开存放。';
+    ballCount.textContent = '共 ' + list.length + ' 条' +
+      (list.length ? ' · 总时长 ' + fmtDuration(totalDur) + ' · 总大小 ' + fmtSize(totalSize) : '');
+    ballNotice.textContent = BALL_NO_RULE;
+    var html = '';
+    list.forEach(function (item) {
+      var statusText = (item.status === 'processing' || item.status === 'queued')
+        ? '识别中 ' + Math.round((item.progress || 0) * 100) + '%'
+        : item.status === 'failed' ? '视觉识别失败' : '识别完成（仅骨骼点）';
+      html += '<li class="ball-card' + (item.status === 'failed' ? ' is-fail' : '') + '" data-id="' + item.id + '">' +
+        '<div class="ball-card-body">' +
+        '<div class="ball-card-name" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</div>' +
+        '<div class="ball-card-meta"><span class="status' + (item.status === 'failed' ? ' fail' : '') + '">' +
+        statusText + '</span><span class="dot"></span><span>' + fmtDuration(item.duration || 0) + '</span>' +
+        (item.size ? '<span class="dot"></span><span>' + fmtSize(item.size) + '</span>' : '') +
+        (item.count ? '<span class="dot"></span><span>' + item.count + ' 帧识别点</span>' : '') +
+        '</div>' +
+        (item.status === 'failed' && item.failReason
+          ? '<div class="ball-card-reason">原因：' + escapeHtml(String(item.failReason).slice(0, 80)) + '</div>' : '') +
+        (item.status === 'ready' && item.url
+          ? '<video class="ball-video" preload="metadata" controls src="' + item.url + '"></video>' : '') +
+        '</div>' +
+        '<button class="card-del" data-del-ball="' + item.id + '" title="删除" aria-label="删除">✕</button>' +
+        '</li>';
+    });
+    ballList.innerHTML = html;
+  }
+
+
+  // ---------------------------------------------------------------- 左侧思维导图导航（V0.352）
   // 结构：救生员与裁判 AI 助手（根）→ 游泳 → 摄像头 / 标准动作库[4 泳姿 × 8 视角] / 待判视频[同构] /
-  // 规范表格 / 防溺水[水上·水下 × 4 视角]；羽毛球、篮球、排球与游泳同级并列，为建设中占位（置灰不可点）。
+  // 规范表格 / 防溺水[水上·水下 × 4 视角]；羽毛球、篮球、足球与游泳同级并列，
+  // 各自下挂「标准动作库 / 待判视频」两个目录 × 4 视角（侧面/正面/背面/顶视）。
   // 只改导航形态：节点动作仍走 setTab / switchStroke / 视角选择，判定与数据链路不变。
   var NAV_STROKE_ORDER = ['free', 'breast', 'back', 'fly'];
   var NAV_MEDIA = [
     { key: 'above', name: '水上', fallbackView: 'above-oblique' },
     { key: 'under', name: '水下', fallbackView: 'under-oblique' }
   ];
-  var NAV_DISABLED = ['羽毛球', '篮球', '排球'];
   var NAV_OPEN_STORE = 'lifeguard-nav-open-v1';
 
   function loadNavOpen() {
@@ -3125,6 +3331,11 @@
     if (m) {
       var vm = viewMeta(curTab === 'std' ? stdViewSel : curJudgeView);
       return curEntry === 'drown' && !!vm && vm.medium === m[1];
+    }
+    m = /^ball:([a-z]+)(?::(std|judge))?$/.exec(id);
+    if (m) {
+      if (curTab !== 'ball' || ballSel.sport !== m[1]) return false;
+      return m[2] ? ballSel.dir === m[2] : true;
     }
     return false;
   }
@@ -3211,6 +3422,9 @@
     if (o.tab) attrs += ' data-mm-tab="' + o.tab + '"';
     if (o.stroke) attrs += ' data-mm-stroke="' + o.stroke + '"';
     if (o.view) attrs += ' data-mm-view="' + o.view + '"';
+    if (o.sport) attrs += ' data-mm-sport="' + o.sport + '"';
+    if (o.ballDir) attrs += ' data-mm-bdir="' + o.ballDir + '"';
+    if (o.ballView) attrs += ' data-mm-bview="' + o.ballView + '"';
     if (o.entry) attrs += ' data-mm-entry="' + o.entry + '"';
     if (o.media) attrs += ' data-mm-media="' + o.media + '"';
     var label = '<button type="button" class="mm-label"' + attrs +
@@ -3355,13 +3569,48 @@
       '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
       '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>';
     if (rootOpen) {
-      // 根的下一级：游泳（唯一可展开的业务分支）+ 羽毛球 / 篮球 / 排球（并级占位）
+      // 根的下一级：游泳（唯一可展开的业务分支）+ 羽毛球 / 篮球 / 足球（各自可展开到目录与视角）
       var rootKids = navNode(
         navRow({ id: 'swim', name: '游泳', branch: true, open: swimOpen, toggle: true }),
         swimOpen ? swimKids : ''
       );
-      NAV_DISABLED.forEach(function (name) {
-        rootKids += navNode(navRow({ name: name, disabled: true, badge: '建设中', sibling: true }));
+      BALL_SPORTS.forEach(function (sp) {
+        var spId = 'ball:' + sp.key;
+        var spOpen = navIsOpen(spId);
+        var spOn = curTab === 'ball' && ballSel.sport === sp.key;
+        var dirKids = '';
+        if (spOpen) {
+          BALL_DIRS.forEach(function (d) {
+            var dId = spId + ':' + d.key;
+            var dOpen = navIsOpen(dId);
+            var dOn = spOn && ballSel.dir === d.key;
+            var viewKids = '';
+            if (dOpen) {
+              var cnt = ballCounts(sp.key, d.key);
+              BALL_VIEWS.forEach(function (vm) {
+                viewKids += navNode(navRow({
+                  name: vm.name, ballView: vm.key, sibling: true,
+                  on: dOn && ballSel.view === vm.key,
+                  count: cnt[vm.key] ? String(cnt[vm.key]) : ''
+                }));
+              });
+            }
+            dirKids += navNode(
+              navRow({
+                id: dId, name: d.name, branch: true, open: dOpen, sibling: true,
+                sport: sp.key, ballDir: d.key, on: dOn && !dOpen, path: dOn
+              }),
+              dOpen ? viewKids : ''
+            );
+          });
+        }
+        rootKids += navNode(
+          navRow({
+            id: spId, name: sp.name, branch: true, open: spOpen, sibling: true,
+            sport: sp.key, on: spOn && !spOpen, path: spOn
+          }),
+          spOpen ? dirKids : ''
+        );
       });
       html += '<div class="mm-kids mm-kids-root">' + rootKids + '</div>';
     }
@@ -3452,6 +3701,21 @@
     var entry = label.getAttribute('data-mm-entry') || '';
     var media = label.getAttribute('data-mm-media') || '';
     var openId = label.getAttribute('data-mm-open') || '';
+    var sport = label.getAttribute('data-mm-sport') || '';
+    var bdir = label.getAttribute('data-mm-bdir') || '';
+    var bview = label.getAttribute('data-mm-bview') || '';
+
+    // 球类节点：项目 / 目录 / 视角三级都只切球类视图，不碰游泳的状态
+    if (sport || bdir || bview) {
+      if (sport) ballSel.sport = sport;
+      if (bdir) ballSel.dir = bdir;
+      if (bview) ballSel.view = bview;
+      saveBallSel();
+      navSetOpen('ball:' + ballSel.sport, true);
+      if (bdir) navSetOpen('ball:' + ballSel.sport + ':' + bdir, true);
+      if (curTab !== 'ball') setTab('ball'); else render();
+      return;
+    }
 
     if (tab && tab !== curTab) setTab(tab);
     if (entry === 'drown' && curEntry !== 'drown') switchStroke('drown');
@@ -3470,6 +3734,19 @@
     var isSpec = curTab === 'spec';
     renderNav();
     syncCameraView();
+    // 球类项目：独立视图，不加载/不影响游泳的列表、播放器与判定面板
+    if (curTab === 'ball') {
+      specView.hidden = true;
+      stdView.hidden = true;
+      emptyState.hidden = true;
+      workspace.hidden = true;
+      if (ballView) {
+        ballView.hidden = false;
+        renderBallView();
+      }
+      return;
+    }
+    if (ballView) ballView.hidden = true;
     if (isSpec) {
       specView.hidden = false;
       stdView.hidden = true;
@@ -13288,13 +13565,21 @@
 
   // ---------------------------------------------------------------- 事件
   function pickFiles(kind) {
-    pendingKind = kind === 'std' ? 'std' : 'judge';
+    pendingKind = kind === 'std' ? 'std' : (kind === 'ball' ? 'ball' : 'judge');
     fileInput.value = '';
     fileInput.click();
   }
 
   uploadBtnEmpty.addEventListener('click', function () { pickFiles('judge'); });
   if (uploadBtnJudge2) uploadBtnJudge2.addEventListener('click', function () { pickFiles('judge'); });
+  if ($('ballUpload')) $('ballUpload').addEventListener('click', function () { pickFiles('ball'); });
+  if (ballList) {
+    ballList.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-del-ball]');
+      if (!del) return;
+      deleteBallItem(del.getAttribute('data-del-ball'));
+    });
+  }
   $('uploadBtnStd').addEventListener('click', function () { pickFiles('std'); });
   $('uploadBtnStd2').addEventListener('click', function () { pickFiles('std'); });
   $('backBtn').addEventListener('click', function () {
@@ -13305,7 +13590,9 @@
   fileInput.addEventListener('change', function () {
     var files = Array.prototype.slice.call(fileInput.files || []);
     var kind = pendingKind;
-    files.forEach(function (f) { addFile(f, kind); });
+    files.forEach(function (f) {
+      if (kind === 'ball') addBallFile(f); else addFile(f, kind);
+    });
   });
 
   judgeRunBtn.addEventListener('click', runJudge);
@@ -13807,6 +14094,7 @@
   // 旧记录的重新识别会长时间占住串行队列，导致新上传的视频一直停在 0%
   restore()
     .then(function () { return restoreStandards(); })
+    .then(function () { return restoreBall(); })
     .then(function () {
       try { render(); } catch (e) { console.warn('[列表渲染失败·已忽略]', e && e.message); }
     })
