@@ -26,6 +26,31 @@
     [11, 13], [13, 15], [12, 14], [14, 16]    // 下肢
   ];
   var NUM_KPT = 17;         // COCO-17 人体骨架（绘制用）
+  // V0.354：骨骼按解剖学左右分色。索引语义来自模型关键点自带的左右标签，
+  // 翻转 TTA 已在 swapIndex() 中换回解剖左右，因此这里按索引判定，不按画面左右。
+  // 左半身红、右半身黄；中轴线、头部与跨侧连线用中性蓝，避免被误读成某一侧。
+  var BONE_LEFT = '#FF3B30';
+  var BONE_RIGHT = '#FFD400';
+  var BONE_MID = '#325DE6';
+  // 与 COCO_SKELETON 逐条对应：L 左 / R 右 / M 中性（头部、肩-肩、髋-髋等跨侧连线）
+  var COCO_EDGE_SIDE = ['M', 'M', 'M', 'M', 'M', 'L', 'L', 'R', 'R', 'L', 'R', 'M', 'L', 'L', 'R', 'R'];
+
+  /** 关键点所属侧：0 鼻/1-4 头部点与面部点中性；5/7/9/11/13/15 与足 17-19、左手 39-59 为左；
+   *  6/8/10/12/14/16 与足 20-22、右手 60-80 为右。 */
+  function kptSide(idx) {
+    if (idx >= 0 && idx <= 4) return 'M';
+    if (idx === 5 || idx === 7 || idx === 9 || idx === 11 || idx === 13 || idx === 15) return 'L';
+    if (idx === 6 || idx === 8 || idx === 10 || idx === 12 || idx === 14 || idx === 16) return 'R';
+    if (idx >= 17 && idx <= 19) return 'L';
+    if (idx >= 20 && idx <= 22) return 'R';
+    if (idx >= 23 && idx <= 38) return 'M';
+    if (idx >= 39 && idx <= 59) return 'L';
+    if (idx >= 60 && idx <= 80) return 'R';
+    return 'M';
+  }
+  function sideColor(side) {
+    return side === 'L' ? BONE_LEFT : (side === 'R' ? BONE_RIGHT : BONE_MID);
+  }
   var NUM_WHOLE = 133;      // RTMW-m 模型输出点数（仅推理侧使用，入库已裁剪为 KPT_TOTAL）
   var KPT_SCORE_MIN = 0.3;
   var DET_SCORE_MIN = 0.35;
@@ -13188,7 +13213,7 @@
       var tipOk = 0;
       for (var tp = 0; tp < HAND_TIPS.length; tp++) if (ok[base + HAND_TIPS[tp]]) tipOk++;
       if (!ok[base] || tipOk < 2) continue;   // 腕 + 至多 1 个指尖时不画，避免只剩散点
-      ctx.strokeStyle = 'rgba(50,93,230,.9)';
+      ctx.strokeStyle = sideColor(hi === 0 ? 'L' : 'R');
       for (var tp2 = 0; tp2 < HAND_TIPS.length; tp2++) {
         var tiIdx = base + HAND_TIPS[tp2];
         if (!ok[tiIdx]) continue;
@@ -13203,25 +13228,25 @@
       }
     }
 
-    // 人体骨架
-    ctx.strokeStyle = '#325DE6';
+    // 人体骨架：逐条按解剖左右上色，头部 / 躯干跨侧连线保持中性色
     ctx.lineWidth = 2;
     for (var s = 0; s < COCO_SKELETON.length; s++) {
       var a = COCO_SKELETON[s][0];
       var b = COCO_SKELETON[s][1];
       if (!ok[a] || !ok[b]) continue;
+      ctx.strokeStyle = sideColor(COCO_EDGE_SIDE[s]);
       ctx.beginPath();
       ctx.moveTo(px[a * 2], px[a * 2 + 1]);
       ctx.lineTo(px[b * 2], px[b * 2 + 1]);
       ctx.stroke();
     }
 
-    // 人体关节点
+    // 人体关节点：与所属侧连线同色
     for (var k = 0; k < NUM_KPT; k++) {
       if (!ok[k]) continue;
       ctx.beginPath();
       ctx.arc(px[k * 2], px[k * 2 + 1], r, 0, Math.PI * 2);
-      ctx.fillStyle = '#F6C038';
+      ctx.fillStyle = sideColor(kptSide(k));
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.95)';
       ctx.lineWidth = 1;
@@ -13229,7 +13254,6 @@
     }
 
     // 足部连线：踝(15/16) → 足跟(19/22) → 大趾/小趾；足跟丢点时退化为踝 → 趾尖
-    ctx.strokeStyle = '#325DE6';
     ctx.lineWidth = Math.max(1.2, r * 0.6);
     var line = function (a, b) {
       ctx.beginPath();
@@ -13239,6 +13263,8 @@
     };
     var footShow = {};
     for (var f = 0; f < 2; f++) {
+      // 0 = 左脚（踝 15 / 足跟 19 / 趾 17-18），1 = 右脚（16 / 22 / 20-21）
+      ctx.strokeStyle = sideColor(f === 0 ? 'L' : 'R');
       var ankle = f === 0 ? 15 : 16;
       var knee = f === 0 ? 13 : 14;
       var heel = f === 0 ? 19 : 22;
@@ -13264,27 +13290,27 @@
       }
     }
 
-    // 足部关节点：六点（左右大/小趾 + 左右足跟）
+    // 足部关节点：六点（左右大/小趾 + 左右足跟），与足部连线同色
     for (var t = 0; t < FOOT_PTS.length; t++) {
       var ti = FOOT_PTS[t];
       if (!ok[ti] || footShow[ti] === false) continue;
       ctx.beginPath();
       ctx.arc(px[ti * 2], px[ti * 2 + 1], r * 0.85, 0, Math.PI * 2);
-      ctx.fillStyle = '#F6C038';
+      ctx.fillStyle = sideColor(kptSide(ti));
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.95)';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
 
-    // 手部关节点：腕 + 三个指尖（放大突出）
+    // 手部关节点：腕 + 三个指尖（放大突出），按左右手同色
     for (var hs = 0; hs < handShown.length; hs++) {
       var hk = handShown[hs];
       ctx.beginPath();
       ctx.arc(px[hk * 2], px[hk * 2 + 1], r * 1.15, 0, Math.PI * 2);
-      ctx.fillStyle = '#F6C038';
+      ctx.fillStyle = sideColor(hk >= 60 ? 'R' : 'L');
       ctx.fill();
-      ctx.strokeStyle = '#325DE6';
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
@@ -13493,6 +13519,8 @@
 
   var STD_EDGES = [[5, 7], [7, 9], [6, 8], [8, 10], [5, 6], [5, 11], [6, 12], [11, 12],
     [11, 13], [13, 15], [12, 14], [14, 16], [0, 1], [0, 2], [1, 3], [2, 4], [0, 5], [0, 6]];
+  // V0.354：与 STD_EDGES 对应，左红 / 右黄 / 中性蓝（头部、肩-肩、髋-髋、鼻-肩）
+  var STD_EDGE_SIDE = ['L', 'L', 'R', 'R', 'M', 'L', 'R', 'M', 'L', 'L', 'R', 'R', 'M', 'M', 'M', 'M', 'M', 'M'];
 
   function layoutStdOverlay() {
     var vw = stdVideo.videoWidth, vh = stdVideo.videoHeight;
@@ -13538,10 +13566,10 @@
         px.push(p);
       }
       stdCtx.lineWidth = Math.max(1.6, Math.min(w, h) * 0.0035);
-      stdCtx.strokeStyle = 'rgba(50,93,230,.92)';
-      STD_EDGES.forEach(function (e) {
+      STD_EDGES.forEach(function (e, ei) {
         var a = px[e[0]], c = px[e[1]];
         if (!a || !c) return;
+        stdCtx.strokeStyle = sideColor(STD_EDGE_SIDE[ei]);
         stdCtx.beginPath();
         stdCtx.moveTo(a[0] * w, a[1] * h);
         stdCtx.lineTo(c[0] * w, c[1] * h);
@@ -13552,9 +13580,9 @@
         if (!pt) continue;
         stdCtx.beginPath();
         stdCtx.arc(pt[0] * w, pt[1] * h, Math.max(2.2, Math.min(w, h) * 0.0055), 0, Math.PI * 2);
-        stdCtx.fillStyle = '#F6C038';
+        stdCtx.fillStyle = sideColor(kptSide(q));
         stdCtx.fill();
-        stdCtx.strokeStyle = '#325DE6';
+        stdCtx.strokeStyle = 'rgba(255,255,255,.95)';
         stdCtx.lineWidth = 1;
         stdCtx.stroke();
       }
