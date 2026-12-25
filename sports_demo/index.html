@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.359</title>
-<link rel="stylesheet" href="styles.css?v=0.359" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.360</title>
+<link rel="stylesheet" href="styles.css?v=0.360" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.359 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.360 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -313,16 +313,231 @@
     <ul class="video-list" id="ballList"></ul>
   </main>
 
-  <!-- 进度比对（V0.359）：导航根层的第二个顶级节点，与「救生员与裁判 AI 助手」并列，
-       不挂在游泳或任何泳姿 / 视角下。本轮只搭骨架：标题 + 用途待定说明 + 空白占位框，
-       不定义任何比对指标、数据或结论。 -->
+  <!-- 进度比对（V0.360）：按移动端原型「游泳教学进度对比(参考)」复刻内容结构。
+       左列为官方教案进度（粉）、右列为我的进度（绿），中间两条竖向进度轨（红 / 绿），
+       轨上的编号徽标逐段对应两侧卡片。所有数值、日期、星级照原型填写，
+       属于示例数据，页面顶部已标注「示例数据，未接真实数据」；图片类内容只放占位框。
+       本页不读写游泳 / 球类 / 判错 / 口部提示的任何数据，也不新增 IndexedDB 结构。 -->
   <main class="workspace progress-view" id="progressView" hidden>
-    <div class="progress-head">
-      <h2 class="progress-title">进度比对</h2>
-      <p class="progress-sub">用途待定，当前页面为占位。</p>
-    </div>
-    <div class="progress-blank">
-      <p class="progress-blank-text">内容区占位</p>
+    <div class="pg-sheet">
+      <!-- 顶部标题行：返回、「更多」与圆形图标在原图中无明确功能，这里只做静态占位 -->
+      <div class="pg-topbar">
+        <span class="pg-back" aria-hidden="true"></span>
+        <h1 class="pg-title">游泳教学进度对比（参考）</h1>
+        <span class="pg-actions" aria-hidden="true">
+          <span class="pg-dots">•••</span>
+          <span class="pg-ring"></span>
+        </span>
+      </div>
+
+      <p class="pg-sample">示例数据，未接真实数据</p>
+
+      <!-- 切换控件：左侧下拉「官方教案进度」、右侧「我的进度」；本轮均为静态占位 -->
+      <div class="pg-switch">
+        <span class="pg-ctl" aria-disabled="true">官方教案进度
+          <svg class="pg-chev" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2.6 4.5L6 7.9l3.4-3.4" /></svg>
+        </span>
+        <span class="pg-ctl" aria-disabled="true">我的进度</span>
+      </div>
+
+      <div class="pg-timeline">
+        <!-- 第 1 段：两边都有内容（Z1 踢腿） -->
+        <div class="pg-band">
+          <div class="pg-cell pg-cell-l">
+            <div class="pg-card is-off has-video">
+              <div class="pg-card-head"><span class="pg-card-title">Z1 踢腿</span></div>
+              <ul class="pg-list">
+                <li>
+                  <span class="pg-ic is-dash" aria-hidden="true"><svg viewBox="0 0 18 18">
+                    <circle cx="9" cy="9" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 2.2" />
+                    <circle cx="9" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.3" /></svg></span>
+                  <span class="pg-txt">A字板 10米*2</span>
+                </li>
+                <li>
+                  <span class="pg-ic is-dash" aria-hidden="true"><svg viewBox="0 0 18 18">
+                    <circle cx="9" cy="9" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 2.2" />
+                    <circle cx="9" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.3" /></svg></span>
+                  <span class="pg-txt">A字板 10米*4</span>
+                </li>
+                <li>
+                  <span class="pg-ic is-dash" aria-hidden="true"><svg viewBox="0 0 18 18">
+                    <circle cx="9" cy="9" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 2.2" />
+                    <path d="M9 4.9V9l2.8 1.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg></span>
+                  <span class="pg-txt">10米 <b class="pg-time">0:20:00</b></span>
+                </li>
+              </ul>
+              <span class="pg-video" role="img" aria-label="视频占位">
+                <svg viewBox="0 0 30 24" aria-hidden="true">
+                  <rect x="1.6" y="1.6" width="26.8" height="20.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M1.6 7.4h26.8" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M12 11.2l6.8 4-6.8 4z" fill="currentColor" /></svg>
+              </span>
+            </div>
+          </div>
+          <div class="pg-rail is-red"><span class="pg-badge">1</span></div>
+          <div class="pg-rail is-green"><span class="pg-badge">1</span></div>
+          <div class="pg-cell pg-cell-r">
+            <div class="pg-card is-on has-video">
+              <div class="pg-card-head">
+                <span class="pg-card-title">Z1 踢腿</span>
+                <span class="pg-date">10月10日 周二</span>
+              </div>
+              <div class="pg-stars" role="img" aria-label="星级：3 星（共 5 星，示例）">
+                <span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-off">★</span><span class="is-off">★</span>
+              </div>
+              <ul class="pg-list">
+                <li>
+                  <span class="pg-ic is-check" aria-hidden="true"><svg viewBox="0 0 18 18">
+                    <path d="M5.2 9.4l2.8 2.8 4.8-5.9" fill="none" stroke="#fff" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                  <span class="pg-txt">A字板 10米*2</span>
+                </li>
+                <li>
+                  <span class="pg-ic is-ask" aria-hidden="true">?</span>
+                  <span class="pg-txt">A字板 10米*4</span>
+                </li>
+                <li>
+                  <span class="pg-ic is-clock" aria-hidden="true"><svg viewBox="0 0 18 18">
+                    <path d="M9 4.7V9l2.7 1.7" fill="none" stroke="#fff" stroke-width="1.7"
+                      stroke-linecap="round" /></svg></span>
+                  <span class="pg-txt">10米 <b class="pg-time">0:20:00</b></span>
+                </li>
+              </ul>
+              <span class="pg-video" role="img" aria-label="视频占位">
+                <svg viewBox="0 0 30 24" aria-hidden="true">
+                  <rect x="1.6" y="1.6" width="26.8" height="20.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M1.6 7.4h26.8" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M12 11.2l6.8 4-6.8 4z" fill="currentColor" /></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第 2 段：两侧均为占位卡 -->
+        <div class="pg-band">
+          <div class="pg-cell pg-cell-l"><div class="pg-card is-off is-blank"></div></div>
+          <div class="pg-rail is-red"><span class="pg-badge">2</span></div>
+          <div class="pg-rail is-green"><span class="pg-badge">2</span></div>
+          <div class="pg-cell pg-cell-r"><div class="pg-card is-on is-blank"></div></div>
+        </div>
+
+        <!-- 第 3 段：官方侧留空，我的进度侧进入第 3 步 -->
+        <div class="pg-band">
+          <div class="pg-cell pg-cell-l"></div>
+          <div class="pg-rail is-red"></div>
+          <div class="pg-rail is-green"><span class="pg-badge">3</span></div>
+          <div class="pg-cell pg-cell-r"><div class="pg-card is-on is-blank"></div></div>
+        </div>
+
+        <!-- 第 4 段 -->
+        <div class="pg-band">
+          <div class="pg-cell pg-cell-l"><div class="pg-card is-off is-blank"></div></div>
+          <div class="pg-rail is-red"><span class="pg-badge">3</span></div>
+          <div class="pg-rail is-green"><span class="pg-badge">4</span></div>
+          <div class="pg-cell pg-cell-r"><div class="pg-card is-on is-blank"></div></div>
+        </div>
+
+        <!-- 第 5 段：我的进度侧第 5 步（带日期、星级与完成盾标） -->
+        <div class="pg-band">
+          <div class="pg-cell pg-cell-l"></div>
+          <div class="pg-rail is-red"></div>
+          <div class="pg-rail is-green"><span class="pg-badge">5</span></div>
+          <div class="pg-cell pg-cell-r">
+            <div class="pg-card is-on has-video has-shield">
+              <div class="pg-card-head">
+                <span class="pg-card-title">Z1 踢腿</span>
+                <span class="pg-date">10月10日 周日</span>
+              </div>
+              <div class="pg-stars" role="img" aria-label="星级：3 星（共 5 星，示例）">
+                <span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-off">★</span><span class="is-off">★</span>
+              </div>
+              <ul class="pg-list">
+                <li>
+                  <span class="pg-ic is-check" aria-hidden="true"><svg viewBox="0 0 18 18">
+                    <path d="M5.2 9.4l2.8 2.8 4.8-5.9" fill="none" stroke="#fff" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                  <span class="pg-txt">A字板 10米*2</span>
+                </li>
+                <li>
+                  <span class="pg-ic is-ask" aria-hidden="true">?</span>
+                  <span class="pg-txt">A字板 10米*4</span>
+                </li>
+                <li>
+                  <span class="pg-ic is-clock" aria-hidden="true"><svg viewBox="0 0 18 18">
+                    <path d="M9 4.7V9l2.7 1.7" fill="none" stroke="#fff" stroke-width="1.7"
+                      stroke-linecap="round" /></svg></span>
+                  <span class="pg-txt">10米 <b class="pg-time">0:20:00</b></span>
+                </li>
+              </ul>
+              <span class="pg-video" role="img" aria-label="视频占位">
+                <svg viewBox="0 0 30 24" aria-hidden="true">
+                  <rect x="1.6" y="1.6" width="26.8" height="20.8" rx="4" fill="none" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M1.6 7.4h26.8" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M12 11.2l6.8 4-6.8 4z" fill="currentColor" /></svg>
+              </span>
+              <span class="pg-shield" role="img" aria-label="完成标记（示例）">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 1.6l8.2 2.7v7.1c0 5.1-3.5 8.8-8.2 10.4-4.7-1.6-8.2-5.3-8.2-10.4V4.3L12 1.6z" fill="#2E9C12" />
+                  <path d="M7.8 11.9l2.9 3 5.6-5.9" fill="none" stroke="#fff" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Z2 划水：原型中的黄色虚线分界，绿色轨上有定位图标 -->
+        <div class="pg-divider" aria-hidden="true">
+          <span class="pg-pin"><svg viewBox="0 0 16 22">
+            <path d="M8 1.2a6.8 6.8 0 00-6.8 6.8C1.2 13 8 20.8 8 20.8s6.8-7.8 6.8-12.8A6.8 6.8 0 008 1.2z" fill="#F5B700" />
+            <circle cx="8" cy="8" r="2.7" fill="#fff" /></svg></span>
+        </div>
+
+        <!-- Z2 划水：两侧卡片（官方第 4 步 / 我的第 6 步） -->
+        <div class="pg-band">
+          <div class="pg-cell pg-cell-l">
+            <div class="pg-card is-off is-blank">
+              <div class="pg-card-head"><span class="pg-card-title">Z2 划水</span></div>
+            </div>
+          </div>
+          <div class="pg-rail is-red"><span class="pg-badge">4</span></div>
+          <div class="pg-rail is-green"><span class="pg-badge">6</span></div>
+          <div class="pg-cell pg-cell-r">
+            <div class="pg-card is-on is-blank">
+              <div class="pg-card-head"><span class="pg-card-title">Z2 划水</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 最后一段：官方第 5 步占位；我的第 7 步为「添加进度」 -->
+        <div class="pg-band">
+          <div class="pg-cell pg-cell-l"><div class="pg-card is-off is-blank"></div></div>
+          <div class="pg-rail is-red"><span class="pg-badge">5</span></div>
+          <div class="pg-rail is-green"><span class="pg-badge">7</span></div>
+          <div class="pg-cell pg-cell-r">
+            <div class="pg-card is-on pg-add-card">
+              <button class="pg-add" type="button" disabled title="占位：本轮未接入添加进度">添加进度</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 进度轨收尾：原型底部的小旗「24」与奖杯 -->
+        <div class="pg-band pg-band-end">
+          <div class="pg-cell pg-cell-l"></div>
+          <div class="pg-rail is-red"></div>
+          <div class="pg-rail is-green"></div>
+          <div class="pg-cell pg-cell-r"></div>
+          <span class="pg-end" aria-hidden="true">
+            <span class="pg-flag"><i></i><b>24</b></span>
+            <svg class="pg-cup" viewBox="0 0 24 24">
+              <path d="M7 3.6h10V8a5 5 0 01-10 0V3.6z" fill="#F0B429" />
+              <path d="M7 4.6H4.4a2.6 2.6 0 002.6 2.6M17 4.6h2.6A2.6 2.6 0 0117 7.2"
+                fill="none" stroke="#F0B429" stroke-width="1.6" />
+              <path d="M10.6 12.6h2.8l-.4 3.4h-2z" fill="#F0B429" />
+              <rect x="7.4" y="16.6" width="9.2" height="2.4" rx="1.2" fill="#F0B429" /></svg>
+          </span>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -388,10 +603,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.359"></script>
-  <script src="coach-lib.js?v=0.359"></script>
-  <script src="coach-ai.config.js?v=0.359"></script>
-  <script src="coach-ai.js?v=0.359"></script>
-  <script src="app.js?v=0.359"></script>
+  <script src="spec-tables.js?v=0.360"></script>
+  <script src="coach-lib.js?v=0.360"></script>
+  <script src="coach-ai.config.js?v=0.360"></script>
+  <script src="coach-ai.js?v=0.360"></script>
+  <script src="app.js?v=0.360"></script>
 </body>
 </html>
