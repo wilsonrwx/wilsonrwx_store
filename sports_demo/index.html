@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.355</title>
-<link rel="stylesheet" href="styles.css?v=0.355" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.359</title>
+<link rel="stylesheet" href="styles.css?v=0.359" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.355 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.359 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -313,6 +313,19 @@
     <ul class="video-list" id="ballList"></ul>
   </main>
 
+  <!-- 进度比对（V0.359）：导航根层的第二个顶级节点，与「救生员与裁判 AI 助手」并列，
+       不挂在游泳或任何泳姿 / 视角下。本轮只搭骨架：标题 + 用途待定说明 + 空白占位框，
+       不定义任何比对指标、数据或结论。 -->
+  <main class="workspace progress-view" id="progressView" hidden>
+    <div class="progress-head">
+      <h2 class="progress-title">进度比对</h2>
+      <p class="progress-sub">用途待定，当前页面为占位。</p>
+    </div>
+    <div class="progress-blank">
+      <p class="progress-blank-text">内容区占位</p>
+    </div>
+  </main>
+
   <!-- 摄像头入口：同一页内第 4 个 tab。iframe 懒加载——首次切到该 tab 才写入 src，
        因此不会在打开主站时就请求摄像头权限或下载模型（见 app.js syncCameraView）。 -->
   <main class="cam-view" id="camView" hidden>
@@ -375,10 +388,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.355"></script>
-  <script src="coach-lib.js?v=0.355"></script>
-  <script src="coach-ai.config.js?v=0.355"></script>
-  <script src="coach-ai.js?v=0.355"></script>
-  <script src="app.js?v=0.355"></script>
+  <script src="spec-tables.js?v=0.359"></script>
+  <script src="coach-lib.js?v=0.359"></script>
+  <script src="coach-ai.config.js?v=0.359"></script>
+  <script src="coach-ai.js?v=0.359"></script>
+  <script src="app.js?v=0.359"></script>
 </body>
 </html>

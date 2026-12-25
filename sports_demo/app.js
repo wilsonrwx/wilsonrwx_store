@@ -1376,6 +1376,7 @@
   var judgeBoundary = $('judgeBoundary');
   var stdView = $('stdView');
   var ballView = $('ballView');
+  var progressView = $('progressView');   // V0.359 进度比对（占位页）
   var ballTitle = $('ballTitle');
   var ballSub = $('ballSub');
   var ballCount = $('ballCount');
@@ -3166,9 +3167,27 @@
   }
 
   // ---------------------------------------------------------------- 渲染
+  // V0.359：导航根层第二个顶级节点「进度比对」的选中态持久化。
+  // 只记这一个 tab：它是纯占位页，没有依赖运行时数据的状态；其余页签沿用原行为，
+  // 刷新仍回待判视频，不把摄像头 / 规范表格 / 球类选中态一起带回来。
+  var TAB_STORE = 'lifeguard-tab-progress-v1';
+  function saveTab(tab) {
+    try {
+      if (tab === 'progress') localStorage.setItem(TAB_STORE, 'progress');
+      else localStorage.removeItem(TAB_STORE);
+    } catch (e) { /* noop */ }
+  }
+  function restoreProgressTab() {
+    try {
+      if (localStorage.getItem(TAB_STORE) === 'progress') return 'progress';
+    } catch (e) { /* 隐私模式：不做恢复 */ }
+    return '';
+  }
+
+  var TAB_KEYS = ['judge', 'std', 'spec', 'camera', 'ball', 'progress'];
   function setTab(tab) {
-    curTab = tab === 'std' ? 'std'
-      : (tab === 'spec' ? 'spec' : (tab === 'camera' ? 'camera' : (tab === 'ball' ? 'ball' : 'judge')));
+    curTab = TAB_KEYS.indexOf(tab) >= 0 ? tab : 'judge';
+    saveTab(curTab);
     if (curTab !== 'judge') closePlayer();
     // 进入球类页签时关掉游泳播放器；离开球类时关掉球类播放器，避免两套数据共用一个 activeId
     if (curTab === 'ball' && activeId && !findBallItem(activeId)) closePlayer();
@@ -3739,6 +3758,17 @@
       });
       html += '<div class="mm-kids mm-kids-root">' + rootKids + '</div>';
     }
+
+    // V0.359：根层第二个顶级节点「进度比对」，与上方中心主题并列（同级，不是游泳的子节点）。
+    // 它是叶子节点：没有子层、不展开，只切到占位页；当前态沿用导航的 is-on 口径。
+    var progOn = curTab === 'progress';
+    html += '<button type="button" class="mm-root mm-root-alt' + (progOn ? ' is-on' : '') + '"' +
+      ' data-mm-tab="progress"' + (progOn ? ' aria-current="true"' : '') + '>' +
+      '<span class="mm-root-mark" aria-hidden="true"></span>' +
+      '<span class="mm-name">进度比对</span>' +
+      (progOn ? '<span class="mm-root-cur">当前</span>' : '') +
+      '</button>';
+
     if (curTab === 'judge') {
       html += '<p class="nav-hint">按系统自动识别视角归档；判定始终用视频自身识别结果，切节点不改变判定视角</p>';
     }
@@ -3818,6 +3848,13 @@
     // 展开箭头（以及“中心主题 / 游泳”整行）只开合，不切换内容
     var toggle = t.closest('[data-mm-toggle]');
     if (toggle) { navToggleNode(toggle.getAttribute('data-mm-toggle')); return; }
+    // V0.359：根层第二个顶级节点（进度比对）是顶层按钮，不是 .mm-label 行，单独接一层
+    var rootTabNode = t.closest('.mm-root[data-mm-tab]');
+    if (rootTabNode) {
+      var rootTab = rootTabNode.getAttribute('data-mm-tab');
+      if (rootTab && rootTab !== curTab) setTab(rootTab);
+      return;
+    }
     var label = t.closest('.mm-label');
     if (!label) return;
     var tab = label.getAttribute('data-mm-tab') || '';
@@ -3861,6 +3898,17 @@
     var isSpec = curTab === 'spec';
     renderNav();
     syncCameraView();
+    // V0.359：进度比对是独立占位页，只切显隐，不读也不改游泳 / 球类的数据与判定状态
+    if (curTab === 'progress') {
+      specView.hidden = true;
+      stdView.hidden = true;
+      emptyState.hidden = true;
+      workspace.hidden = true;
+      if (ballView) ballView.hidden = true;
+      if (progressView) progressView.hidden = false;
+      return;
+    }
+    if (progressView) progressView.hidden = true;
     // 球类项目：独立视图，不加载/不影响游泳的列表、判定面板；播放时复用同一个播放器区
     if (curTab === 'ball') {
       specView.hidden = true;
@@ -14603,6 +14651,9 @@
   }).catch(function (e) {
     console.warn('[阶段配置加载失败·已忽略]', e && e.message);
   });
+
+  // V0.359：上次停留在「进度比对」时，刷新后仍停在该页（其余页签行为不变）
+  curTab = restoreProgressTab() || curTab;
 
   // 只做“恢复 + 渲染”，绝不在启动时自动重跑识别：
   // 旧记录的重新识别会长时间占住串行队列，导致新上传的视频一直停在 0%

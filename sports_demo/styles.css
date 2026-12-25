@@ -2204,6 +2204,28 @@ body { padding-left: 0; }
 }
 .mm-root.is-open .mm-root-caret { transform: rotate(90deg); }
 
+/* ---------- 根层第二个顶级节点（V0.359 进度比对）----------
+ * 与中心主题「救生员与裁判 AI 助手」并列：同宽、同色系，但中间留出间距，
+ * 让人一眼看出是两棵并列的顶级节点，而不是挂在游泳下面的子节点。 */
+.mm-root-alt { margin-top: 12px; }
+.mm-root-alt .mm-root-mark { opacity: .6; }
+.mm-root-alt.is-on {
+  background: #1b3fbf;
+  border-color: #1b3fbf;
+  box-shadow: 0 0 0 3px rgba(50, 93, 230, .20);
+}
+.mm-root-alt.is-on .mm-root-mark { opacity: 1; }
+.mm-root-cur {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  color: #fff;
+  background: rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
 /* ---------- 子层：缩进 + 树形连接线 ---------- */
 .mm-kids {
   position: relative;
@@ -2363,4 +2385,38 @@ body { padding-left: 0; }
   height: 100%;
   border: 0;
   background: var(--bg);
+}
+
+/* ---------- 进度比对（V0.359 占位页）----------
+ * 本轮只有骨架：标题 + 用途待定说明 + 一块空白内容区。
+ * 占位框用虚线原生边框，明确表示“还没内容”，不放任何指标、图表或示例数据。 */
+.progress-view { max-width: 1280px; }
+.progress-head { margin: 8px 0 20px; }
+.progress-title {
+  margin: 0;
+  font-size: 24px; /* 18pt */
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: .5px;
+}
+.progress-sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.progress-blank {
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #c6cdd9;
+  border-radius: 14px;
+  background: var(--card);
+}
+.progress-blank-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-3);
+  letter-spacing: .3px;
 }
