@@ -1893,6 +1893,81 @@ html, body { background: var(--bg); }
 .player-hint { font-size: 12px; }
 .disp-switches { margin-top: 10px; gap: 16px; }
 .disp-note { font-size: 11.5px; }
+
+/* ---------- 口部提示（V0.355）：只描述现象，不参与判错 ---------- */
+.mouth-panel { margin-top: 10px; }
+.mouth-track {
+  position: relative;
+  height: 18px;
+  border-radius: 6px;
+  background: #eef1f6;
+  overflow: hidden;
+  cursor: pointer;
+}
+.mouth-seg {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 3px;
+  background: #12b5a5;
+  opacity: .85;
+  min-width: 2px;
+  transition: opacity .14s ease;
+}
+.mouth-seg:hover { opacity: 1; }
+.mouth-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.mouth-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+.mouth-note:empty { display: none; }
+
+.mouth-hint {
+  margin-top: 12px;
+  border: 1px solid #cceee9;
+  border-radius: 13px;
+  background: #f0fbfa;
+  padding: 12px;
+}
+.mouth-hint-head { display: flex; align-items: center; gap: 8px; }
+.mouth-hint-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+.mouth-hint-tag {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #99f6e4;
+  background: #ccfbf1;
+  color: #0f766e;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.mouth-hint-row { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.mouth-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #b7ece5;
+  background: #e6fffb;
+  color: #0f5f59;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mouth-chip:hover { background: #d5fff8; }
+.mouth-chip b { font-weight: 650; }
+.mouth-hint-empty { margin: 8px 0 0; font-size: 12px; color: var(--ink-3); }
+.mouth-hint-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--ink-3); }
 .switch input:focus-visible + .switch-track { box-shadow: 0 0 0 3px rgba(47, 107, 255, .20); }
 
 /* ---------- 五段课评 ---------- */

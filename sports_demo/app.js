@@ -128,6 +128,23 @@
   var HAND_TIPS = [4, 12, 20];  // 拇指尖 / 中指尖 / 小指尖
   var FOOT_PTS = [17, 18, 19, 20, 21, 22]; // 足部 6 点：左右大/小趾 + 左右足跟
 
+  // ---- V0.355 口部提示（课评辅助，只描述现象，不参与判错，不改判定阈值）
+  // 数据来自已有的 16 个面部点，不新增模型、不改 IndexedDB 布局：
+  //   内唇 4 点 iBUG 60/64（左右内唇角）+ 62（上唇内）+ 66（下唇内）→ 精简布局索引 35/37/36/38
+  //   双眼外眼角 iBUG 36/45 → 索引 23/32，作为脸宽（眼距）基准
+  // 口径：内唇上下点相对「两内眼角连线」的法向距离 / 两内眼角距离；只在近景且 6 个点置信度都够时输出。
+  // 不插值补点、不做跨帧猜测：直接使用每帧真实推理结果，丢点帧即中断区间。
+  var MOUTH_CORNERS = [35, 37];      // iBUG 60/64
+  var MOUTH_UPPER = 36;              // iBUG 62
+  var MOUTH_LOWER = 38;              // iBUG 66
+  var MOUTH_EYES = [23, 32];         // iBUG 36/45
+  var MOUTH_SCORE_MIN = 0.35;        // 内唇 4 点 + 双眼外角的最低置信度
+  var MOUTH_FACE_MIN_PX = 56;        // 眼距下限（视频原始像素）：低于此视为远机位，不提示
+  var MOUTH_FACE_MIN_RATIO = 0.03;   // 眼距下限占画面宽比例，防止 4K 远景被当成近景
+  var MOUTH_OPEN_RATIO = 0.18;       // 张口判定：内唇法向开度 / 嘴宽
+  var MOUTH_MIN_SEC = 0.12;          // 单段最短时长，过滤单帧抖动（不做形态学补段）
+  var MOUTH_COLOR = '#12B5A5';
+
   var MODEL_DET = ASSET_BASE + 'assets/models/yolov8n-pose.onnx';
   var MODEL_POSE = ASSET_BASE + 'assets/models/rtmw-m-256.onnx';
   var MODEL_HAND = ASSET_BASE + 'assets/models/rtmpose-hand5.onnx';
@@ -1332,6 +1349,13 @@
   var swBoxes = $('swBoxes');
   var swBones = $('swBones');
   var dispNote = $('dispNote');
+  // V0.355 口部提示（仅游泳播放器；默认关闭）
+  var swMouth = $('swMouth');
+  var swMouthWrap = $('swMouthWrap');
+  var mouthPanel = $('mouthPanel');
+  var mouthTrack = $('mouthTrack');
+  var mouthEnd = $('mouthEnd');
+  var mouthNote = $('mouthNote');
   var phasePanel = $('phasePanel');
   var phaseTitle = $('phaseTitle');
   var phaseCur = $('phaseCur');
@@ -1368,6 +1392,12 @@
   var stdCtx = stdOverlay.getContext('2d');
   var stdNameEl = $('stdName');
   var stdHint = $('stdHint');
+  var stdSwMouth = $('stdSwMouth');
+  var stdSwMouthWrap = $('stdSwMouthWrap');
+  var stdMouthPanel = $('stdMouthPanel');
+  var stdMouthTrack = $('stdMouthTrack');
+  var stdMouthEnd = $('stdMouthEnd');
+  var stdMouthNote = $('stdMouthNote');
   var stdPhaseCur = $('stdPhaseCur');
   var stdPhaseBar = $('stdPhaseBar');
   var stdSegList = $('stdSegList');
@@ -1828,14 +1858,34 @@
     });
   }
 
-  /** 镜像后解剖左右互换：17 人体点按 COCO 对表，足部三点左右互换，双手 21 点整组互换
-   *  面部点（含精简后的 16 点）为顺序编号、无对称索引，原样返回 */
+  /** 镜像后解剖左右互换：17 人体点按 COCO 对表，足部三点左右互换，双手 21 点整组互换。
+   *  V0.355：面部 68 点同样有左右对称关系（iBUG 顺序），翻转 TTA 必须成对交换；
+   *  此前按“顺序编号无对称索引”原样返回，导致左右眼/嘴角在加权平均后向中线塌缩，
+   *  内唇 4 点无法用于口部提示。 */
   var BODY_SWAP = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15];
 
+  /* iBUG 68 的左右镜像对：下颌、眉、鼻翼、双眼、外唇、内唇。
+   * 内唇实测顺序为 60 左角 / 61–63 上唇 / 64 右角 / 65–67 下唇，因此 60↔64、61↔63、62↔62。 */
+  var FACE_MIRROR_PAIRS = [
+    [0, 16], [1, 15], [2, 14], [3, 13], [4, 12], [5, 11], [6, 10], [7, 9], [8, 8],
+    [17, 26], [18, 25], [19, 24], [20, 23], [21, 22],
+    [27, 27], [28, 28], [29, 29], [30, 30],
+    [31, 35], [32, 34], [33, 33],
+    [36, 45], [37, 44], [38, 43], [39, 42], [40, 47], [41, 46],
+    [48, 54], [49, 53], [50, 52], [51, 51], [55, 59], [56, 58], [57, 57],
+    [60, 64], [61, 63], [62, 62], [65, 67], [66, 66]
+  ];
+  var FACE_MIRROR = (function () {
+    var map = new Uint8Array(68);
+    for (var i = 0; i < 68; i++) map[i] = i;
+    FACE_MIRROR_PAIRS.forEach(function (pr) { map[pr[0]] = pr[1]; map[pr[1]] = pr[0]; });
+    return map;
+  })();
+
   function swapIndex(k) {
-    if (k < 17) return BODY_SWAP[k];
+    if (k < BODY_SWAP.length) return BODY_SWAP[k];
     if (k < 23) return 17 + ((k - 17 + 3) % 6);
-    if (k < 91) return k;
+    if (k < 91) return FACE_ORIG_BASE + FACE_MIRROR[k - FACE_ORIG_BASE];
     if (k < 112) return k + 21;
     return k - 21;
   }
@@ -4190,6 +4240,12 @@
     stdVideo.currentTime = 0;
     renderStdEditor();
     showTracePanel(stdTracePanel, std);
+    // V0.355 口部提示：每次进入标准动作播放器默认关闭
+    if (stdSwMouth) {
+      std.mouthOn = false;
+      stdSwMouth.checked = false;
+      renderStdMouthPanel(std);
+    }
     stdVideo.play().catch(function () { /* noop */ });
   }
 
@@ -4202,6 +4258,11 @@
     stdVideo.dataset.id = '';
     stdPhaseRows.dataset.stdId = '';
     stdLastTime = -1;
+    if (stdMouthPanel) {
+      stdMouthPanel.hidden = true;
+      stdMouthTrack.innerHTML = '';
+      stdMouthNote.textContent = '';
+    }
     if (stdTracePanel) {
       stdTracePanel.hidden = true;
       stdTracePanel.innerHTML = '';
@@ -5280,6 +5341,232 @@
     for (var i = FACE_BASE; i < FACE_BASE + FACE_KEEP_IBUG.length; i++) if (k[i * 3 + 2] > 0.3) n++;
     return n;
   }
+
+  // ---------------------------------------------------------------- 口部提示（V0.355）
+  /* 只读取已入库的面部点，不新增模型、不改 IndexedDB 布局、不参与判错。
+   * 单帧口径：内唇上下中点距离 / 双眼外眼角距离；任一内唇点或眼角点置信度不足、
+   * 或脸太小（远机位）时该帧直接无效——不猜、不插值补点。 */
+
+  /** 单帧单人的口部样本；面部点不达标返回 null，远机位返回 near=false 的样本 */
+  function mouthSample(k, srcW, srcH) {
+    if (!k || !srcW || !srcH) return null;
+    if (k.length < (FACE_BASE + FACE_KEEP_IBUG.length) * 3) return null;
+    var ids = [MOUTH_EYES[0], MOUTH_EYES[1], MOUTH_CORNERS[0], MOUTH_CORNERS[1], MOUTH_UPPER, MOUTH_LOWER];
+    var sMin = 1;
+    for (var i = 0; i < ids.length; i++) {
+      var s = k[ids[i] * 3 + 2];
+      if (!(s >= MOUTH_SCORE_MIN)) return null;
+      if (s < sMin) sMin = s;
+    }
+    var p = function (idx) { return [k[idx * 3] * srcW, k[idx * 3 + 1] * srcH]; };
+    var e0 = p(MOUTH_EYES[0]), e1 = p(MOUTH_EYES[1]);
+    var eye = Math.sqrt((e1[0] - e0[0]) * (e1[0] - e0[0]) + (e1[1] - e0[1]) * (e1[1] - e0[1]));
+    if (!(eye > 0)) return null;
+    var c0 = p(MOUTH_CORNERS[0]), c1 = p(MOUTH_CORNERS[1]);
+    var up = p(MOUTH_UPPER), dn = p(MOUTH_LOWER);
+    var wx = c1[0] - c0[0], wy = c1[1] - c0[1];
+    var mouthW = Math.sqrt(wx * wx + wy * wy);
+    if (!(mouthW > 0)) return null;
+    // 以两内眼角连线为轴，取上/下唇点在该轴法向上的投影差：随头部转动一起旋转，不依赖画面方向
+    var nx = -wy / mouthW, ny = wx / mouthW;
+    var openPx = Math.abs((up[0] - dn[0]) * nx + (up[1] - dn[1]) * ny);
+    var nearPx = Math.max(MOUTH_FACE_MIN_PX, srcW * MOUTH_FACE_MIN_RATIO);
+    var near = eye >= nearPx;
+    return {
+      mx: ((c0[0] + c1[0] + up[0] + dn[0]) / 4) / srcW,
+      my: ((c0[1] + c1[1] + up[1] + dn[1]) / 4) / srcH,
+      facePx: eye,
+      nearPx: nearPx,
+      near: near,
+      ratio: openPx / mouthW,
+      score: sMin,
+      open: near && openPx / mouthW >= MOUTH_OPEN_RATIO
+    };
+  }
+
+  /** 全片张口区间：逐帧真实推理结果，丢点帧即中断；不做插值、不做跨帧补救。
+   *  结果按 item 缓存（仅内存），不改入库结构。 */
+  function mouthTrackOf(item) {
+    var res = item && item.result;
+    if (!res || !res.boxes || !res.count) return null;
+    var key = (res.srcW || 0) + 'x' + (res.srcH || 0) + ':' + res.count;
+    if (item._mouth && item._mouth.key === key) return item._mouth;
+    var count = res.count;
+    var times = res.times && res.times.length === count ? res.times : null;
+    var fps = res.fps || 30;
+    var tr = {
+      key: key, count: count,
+      open: new Uint8Array(count),
+      mx: new Float32Array(count),
+      my: new Float32Array(count),
+      face: new Float32Array(count),
+      intervals: [],
+      valid: 0, near: 0, openFrames: 0,
+      nearPx: Math.max(MOUTH_FACE_MIN_PX, (res.srcW || 0) * MOUTH_FACE_MIN_RATIO)
+    };
+    var lastOpen = -2, cur = null;
+    for (var i = 0; i < count; i++) {
+      var list = frameBoxes(res, i);
+      var best = null;
+      for (var bi = 0; bi < list.length; bi++) {
+        var sp = mouthSample(list[bi].k, res.srcW, res.srcH);
+        if (sp && (!best || sp.facePx > best.facePx)) best = sp;
+      }
+      if (!best) { lastOpen = -2; cur = null; continue; }
+      tr.valid++;
+      if (best.near) tr.near++;
+      tr.mx[i] = best.mx; tr.my[i] = best.my; tr.face[i] = best.facePx;
+      if (!best.open) { lastOpen = -2; cur = null; continue; }
+      tr.open[i] = 1;
+      tr.openFrames++;
+      var tt = times ? times[i] : i / fps;
+      if (cur && i === lastOpen + 1) {
+        cur.e = tt;
+        cur.i1 = i;
+      } else {
+        cur = { s: tt, e: tt, i0: i, i1: i };
+        tr.intervals.push(cur);
+      }
+      lastOpen = i;
+    }
+    tr.intervals = tr.intervals.filter(function (iv) {
+      return (iv.e - iv.s) >= MOUTH_MIN_SEC - 1e-6;
+    });
+    item._mouth = tr;
+    return tr;
+  }
+
+  /** 当前时刻是否落在已确认的张口区间内；只用最近的真实推理帧，不插值 */
+  function mouthAtTime(item, t) {
+    var tr = mouthTrackOf(item);
+    if (!tr) return null;
+    var idx = frameIndexAt(item.result, t);
+    if (!tr.open[idx]) return null;
+    for (var i = 0; i < tr.intervals.length; i++) {
+      var iv = tr.intervals[i];
+      if (idx >= iv.i0 && idx <= iv.i1) {
+        return { mx: tr.mx[idx], my: tr.my[idx], facePx: tr.face[idx] };
+      }
+    }
+    return null;
+  }
+
+  function mouthRangeText(iv) {
+    return iv.s.toFixed(2) + '–' + iv.e.toFixed(2) + ' 秒张口';
+  }
+
+  function mouthBandsHtml(tr, dur) {
+    if (!tr || !tr.intervals.length || !(dur > 0)) return '';
+    var html = '';
+    for (var i = 0; i < tr.intervals.length; i++) {
+      var iv = tr.intervals[i];
+      var l = Math.max(0, Math.min(100, iv.s / dur * 100));
+      var wd = Math.max(0.5, Math.min(100 - l, (iv.e - iv.s) / dur * 100));
+      html += '<i class="mouth-seg" data-mt="' + iv.s.toFixed(3) + '" style="left:' +
+        l.toFixed(3) + '%;width:' + wd.toFixed(3) + '%" title="' + mouthRangeText(iv) + '"></i>';
+    }
+    return html;
+  }
+
+  function mouthNoteText(tr, srcW) {
+    var gate = '仅在近景（眼距 ≥ ' + Math.round(Math.max(MOUTH_FACE_MIN_PX, (srcW || 0) * MOUTH_FACE_MIN_RATIO)) +
+      ' px）且 6 个面部点置信度 ≥ ' + MOUTH_SCORE_MIN.toFixed(2) + ' 时判定；远机位/遮挡不显示，不做插值补点。';
+    if (!tr || !tr.valid) return '本视频没有可用的面部点（遮挡或面部不可见），口部提示不可用。' + gate;
+    if (!tr.near) return '面部太小（远机位）：眼距低于近景门槛，口部提示不显示。' + gate;
+    if (!tr.intervals.length) return '近景面部已检出，但没有达到张口阈值的连续片段。' + gate;
+    return '共 ' + tr.intervals.length + ' 段张口；点击色块跳到该段起点。' + gate;
+  }
+
+  function mouthDurationOf(item) {
+    if (item && item.duration > 0) return item.duration;
+    var res = item && item.result;
+    if (res && res.times && res.count) return res.times[res.count - 1];
+    return 0;
+  }
+
+  function renderMouthPanel(item) {
+    if (!mouthPanel) return;
+    if (!item || item.sport || !item.mouthOn) { mouthPanel.hidden = true; return; }
+    var tr = mouthTrackOf(item);
+    var dur = mouthDurationOf(item);
+    mouthPanel.hidden = false;
+    mouthTrack.innerHTML = mouthBandsHtml(tr, dur);
+    mouthEnd.textContent = dur > 0 ? dur.toFixed(1) + 's' : '';
+    mouthNote.textContent = mouthNoteText(tr, item.result ? item.result.srcW : 0);
+  }
+
+  function renderStdMouthPanel(std) {
+    if (!stdMouthPanel) return;
+    if (!std || !std.mouthOn) { stdMouthPanel.hidden = true; return; }
+    var tr = mouthTrackOf(std);
+    var dur = mouthDurationOf(std);
+    stdMouthPanel.hidden = false;
+    stdMouthTrack.innerHTML = mouthBandsHtml(tr, dur);
+    stdMouthEnd.textContent = dur > 0 ? dur.toFixed(1) + 's' : '';
+    stdMouthNote.textContent = mouthNoteText(tr, std.result ? std.result.srcW : 0);
+  }
+
+  /** 画在嘴部附近的轻量标记：不改变画面其他元素，不参与任何判定 */
+  function drawMouthMarker(c, w, h, s, srcW) {
+    if (!s) return;
+    var scale = srcW ? w / srcW : 1;
+    var rx = Math.max(8, s.facePx * scale * 0.19);
+    var x = s.mx * w, y = s.my * h;
+    c.save();
+    c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(255,255,255,.92)';
+    c.lineWidth = Math.max(4, Math.min(w, h) * 0.008);
+    c.beginPath();
+    c.ellipse(x, y, rx * 1.35, rx * 0.72, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = MOUTH_COLOR;
+    c.lineWidth = Math.max(2, Math.min(w, h) * 0.0045);
+    c.beginPath();
+    c.ellipse(x, y, rx * 1.35, rx * 0.72, 0, 0, Math.PI * 2);
+    c.stroke();
+    var fs = Math.max(11, Math.round(Math.min(w, h) * 0.024));
+    c.font = '600 ' + fs + 'px system-ui, -apple-system, sans-serif';
+    var text = '张口';
+    var tw = c.measureText(text).width;
+    var bw = tw + fs * 1.1, bh = fs * 1.7;
+    var bx = Math.min(w - bw - 4, Math.max(4, x - bw / 2));
+    var by = Math.max(4, y - rx * 0.8 - bh - 6);
+    c.fillStyle = 'rgba(18,181,165,.94)';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(bx, by, bw, bh, bh * 0.35);
+    else c.rect(bx, by, bw, bh);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+    c.restore();
+  }
+
+  /** 课评面板的「换气/口部提示」：只列现象与时间，不写原因、不影响分数 */
+  function renderMouthHint(item) {
+    if (!item || item.sport) return '';
+    var tr = mouthTrackOf(item);
+    var body = '';
+    if (tr && tr.intervals.length) {
+      body = '<div class="mouth-hint-row">';
+      for (var i = 0; i < tr.intervals.length; i++) {
+        var iv = tr.intervals[i];
+        body += '<span class="mouth-chip" data-mt="' + iv.s.toFixed(3) + '" title="点击跳到该段起点">' +
+          '<b>' + iv.s.toFixed(2) + '–' + iv.e.toFixed(2) + '</b> 秒张口</span>';
+      }
+      body += '</div>';
+    } else {
+      body = '<p class="mouth-hint-empty">' + escapeHtml(mouthNoteText(tr, item.result ? item.result.srcW : 0)) + '</p>';
+    }
+    return '<div class="mouth-hint">' +
+      '<div class="mouth-hint-head"><span class="mouth-hint-title">换气/口部提示</span>' +
+      '<span class="mouth-hint-tag">仅描述现象 · 不参与评分与判错</span></div>' +
+      body +
+      '<p class="mouth-hint-note">只列出面部可见时的张口区间；不推断原因，不影响分数与判错结论。</p>' +
+      '</div>';
+  }
+
 
   function classifyView(res) {
     var out = {
@@ -7641,6 +7928,14 @@
     swBones.checked = item.showBones !== false && hasAnyKeypoints(item);
     syncDisplaySwitch();
 
+    // V0.355 口部提示：默认关闭；球类不提供入口（保持原样）
+    if (swMouthWrap) swMouthWrap.hidden = isBall;
+    if (swMouth) {
+      item.mouthOn = false;
+      swMouth.checked = false;
+      renderMouthPanel(item);
+    }
+
     if (videoEl.dataset.id !== id) {
       videoEl.dataset.id = id;
       videoEl.src = item.url;
@@ -7700,6 +7995,11 @@
       tracePanel.hidden = true;
       tracePanel.innerHTML = '';
       tracePanel.dataset.traceId = '';
+    }
+    if (mouthPanel) {
+      mouthPanel.hidden = true;
+      mouthTrack.innerHTML = '';
+      mouthNote.textContent = '';
     }
   }
 
@@ -9035,6 +9335,8 @@
       html += '<p class="judge-empty">本次未发现超出阈值的错误段。判定范围仅限上方已接入的类型，未覆盖的类型不代表没有错误。</p>';
     }
     html += renderCoachPanel(j, item);
+    // V0.355 换气/口部提示：只描述现象，排在课评之后，不影响判定分数与结论
+    html += renderMouthHint(item);
     j.entries.forEach(function (e) {
       var cls = 'judge-row' + (e.status === 'hit' ? ' hit' : (e.status === 'na' ? ' na' : ''));
       html += '<div class="' + cls + '" title="错误代号：' + escapeHtml(e.id) + '"><div class="judge-row-top">' +
@@ -11264,6 +11566,27 @@
   }
   swBoxes.addEventListener('change', onSwitchChange);
   swBones.addEventListener('change', onSwitchChange);
+
+  // V0.355 口部提示开关：默认关闭，打开后才显示嘴部标记与时间轴区间
+  if (swMouth) {
+    swMouth.addEventListener('change', function () {
+      var item = activeItem();
+      if (!item || item.sport) return;
+      item.mouthOn = !!swMouth.checked;
+      renderMouthPanel(item);
+      drawOverlay();
+    });
+  }
+  if (mouthTrack) {
+    mouthTrack.addEventListener('click', function (e) {
+      var seg = e.target.closest('[data-mt]');
+      if (!seg) return;
+      var t = Number(seg.getAttribute('data-mt'));
+      if (!isFinite(t)) return;
+      videoEl.currentTime = t;
+      videoEl.play().catch(function () { /* noop */ });
+    });
+  }
 
   // 分段色条/清单：单击跳转到该段起点
   function phaseSeekClick(e) {
@@ -13587,6 +13910,12 @@
         stdCtx.stroke();
       }
     });
+
+    // V0.355 口部提示：标准动作播放器同样默认关闭，只在近景可信帧显示
+    if (std.mouthOn) {
+      var ms = mouthAtTime(std, stdVideo.currentTime);
+      if (ms) drawMouthMarker(stdCtx, w, h, ms, res.srcW || 0);
+    }
   }
 
   function drawOverlay() {
@@ -13650,6 +13979,12 @@
 
     // 判定命中的错误红框：落在触发关节/身体区域，可多错叠加
     if (!isBall && (showBoxes || showBones)) drawErrorBoxes(w, h);
+
+    // V0.355 口部提示：默认关闭；只用最近的真实推理帧，远机位/低分不显示
+    if (!isBall && item && item.mouthOn) {
+      var ms = mouthAtTime(item, videoEl.currentTime);
+      if (ms) drawMouthMarker(ctx, w, h, ms, result.srcW || 0);
+    }
 
     // 当前动作段标识（按泳姿取阶段集；画在左下角，便于对照画面；两个开关都关时随叠加一起隐藏）
     // 球类不做泳姿分段，跳过段标识与面板刷新
@@ -13746,6 +14081,16 @@
     if (jump) {
       var jt = Number(jump.getAttribute('data-t'));
       if (isFinite(jt)) seekToHitFrame(jt);
+      return;
+    }
+    // V0.355 课评里的张口区间：点击跳到该段起点（不暂停、不改判定）
+    var mouthChip = e.target.closest('.mouth-chip');
+    if (mouthChip) {
+      var mt = Number(mouthChip.getAttribute('data-mt'));
+      if (isFinite(mt)) {
+        videoEl.currentTime = mt;
+        videoEl.play().catch(function () { /* noop */ });
+      }
       return;
     }
     var seg = e.target.closest('.judge-seg');
@@ -13965,6 +14310,27 @@
     if (!row) return;
     stdVideo.currentTime = Number(row.getAttribute('data-std-t')) + 0.01;
   });
+
+  // V0.355 标准动作播放器的口部提示开关（默认关闭）
+  if (stdSwMouth) {
+    stdSwMouth.addEventListener('change', function () {
+      var std = findStd(activeStdId);
+      if (!std) return;
+      std.mouthOn = !!stdSwMouth.checked;
+      renderStdMouthPanel(std);
+      drawStdFrame();
+    });
+  }
+  if (stdMouthTrack) {
+    stdMouthTrack.addEventListener('click', function (e) {
+      var seg = e.target.closest('[data-mt]');
+      if (!seg) return;
+      var t = Number(seg.getAttribute('data-mt'));
+      if (!isFinite(t)) return;
+      stdVideo.currentTime = t;
+      stdVideo.play().catch(function () { /* noop */ });
+    });
+  }
 
   stdVideo.addEventListener('loadedmetadata', function () {
     layoutStdOverlay();
@@ -14213,7 +14579,14 @@
       faceKeep: FACE_KEEP_IBUG.slice(),
       trimKpts: trimKpts,
       normalizeKpts: normalizeKpts,
-      facePtCount: facePtCount
+      facePtCount: facePtCount,
+      mouthSample: mouthSample,
+      mouthTrackOf: mouthTrackOf,
+      mouthAtTime: mouthAtTime,
+      renderMouthPanel: renderMouthPanel,
+      renderMouthHint: renderMouthHint,
+      engineRef: function () { return engine; },
+      ensureEngine: function () { return ensureEngine(); }
     };
   }
 
