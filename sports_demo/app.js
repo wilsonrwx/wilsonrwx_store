@@ -4814,20 +4814,35 @@
   }
 
   // ---------------------------------------------------------------- 判定：指标 / 标定 / 判错
+  // V0.362：显示名统一成教材用语（内部 ID、阈值、判定逻辑都不动）。
+  // BR-KICK-002 主名改为「翻脚」，原来的错误条件降为副说明 sub，只在渲染时按 ID 查表，
+  // 不写进判定结果，避免改动已落库的数据结构。
   var ERR_DEFS = {
     'BR-GLIDE-001': { name: '滑行不足', stage: '蹬夹与滑行', joints: [5, 6, 9, 10, 11, 12] },
-    'BR-OUT-001': { name: '划水过宽', stage: '抱水与推水', joints: [7, 8, 9, 10] },
+    'BR-OUT-001': { name: '划手过大', stage: '抱水与推水', joints: [7, 8, 9, 10] },
     'BR-OUT-002': { name: '划水过深', stage: '抱水与推水', joints: [7, 8, 9, 10] },
     'BR-IN-001': { name: '收手不伸', stage: '收手收腿', joints: [5, 6, 7, 8, 9, 10] },
     'BR-IN-002': { name: '换气抬头过高', stage: '收手收腿', joints: [0, 1, 2, 3, 4, 5, 6] },
-    'BR-IN-003': { name: '手脚同时发力', stage: '收手收腿', joints: [5, 6, 11, 12] },
+    'BR-IN-003': { name: '手腿配合', stage: '收手收腿', joints: [5, 6, 11, 12] },
     'BR-KICK-001': { name: '收腿过大', stage: '蹬夹与滑行', joints: [11, 12, 13, 14, 15, 16] },
-    'BR-KICK-002': { name: '蹬夹外翻不足或踝未勾起', stage: '蹬夹与滑行', joints: [13, 14, 15, 16] },
+    'BR-KICK-002': { name: '翻脚', sub: '外翻不足或踝未勾起', stage: '蹬夹与滑行', joints: [13, 14, 15, 16] },
     'BR-KICK-003': { name: '蹬腿不对称', stage: '蹬夹与滑行', joints: [13, 14, 15, 16] },
     'BR-CYCLE-001': { name: '身体起伏过大', stage: '蹬夹与滑行', joints: [5, 6, 11, 12] }
   };
   var ERR_ORDER = ['BR-GLIDE-001', 'BR-OUT-001', 'BR-OUT-002', 'BR-IN-001', 'BR-IN-002',
     'BR-IN-003', 'BR-KICK-001', 'BR-KICK-002', 'BR-KICK-003', 'BR-CYCLE-001'];
+
+  /** 规则副说明（目前只有 BR-KICK-002「翻脚」有）；按代号现查，不依赖判定结果里的字段 */
+  function errSubOf(id) {
+    var d = ERR_DEFS[id];
+    return d && d.sub ? d.sub : '';
+  }
+
+  /** 规则显示名：始终取当前定义，历史判定里存的旧名不再直接显示（避免新旧名称混用） */
+  function errNameOf(id, fallback) {
+    var d = ERR_DEFS[id];
+    return d && d.name ? d.name : (fallback || id || '');
+  }
 
   function clampNum(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
@@ -5817,7 +5832,7 @@
       setEntry('BR-GLIDE-001', hits.length ? 'hit' : 'none', '', hits, v);
     })();
 
-    // BR-OUT-001 划水过宽
+    // BR-OUT-001 划手过大
     (function () {
       var v = th.outLat;
       if (view !== 'bottom') { setEntry('BR-OUT-001', 'na', viewLabel + '：横向外展沿视线方向被压缩，规范只作辅助判据，本次不出结论。', null, v); return; }
@@ -8061,7 +8076,7 @@
   }
 
   // ---------------------------------------------------------------- 判错面板
-  var COVERAGE_TEXT = '本次覆盖 8/10 类错误：滑行不足（BR-GLIDE-001）、划水过宽（BR-OUT-001）、划水过深（BR-OUT-002）、收手不伸（BR-IN-001）、换气抬头过高（BR-IN-002）、收腿过大（BR-KICK-001）、蹬腿不对称（BR-KICK-003）、身体起伏过大（BR-CYCLE-001）。暂不支持：手脚同时发力（BR-IN-003，需重叠分段能力）、蹬夹外翻不足 / 踝未勾起（BR-KICK-002，指标字典缺踝关节角 / 外翻角）。';
+  var COVERAGE_TEXT = '本次覆盖 8/10 类错误：滑行不足（BR-GLIDE-001）、划手过大（BR-OUT-001）、划水过深（BR-OUT-002）、收手不伸（BR-IN-001）、换气抬头过高（BR-IN-002）、收腿过大（BR-KICK-001）、蹬腿不对称（BR-KICK-003）、身体起伏过大（BR-CYCLE-001）。暂不支持：手腿配合（BR-IN-003，需重叠分段能力）、翻脚（外翻不足或踝未勾起；BR-KICK-002，指标字典缺踝关节角 / 外翻角）。';
   var FLY_COVERAGE = '蝶泳覆盖 13 类（draft / shadow；四段 phase 枚举已登记，规则未完成校准，不输出正式判罚结论）：可判 8 类（BF-ENTRY-001、BF-ENTRY-002、BF-PULL-001、BF-PULL-002、BF-PULL-003、BF-EXIT-001、BF-RECOVERY-002、BF-CYCLE-001）；部分覆盖 4 类（BF-PULL-004、BF-EXIT-002、BF-EXIT-004、BF-RECOVERY-001，依据派生指标）；暂不支持 1 类（BF-EXIT-003，缺踝关节角 / 跖屈角指标）。阈值优先由标准视频统计量标定，缺失回退“初值，未标定”。';
   var DROWN_COVERAGE = '溺水判定：按《溺水阶段配置表》驱动的最简口径——满足判定口径且连续水下达到阈值即判溺水；规范 10 类事件仍未接入，结论不等同于规范判定。整框水下观察值（累计 / 最长连续）与判定结论分区展示。';
 
@@ -8795,7 +8810,7 @@
       });
       return {
         errorId: g.id,
-        name: g.name,
+        name: errNameOf(g.id, g.name),
         stage: e.stage || '',
         hitCount: g.segs.length,
         threshold: e.threshold || '',
@@ -9281,7 +9296,8 @@
       }
       html += '<div class="coach-card">' +
         '<div class="coach-card-head"><span class="coach-id">' + escapeHtml(g.id) + '</span>' +
-        '<span class="coach-name">' + escapeHtml(g.name) + '</span>' +
+        '<span class="coach-name">' + escapeHtml(errNameOf(g.id, g.name)) +
+          (errSubOf(g.id) ? '<span class="coach-sub">（' + escapeHtml(errSubOf(g.id)) + '）</span>' : '') + '</span>' +
         '<span class="coach-src ' + srcClass + '"' +
         (srcTitle ? ' title="' + escapeHtml(srcTitle) + '"' : '') + '>' + escapeHtml(srcLabel) + '</span>' +
         '<span class="coach-count">' + (isCycle ? '整体指标' : (total > 0 ? '命中 ' + hitN + '/' + total + ' 次' : '命中 ' + g.segs.length + ' 段')) + '</span></div>';
@@ -9389,7 +9405,8 @@
       var cls = 'judge-row' + (e.status === 'hit' ? ' hit' : (e.status === 'na' ? ' na' : ''));
       html += '<div class="' + cls + '" title="错误代号：' + escapeHtml(e.id) + '"><div class="judge-row-top">' +
         '<span class="judge-id">' + e.id + '</span>' +
-        '<span class="judge-name">' + escapeHtml(e.name) + '</span>' +
+        '<span class="judge-name">' + escapeHtml(errNameOf(e.id, e.name)) +
+          (errSubOf(e.id) ? '<span class="judge-sub">（' + escapeHtml(errSubOf(e.id)) + '）</span>' : '') + '</span>' +
         (e.coverage === 'partial' ? '<span class="judge-cov">部分覆盖</span>' : '') +
         '<span class="judge-status ' + e.status + '">' + statusLabel(e.status) + '</span>' +
         (e.threshold ? '<span class="judge-thr">阈值：<b>' + escapeHtml(e.threshold) + '</b> · ' +
@@ -13799,12 +13816,13 @@
     return errorBoxFromList(res.boxes[i], joints, res.srcW, res.srcH);
   }
 
-  /** 错误动作中文名：优先用判定时写入的规范名，回退规则定义，最后才用代号 */
+  /** 错误动作中文名：优先用当前规则定义（旧判定里存的名称不再直接显示），回退判定时写入的名称，最后才用代号 */
   function errorNameOf(hit) {
     if (!hit) return '';
-    if (hit.name) return hit.name;
     var d = ERR_DEFS[hit.errorId] || FLY_DEFS[hit.errorId];
-    return d && d.name ? d.name : (hit.errorId || '');
+    if (d && d.name) return d.name;
+    if (hit.name) return hit.name;
+    return hit.errorId || '';
   }
 
   /** 画布标签换行：最多两行，超长截断加省略号，避免遮挡画面主体 */

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.361</title>
-<link rel="stylesheet" href="styles.css?v=0.361" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.362</title>
+<link rel="stylesheet" href="styles.css?v=0.362" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.361 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.362 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -35,7 +35,7 @@
     <p class="empty-text" id="emptyTitle">请上传待判视频</p>
     <p class="empty-sub" id="emptySub">上传后选择一条标准动作进行比对，输出错误段与红框。</p>
     <button class="btn btn-primary" id="uploadBtnEmpty" type="button">上传视频</button>
-    <p class="empty-cover" id="emptyCover">判定覆盖：规范 10 类中可判 8 类（BR-GLIDE-001、BR-OUT-001、BR-OUT-002、BR-IN-001、BR-IN-002、BR-KICK-001、BR-KICK-003、BR-CYCLE-001）；暂不支持 BR-IN-003（手脚同时发力，需重叠分段）与 BR-KICK-002（蹬夹外翻不足，缺踝角 / 外翻角指标）。</p>
+    <p class="empty-cover" id="emptyCover">判定覆盖：规范 10 类中可判 8 类（BR-GLIDE-001、BR-OUT-001、BR-OUT-002、BR-IN-001、BR-IN-002、BR-KICK-001、BR-KICK-003、BR-CYCLE-001）；暂不支持 BR-IN-003（手腿配合，需重叠分段）与 BR-KICK-002（翻脚：外翻不足或踝未勾起，缺踝角 / 外翻角指标）。</p>
   </main>
 
   <!-- 待判入口：视频列表 + 播放区 -->
@@ -313,9 +313,9 @@
     <ul class="video-list" id="ballList"></ul>
   </main>
 
-  <!-- 进度比对（V0.361）：按原型「游泳教学进度对比(参考)」复刻内容结构（桌面网页版）。
+  <!-- 进度比对（V0.361 建页，V0.362 沿用）：按原型「游泳教学进度对比(参考)」复刻内容结构（桌面网页版）。
        左列为官方教案进度（粉）、右列为我的进度（绿），中间两条竖向进度轨（红 / 绿），
-       轨上的编号徽标逐段对应两侧卡片。V0.361 删掉原型的顶部标题行（返回 / 标题 / 更多 / 圆环），
+       轨上的编号徽标逐段对应两侧卡片。V0.362 删掉原型的顶部标题行（返回 / 标题 / 更多 / 圆环），
        网页端不需要这部分，其余结构不动。所有数值、日期、星级照原型填写，
        属于示例数据，页面顶部已标注「示例数据，未接真实数据」；图片类内容只放占位框。
        本页不读写游泳 / 球类 / 判错 / 口部提示的任何数据，也不新增 IndexedDB 结构。 -->
@@ -594,10 +594,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.361"></script>
-  <script src="coach-lib.js?v=0.361"></script>
-  <script src="coach-ai.config.js?v=0.361"></script>
-  <script src="coach-ai.js?v=0.361"></script>
-  <script src="app.js?v=0.361"></script>
+  <script src="spec-tables.js?v=0.362"></script>
+  <script src="coach-lib.js?v=0.362"></script>
+  <script src="coach-ai.config.js?v=0.362"></script>
+  <script src="coach-ai.js?v=0.362"></script>
+  <script src="app.js?v=0.362"></script>
 </body>
 </html>
