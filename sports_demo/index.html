@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.362</title>
-<link rel="stylesheet" href="styles.css?v=0.362" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.363</title>
+<link rel="stylesheet" href="styles.css?v=0.363" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.362 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.363 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -101,20 +101,21 @@
         <p class="mouth-note" id="mouthNote"></p>
       </div>
 
-      <!-- 错误判定：选择标准动作 → 输出错误段 + 画面红框 -->
+      <!-- 技术动作辅助核查（V0.363 对外演示口径）：选择标准动作 → 输出疑似问题段 + 画面红框 -->
       <section class="judge" id="judgePanel" hidden>
         <div class="judge-head">
-          <h2 class="judge-title">错误判定</h2>
+          <h2 class="judge-title">技术动作辅助核查（规则校准中）</h2>
           <span class="judge-badge" id="judgeBadge">未判定</span>
           <span class="judge-grow"></span>
         </div>
         <div class="judge-controls">
           <label class="judge-pick-label" for="stdPick">比对标准</label>
           <select class="judge-pick" id="stdPick"></select>
-          <button class="btn btn-primary judge-run" id="judgeRun" type="button">开始判错</button>
+          <button class="btn btn-primary judge-run" id="judgeRun" type="button">开始辅助核查</button>
           <span class="judge-hint" id="judgeHint"></span>
         </div>
         <!-- 判定不可用时的显式原因与下一步（缺同视角标准 / 视角判不出 / 未接入判定） -->
+        <p class="judge-rule-state" id="judgeRuleState" hidden>规则状态：draft｜阈值未校准｜非竞赛裁决</p>
         <div class="judge-notice" id="judgeNotice" hidden></div>
         <p class="judge-coverage" id="judgeCoverage"></p>
         <p class="judge-view" id="judgeViewNote"></p>
@@ -594,10 +595,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.362"></script>
-  <script src="coach-lib.js?v=0.362"></script>
-  <script src="coach-ai.config.js?v=0.362"></script>
-  <script src="coach-ai.js?v=0.362"></script>
-  <script src="app.js?v=0.362"></script>
+  <script src="spec-tables.js?v=0.363"></script>
+  <script src="coach-lib.js?v=0.363"></script>
+  <script src="coach-ai.config.js?v=0.363"></script>
+  <script src="coach-ai.js?v=0.363"></script>
+  <script src="app.js?v=0.363"></script>
 </body>
 </html>

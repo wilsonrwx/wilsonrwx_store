@@ -908,6 +908,18 @@ html, body {
 }
 .judge-badge.hit { color: #b42318; border-color: #fecdca; background: #fff5f4; }
 .judge-badge.ok { color: #027a48; border-color: #abefc6; background: #f2fdf7; }
+/* V0.363：蛙泳判定页固定状态条（draft / 阈值未校准 / 非竞赛裁决） */
+.judge-rule-state {
+  margin: 10px 0 0;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid #fedf89;
+  background: #fffaeb;
+  color: #b54708;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .2px;
+}
 .judge-grow, .std-grow, .std-form-grow { flex: 1; }
 .judge-controls {
   display: flex;
@@ -1017,6 +1029,27 @@ html, body {
 .coach-head-main { display: flex; flex-direction: column; gap: 2px; }
 .coach-title { font-size: 14px; font-weight: 700; color: var(--ink); }
 .coach-sub { font-size: 12px; color: var(--ink-3); }
+/* V0.363：教练课评面板的结果标签（疑似错误 · 建议教练复核） */
+.coach-verdict {
+  margin-left: auto;
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #fedf89;
+  background: #fffaeb;
+  color: #b54708;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.coach-verdict + .coach-tag { margin-left: 0; }
+.coach-run {
+  flex: none;
+  margin-left: auto;
+  padding: 5px 11px;
+  font-size: 12px;
+}
+.coach-run + .coach-verdict { margin-left: 0; }
 .coach-tag {
   margin-left: auto;
   flex: none;
