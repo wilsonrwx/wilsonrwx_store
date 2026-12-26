@@ -685,6 +685,23 @@
     back: { cfg: {}, minRun: 3, minSeg: 0.10, minUniq: 6, ok: false }
   };
 
+  // ---- V0.363 蛙泳判错阈值第三层：《蛙泳阶段配置表》的 9 个「阈值_BR-」列。
+  // 优先级：标准动作标定值 → 配置表 → 内置初值（deriveThresholds）。
+  // 列缺失 / 非数字 / 整表校验失败一律整表回退内置初值，不逐字段混合。
+  // 表内数值照抄 V0.28x 代码常量，未标定。
+  var BREAST_CFG_COLS = {
+    glide: '阈值_BR-GLIDE-001',
+    outLat: '阈值_BR-OUT-001',
+    outDepth: '阈值_BR-OUT-002',
+    outElbow: '阈值_BR-OUT-002_肘角',
+    inReach: '阈值_BR-IN-001',
+    inPitch: '阈值_BR-IN-002',
+    kickKnee: '阈值_BR-KICK-001',
+    kickAsym: '阈值_BR-KICK-003',
+    cyclePitch: '阈值_BR-CYCLE-001'
+  };
+  var BREAST_CFG_TH = { ok: false, cfg: {} };
+
   function sixPhaseSetOf(st) { return st === 'back' ? BACK_PHASES : FREE_PHASES; }
 
   // 读表：逐阶段把 11 个阈值列存进 SIX_CFG[st].cfg[phase]；阶段名同步到阶段集
@@ -799,6 +816,27 @@
           minUniq: '阈值_有效周期最少阶段数'
         })[k]);
       });
+      // V0.363：判错阈值列（阈值_BR-…）逐列取第一个有效数字；任一列缺列 / 为空 / 非数字即整表回退。
+      BREAST_CFG_TH = { ok: false, cfg: {} };
+      var brHdr = tb.rows[tb.hdr] || [];
+      var brCfg = {};
+      Object.keys(BREAST_CFG_COLS).forEach(function (k) {
+        var name = BREAST_CFG_COLS[k];
+        var ci = brHdr.indexOf(name);
+        if (ci < 0) fail('判错阈值列缺失：' + name);
+        var hitVal = NaN;
+        for (var pi = 0; pi < mapped.length; pi++) {
+          var raw = phaseCfgCell(mapped[pi].row, { i: ci });
+          if (raw === '') continue;
+          var n = Number(raw);
+          if (!isFinite(n)) fail('第 ' + mapped[pi].rowNo + ' 行「' + name + '」不是数字：' + raw);
+          hitVal = n;
+          break;
+        }
+        if (!isFinite(hitVal)) fail('判错阈值列为空：' + name);
+        brCfg[k] = hitVal;
+      });
+      BREAST_CFG_TH = { ok: true, cfg: brCfg };
       STD_PHASES.forEach(function (p) {
         var hit = mapped.filter(function (x) { return x.key === p.key; })[0];
         if (hit) p.name = hit.name;
@@ -978,6 +1016,10 @@
     parts.push('thr:' + [PHASE_MIN_RUN, PHASE_GLIDE_ARM, PHASE_GLIDE_GAP, PHASE_OUT_GAP,
       PHASE_IN_BEND, PHASE_KICK_BEND, PHASE_UPRIGHT_DEG, PHASE_IN_RELEASE,
       PHASE_KICK_STRAIGHT, PHASE_MIN_SEG_SEC, PHASE_MIN_UNIQ].join(','));
+    // V0.363：判错阈值列纳入签名，改表后旧结果会提示「基于旧配置」
+    parts.push('brthr:' + (BREAST_CFG_TH.ok ? 'ok:' + Object.keys(BREAST_CFG_COLS).map(function (k) {
+      return BREAST_CFG_COLS[k] + '=' + BREAST_CFG_TH.cfg[k];
+    }).join(',') : 'default'));
     var d = c.cfg || DROWN_DEFAULT;
     parts.push('drowncfg:' + [d.judgeMode, d.minHoldSec, d.minStateSec, d.alertLeadSec].join(','));
     parts.push('override:' + (PHASE_OVERRIDE.active
@@ -1075,6 +1117,8 @@
         PHASE_CFG.strokes[st] = {
           ok: false, reason: (e && e.message) || String(e), version: '', warnings: []
         };
+        // 判错阈值随整表一起回退：不在表生效时保留上一次的配置值
+        if (st === 'breast') BREAST_CFG_TH = { ok: false, cfg: {} };
         PHASE_CFG.failures.push(PHASE_TABLE_LABEL[st] + '（' + PHASE_CFG.strokes[st].reason + '）');
       });
     });
@@ -1266,6 +1310,38 @@
     return viewClassOf(key) === 'bottom' ? 'bottom' : 'side';
   }
 
+  // ---- V0.363 蛙泳判错的「8 视角可判矩阵」
+  // 逐条规则显式列出可判视角，判定时直接查矩阵，不再经 side / other / bottom 三分类。
+  // 取值沿用 V0.362 的有效行为，不新增判据：
+  //   · 原来要求 side 的 → 水上斜侧 + 水下斜侧；
+  //   · 原来要求 bottom 的 → 水下正底；
+  //   · 原来没有视角守卫的 → 8 个视角全部可判；
+  //   · 两条 unsup（翻脚、手腿配合）按各自合理视角登记，但仍不参与判定。
+  var ALL_VIEWS = VIEWS.map(function (v) { return v.key; });
+  var RULE_VIEWS = {
+    'BR-GLIDE-001': ALL_VIEWS,
+    'BR-OUT-001': ['under-bottom'],
+    'BR-OUT-002': ALL_VIEWS,
+    'BR-IN-001': ALL_VIEWS,
+    'BR-IN-002': ['above-oblique', 'under-oblique'],
+    'BR-IN-003': ['above-oblique', 'under-oblique'],
+    'BR-KICK-001': ['above-oblique', 'under-oblique'],
+    'BR-KICK-002': ['under-oblique', 'under-bottom'],
+    'BR-KICK-003': ALL_VIEWS,
+    'BR-CYCLE-001': ['above-oblique', 'under-oblique']
+  };
+  function ruleViewAllows(id, viewKey) {
+    var arr = RULE_VIEWS[id];
+    return !!arr && arr.indexOf(viewKey) >= 0;
+  }
+  /** 不可判原因：写明该机位不在矩阵内，并列出本条规则的可判机位 */
+  function ruleViewReason(id, viewKey) {
+    var arr = RULE_VIEWS[id] || [];
+    return '「' + viewName(viewKey) + '」不在本条规则的可判机位内（可判：' +
+      arr.map(function (k) { return viewName(k); }).join('、') +
+      '），按 8 视角可判矩阵不作结论。';
+  }
+
   function loadStdViewMap() {
     var m = {};
     try {
@@ -1424,6 +1500,7 @@
   var judgeRunBtn = $('judgeRun');
   var judgeHint = $('judgeHint');
   var judgeNotice = $('judgeNotice');
+  var judgeRuleState = $('judgeRuleState');
   var judgeCoverage = $('judgeCoverage');
   var judgeViewNote = $('judgeViewNote');
   var judgeMeta = $('judgeMeta');
@@ -4354,11 +4431,11 @@
         : ('泳姿固定为' + strokeMeta(stKey).name + (strokeMeta(stKey).judge ? '' : '（判定规则未接入）')));
     stdBoundaryNote.hidden = !(stKey === 'fly' || stKey === 'free' || stKey === 'back');
     if (stKey === 'fly') {
-      stdBoundaryNote.textContent = '能力边界：蝶泳四段 phase 枚举已在规则库表 4 登记（entry / pull / exit / recovery）；判定规则仍为 draft / shadow、尚未完成校准，本页标注与判定结果只用于训练数据与人工复核，不输出正式判罚结论。';
+      stdBoundaryNote.textContent = '能力边界：蝶泳四段 phase 枚举已在规则库表 4 登记（entry / pull / exit / recovery）；判定规则仍为 draft / shadow、尚未完成校准，本页标注与判定结果只用于训练数据与人工复核，不作为竞赛裁决依据。';
     } else if (stKey === 'free') {
-      stdBoundaryNote.textContent = '能力边界：自由泳六段 phase 已在规则库表 1/表 4 登记（entry / catch / pull / push / exit / recovery）；15 类规则为 draft / shadow，阈值取标准标定与《自由泳阶段配置表》初值，未经批量样本验收，不输出正式判罚结论。';
+      stdBoundaryNote.textContent = '能力边界：自由泳六段 phase 已在规则库表 1/表 4 登记（entry / catch / pull / push / exit / recovery）；15 类规则为 draft / shadow，阈值取标准标定与《自由泳阶段配置表》初值，未经批量样本验收，不作为竞赛裁决依据。';
     } else if (stKey === 'back') {
-      stdBoundaryNote.textContent = '能力边界：仰泳六段 phase 已于 V0.304 在规则库表 4 整体登记（entry / catch / pull / push / exit / recovery）；15 类中 BK-PUSH-002 待扩展，其余为 draft / shadow，不输出正式判罚结论。';
+      stdBoundaryNote.textContent = '能力边界：仰泳六段 phase 已于 V0.304 在规则库表 4 整体登记（entry / catch / pull / push / exit / recovery）；15 类中 BK-PUSH-002 待扩展，其余为 draft / shadow，不作为竞赛裁决依据。';
     }
     renderStdGroupTabs();
     if (stdPhaseRows.dataset.stdId !== std.id) {
@@ -4632,7 +4709,7 @@
     if (stKey === 'free' || stKey === 'back') {
       stdPhaseNote.textContent = strokeMeta(stKey).name + '规范为六段（'
         + phasesOf(stKey).map(function (p) { return p.name; }).join(' / ')
-        + '）。V0.304 起可在下方逐段填写起止时间，保存后按第 1 组六段统计标定；判定为 draft / shadow，不输出正式判罚结论。';
+        + '）。V0.304 起可在下方逐段填写起止时间，保存后按第 1 组六段统计标定；判定为 draft / shadow，不作为竞赛裁决依据。';
       return;
     }
     if (stKey === 'fly') {
@@ -5227,24 +5304,33 @@
     return calib;
   }
 
+  /** 蛙泳阈值三层：标准动作标定值 → 《蛙泳阶段配置表》→ 内置初值；返回值带来源标记 */
   function deriveThresholds(std) {
     var st = std && std.stdCalib && std.stdCalib.stats ? std.stdCalib.stats : {};
-    function mk(calVal, fallback, lo, hi, text) {
+    // 配置表整表生效才用它；表未加载 / 校验失败时整表回退内置初值，不逐字段混合
+    var cfg = (PHASE_CFG.strokes.breast.ok && BREAST_CFG_TH.ok) ? BREAST_CFG_TH.cfg : null;
+    function mk(calVal, key, fallback, lo, hi, text) {
       if (calVal != null && isFinite(calVal)) {
-        return { v: clampNum(calVal, lo, hi), cal: true, text: text(clampNum(calVal, lo, hi)) };
+        var cv = clampNum(calVal, lo, hi);
+        return { v: cv, cal: true, cfg: false, src: 'std', text: text(cv) };
       }
-      return { v: fallback, cal: false, text: text(fallback) + '（初值，未标定）' };
+      var c = cfg ? cfg[key] : null;
+      if (c != null && isFinite(c)) {
+        var cc = clampNum(c, lo, hi);
+        return { v: cc, cal: false, cfg: true, src: 'cfg', text: text(cc) };
+      }
+      return { v: fallback, cal: false, cfg: false, src: 'init', text: text(fallback) + '（初值，未标定）' };
     }
     return {
-      glide: mk(st.glideRatio != null ? st.glideRatio * 0.60 : null, 12, 5, 20, function (v) { return '滑行占比 < ' + v.toFixed(0) + '%'; }),
-      outLat: mk(st.outWristLat != null ? st.outWristLat + 0.08 : null, 0.75, 0.50, 0.90, function (v) { return '腕横向位移 > ' + v.toFixed(2) + ' 肩宽'; }),
-      outDepth: mk(st.outWristDepth != null ? st.outWristDepth + 0.08 : null, 0.55, 0.25, 0.60, function (v) { return '腕低于肩 > ' + v.toFixed(2) + ' 肩宽'; }),
-      outElbow: mk(st.outElbowMin != null ? st.outElbowMin - 8 : null, 85, 70, 95, function (v) { return '外划肘角 < ' + v.toFixed(0) + '°'; }),
-      inReach: mk(st.inReach != null ? st.inReach - 0.12 : null, 0.35, 0.02, 0.40, function (v) { return '收手末前伸 < ' + v.toFixed(2) + ' 肩宽'; }),
-      inPitch: mk(st.inPitchPeak != null ? st.inPitchPeak + 5 : null, 35, 25, 40, function (v) { return '躯干俯仰峰值 > ' + v.toFixed(0) + '°'; }),
-      kickKnee: mk(st.kickKneeMin != null ? st.kickKneeMin - 8 : null, 40, 20, 45, function (v) { return '最小膝角 < ' + v.toFixed(0) + '°'; }),
-      kickAsym: mk(st.kickAsym != null ? st.kickAsym + 5 : null, 12, 8, 14, function (v) { return '左右膝角差 > ' + v.toFixed(0) + '°'; }),
-      cyclePitch: mk(st.cyclePitchRange != null ? st.cyclePitchRange + 6 : null, 25, 12, 28, function (v) { return '周期俯仰峰谷差 > ' + v.toFixed(0) + '°'; })
+      glide: mk(st.glideRatio != null ? st.glideRatio * 0.60 : null, 'glide', 12, 5, 20, function (v) { return '滑行占比 < ' + v.toFixed(0) + '%'; }),
+      outLat: mk(st.outWristLat != null ? st.outWristLat + 0.08 : null, 'outLat', 0.75, 0.50, 0.90, function (v) { return '腕横向位移 > ' + v.toFixed(2) + ' 肩宽'; }),
+      outDepth: mk(st.outWristDepth != null ? st.outWristDepth + 0.08 : null, 'outDepth', 0.55, 0.25, 0.60, function (v) { return '腕低于肩 > ' + v.toFixed(2) + ' 肩宽'; }),
+      outElbow: mk(st.outElbowMin != null ? st.outElbowMin - 8 : null, 'outElbow', 85, 70, 95, function (v) { return '外划肘角 < ' + v.toFixed(0) + '°'; }),
+      inReach: mk(st.inReach != null ? st.inReach - 0.12 : null, 'inReach', 0.35, 0.02, 0.40, function (v) { return '收手末前伸 < ' + v.toFixed(2) + ' 肩宽'; }),
+      inPitch: mk(st.inPitchPeak != null ? st.inPitchPeak + 5 : null, 'inPitch', 35, 25, 40, function (v) { return '躯干俯仰峰值 > ' + v.toFixed(0) + '°'; }),
+      kickKnee: mk(st.kickKneeMin != null ? st.kickKneeMin - 8 : null, 'kickKnee', 40, 20, 45, function (v) { return '最小膝角 < ' + v.toFixed(0) + '°'; }),
+      kickAsym: mk(st.kickAsym != null ? st.kickAsym + 5 : null, 'kickAsym', 12, 8, 14, function (v) { return '左右膝角差 > ' + v.toFixed(0) + '°'; }),
+      cyclePitch: mk(st.cyclePitchRange != null ? st.cyclePitchRange + 6 : null, 'cyclePitch', 25, 12, 28, function (v) { return '周期俯仰峰谷差 > ' + v.toFixed(0) + '°'; })
     };
   }
 
@@ -5729,7 +5815,6 @@
     var stdViewKey = viewKeyOf(std);
     var view = viewClassOf(itemViewKey);
     var stdView = viewClassOf(stdViewKey);
-    var viewLabel = view === 'side' ? '斜侧机位' : (view === 'bottom' ? '水底机位' : '「' + viewName(itemViewKey) + '」视角');
     var out = {
       stdId: std.id, stdName: std.name, stdSavedAt: std.savedAt || 0,
       ranAt: Date.now(), viewMode: item.viewMode, stdView: std.viewMode,
@@ -5807,6 +5892,7 @@
     // BR-GLIDE-001 滑行不足
     (function () {
       var v = th.glide;
+      if (!ruleViewAllows('BR-GLIDE-001', itemViewKey)) { setEntry('BR-GLIDE-001', 'na', ruleViewReason('BR-GLIDE-001', itemViewKey), null, v); return; }
       if (!cycles.length) { setEntry('BR-GLIDE-001', 'na', '未切出完整动作周期（至少 3 个阶段），无法计算滑行占比。', null, v); return; }
       var hits = [];
       cycles.forEach(function (cy) {
@@ -5835,7 +5921,7 @@
     // BR-OUT-001 划手过大
     (function () {
       var v = th.outLat;
-      if (view !== 'bottom') { setEntry('BR-OUT-001', 'na', viewLabel + '：横向外展沿视线方向被压缩，规范只作辅助判据，本次不出结论。', null, v); return; }
+      if (!ruleViewAllows('BR-OUT-001', itemViewKey)) { setEntry('BR-OUT-001', 'na', ruleViewReason('BR-OUT-001', itemViewKey) + '横向外展在该机位沿视线方向被压缩，规范只作辅助判据。', null, v); return; }
       var list = segsOf(2);
       if (!list.length) { setEntry('BR-OUT-001', 'na', '未切出外划（抱水与推水）阶段。', null, v); return; }
       var allIdx = [];
@@ -5874,6 +5960,7 @@
     // BR-OUT-002 划水过深
     (function () {
       var v = th.outDepth;
+      if (!ruleViewAllows('BR-OUT-002', itemViewKey)) { setEntry('BR-OUT-002', 'na', ruleViewReason('BR-OUT-002', itemViewKey), null, v); return; }
       var list = segsOf(2).concat(segsOf(3));
       if (!list.length) { setEntry('BR-OUT-002', 'na', '未切出外划 / 内划阶段。', null, v); return; }
       var allIdx = [];
@@ -5919,6 +6006,7 @@
     // BR-IN-001 收手不伸
     (function () {
       var v = th.inReach;
+      if (!ruleViewAllows('BR-IN-001', itemViewKey)) { setEntry('BR-IN-001', 'na', ruleViewReason('BR-IN-001', itemViewKey), null, v); return; }
       var list = segsOf(3);
       if (!list.length) { setEntry('BR-IN-001', 'na', '未切出收手收腿（内划）阶段。', null, v); return; }
       var hits = [];
@@ -5960,7 +6048,7 @@
     // BR-IN-002 换气抬头过高
     (function () {
       var v = th.inPitch;
-      if (view !== 'side') { setEntry('BR-IN-002', 'na', viewLabel + '无法判断躯干俯仰角（沿视线方向退化），不出结论。', null, v); return; }
+      if (!ruleViewAllows('BR-IN-002', itemViewKey)) { setEntry('BR-IN-002', 'na', ruleViewReason('BR-IN-002', itemViewKey) + '躯干俯仰角在该机位沿视线方向退化。', null, v); return; }
       var list = segsOf(3);
       if (!list.length) { setEntry('BR-IN-002', 'na', '未切出收手收腿（内划）阶段。', null, v); return; }
       var allIdx = [];
@@ -5998,7 +6086,7 @@
     // BR-KICK-001 收腿过大
     (function () {
       var v = th.kickKnee;
-      if (view !== 'side') { setEntry('BR-KICK-001', 'na', viewLabel + '双腿沿视线重叠，无法判断收膝角度，不出结论。', null, v); return; }
+      if (!ruleViewAllows('BR-KICK-001', itemViewKey)) { setEntry('BR-KICK-001', 'na', ruleViewReason('BR-KICK-001', itemViewKey) + '双腿在该机位沿视线重叠，无法判断收膝角度。', null, v); return; }
       var list = segsOf(4);
       if (!list.length) { setEntry('BR-KICK-001', 'na', '未切出蹬夹与滑行（蹬夹腿）阶段。', null, v); return; }
       var allIdx = [];
@@ -6046,6 +6134,7 @@
     // BR-KICK-003 蹬腿不对称
     (function () {
       var v = th.kickAsym;
+      if (!ruleViewAllows('BR-KICK-003', itemViewKey)) { setEntry('BR-KICK-003', 'na', ruleViewReason('BR-KICK-003', itemViewKey), null, v); return; }
       var list = segsOf(4);
       if (!list.length) { setEntry('BR-KICK-003', 'na', '未切出蹬夹与滑行（蹬夹腿）阶段。', null, v); return; }
       var allIdx = [];
@@ -6088,7 +6177,7 @@
     // BR-CYCLE-001 身体起伏过大
     (function () {
       var v = th.cyclePitch;
-      if (view !== 'side') { setEntry('BR-CYCLE-001', 'na', viewLabel + '无法判断躯干俯仰的周期起伏，不出结论。', null, v); return; }
+      if (!ruleViewAllows('BR-CYCLE-001', itemViewKey)) { setEntry('BR-CYCLE-001', 'na', ruleViewReason('BR-CYCLE-001', itemViewKey) + '躯干俯仰的周期起伏在该机位不可量。', null, v); return; }
       if (!cycles.length) { setEntry('BR-CYCLE-001', 'na', '未切出完整动作周期（至少 3 个阶段）。', null, v); return; }
       var hits = [];
       cycles.forEach(function (cy) {
@@ -6778,7 +6867,7 @@
       ranAt: Date.now(), viewMode: item.viewMode, stdView: std.viewMode,
       viewKey: itemViewKey, stdViewKey: stdViewKey, autoConf: av ? av.conf : null,
       entries: [], hits: [], notes: [
-        strokeMeta(stroke).name + '判定为 draft / shadow 规则：六段 phase 已按规范表 1/表 3 配置，阈值取“标准标定 > 阶段配置表 > 规范初值”，未经批量样本验收，不输出正式判罚结论。'
+        strokeMeta(stroke).name + '判定为 draft / shadow 规则：六段 phase 已按规范表 1/表 3 配置，阈值取“标准标定 > 阶段配置表 > 规范初值”，未经批量样本验收，不作为竞赛裁决依据。'
       ],
       sixPhases: [], overlapFrames: 0,
       coverage: { supported: [], unsupported: stroke === 'back' ? ['BK-PUSH-002'] : [] }
@@ -7489,7 +7578,7 @@
       ranAt: Date.now(), viewMode: item.viewMode, stdView: std.viewMode,
       viewKey: itemViewKey, stdViewKey: stdViewKey, autoConf: av ? av.conf : null,
       entries: [], hits: [], notes: [
-        '蝶泳判定为 draft / shadow 规则：四段 phase 枚举已在规则库表 4 登记（entry / pull / exit / recovery），但规则尚未完成校准，不输出正式判罚结论，只用于训练数据与人工复核。'
+        '蝶泳判定为 draft / shadow 规则：四段 phase 枚举已在规则库表 4 登记（entry / pull / exit / recovery），但规则尚未完成校准，不作为竞赛裁决依据，只用于训练数据与人工复核。'
       ],
       flyPhases: [], overlapFrames: 0,
       coverage: { supported: [], unsupported: ['BF-EXIT-003'] }
@@ -7975,7 +8064,7 @@
     // 球类没有判错规则：只做骨骼识别，结果区固定标注，不伪造判罚
     if (playerRuleNote) {
       playerRuleNote.hidden = !isBall;
-      playerRuleNote.textContent = isBall ? BALL_NO_RULE + '；本页只展示识别结果，不做判罚。' : '';
+      playerRuleNote.textContent = isBall ? BALL_NO_RULE + '；本页只展示识别结果，不作裁决。' : '';
     }
     // 进入播放器时重置上一次的失败提示；若 9 秒内仍无任何画面数据，则按缓存失效提示
     clearTimeout(openPlayerGuard);
@@ -8077,7 +8166,7 @@
 
   // ---------------------------------------------------------------- 判错面板
   var COVERAGE_TEXT = '本次覆盖 8/10 类错误：滑行不足（BR-GLIDE-001）、划手过大（BR-OUT-001）、划水过深（BR-OUT-002）、收手不伸（BR-IN-001）、换气抬头过高（BR-IN-002）、收腿过大（BR-KICK-001）、蹬腿不对称（BR-KICK-003）、身体起伏过大（BR-CYCLE-001）。暂不支持：手腿配合（BR-IN-003，需重叠分段能力）、翻脚（外翻不足或踝未勾起；BR-KICK-002，指标字典缺踝关节角 / 外翻角）。';
-  var FLY_COVERAGE = '蝶泳覆盖 13 类（draft / shadow；四段 phase 枚举已登记，规则未完成校准，不输出正式判罚结论）：可判 8 类（BF-ENTRY-001、BF-ENTRY-002、BF-PULL-001、BF-PULL-002、BF-PULL-003、BF-EXIT-001、BF-RECOVERY-002、BF-CYCLE-001）；部分覆盖 4 类（BF-PULL-004、BF-EXIT-002、BF-EXIT-004、BF-RECOVERY-001，依据派生指标）；暂不支持 1 类（BF-EXIT-003，缺踝关节角 / 跖屈角指标）。阈值优先由标准视频统计量标定，缺失回退“初值，未标定”。';
+  var FLY_COVERAGE = '蝶泳覆盖 13 类（draft / shadow；四段 phase 枚举已登记，规则未完成校准，不作为竞赛裁决依据）：可判 8 类（BF-ENTRY-001、BF-ENTRY-002、BF-PULL-001、BF-PULL-002、BF-PULL-003、BF-EXIT-001、BF-RECOVERY-002、BF-CYCLE-001）；部分覆盖 4 类（BF-PULL-004、BF-EXIT-002、BF-EXIT-004、BF-RECOVERY-001，依据派生指标）；暂不支持 1 类（BF-EXIT-003，缺踝关节角 / 跖屈角指标）。阈值优先由标准视频统计量标定，缺失回退“初值，未标定”。';
   var DROWN_COVERAGE = '溺水判定：按《溺水阶段配置表》驱动的最简口径——满足判定口径且连续水下达到阈值即判溺水；规范 10 类事件仍未接入，结论不等同于规范判定。整框水下观察值（累计 / 最长连续）与判定结论分区展示。';
 
   function fmtT(t) { return Number(t || 0).toFixed(2) + 's'; }
@@ -8159,7 +8248,7 @@
     if (!item || item.sport) { judgePanel.hidden = true; return; }
     setJudgeNotice(null);
     judgePanel.hidden = false;
-    judgeRunBtn.textContent = '开始判错';
+    judgeRunBtn.textContent = '开始辅助核查';
     if (isDrownRec(item)) {
       judgeRunBtn.textContent = '运行溺水判定';
       var dav = ensureAutoView(item);
@@ -8204,6 +8293,12 @@
       return s.annotated && s.status === 'ready' && !isDrownRec(s) && strokeOf(s) === stKey;
     });
     judgeCoverage.textContent = sm.key === 'fly' ? FLY_COVERAGE : (sm.key === 'breast' ? COVERAGE_TEXT : '');
+    // V0.363：蛙泳固定状态条。蛙泳代码里 draft:false，不能依赖 draft 分支，这里直接固定显示；
+    // 其他泳姿原有 draft 提示（judgeHint / 标准库能力边界）保持不变。
+    if (judgeRuleState) {
+      judgeRuleState.hidden = sm.key !== 'breast';
+      judgeRuleState.textContent = '规则状态：draft｜阈值未校准｜非竞赛裁决';
+    }
 
     // 自动判视角：待判视频没有视角选择入口，识别完成后由关键点 + 水面边缘判定
     var avAuto = ensureAutoView(item);
@@ -8305,8 +8400,8 @@
     } else {
       stdPick.value = '';
     }
-    judgeHint.textContent = '选择一条标准动作后点「开始判错」。' +
-      (sm.draft ? sm.name + '结果为 draft / shadow：阶段枚举已登记，规则未完成批量验收，不得作为正式判罚结论。' : '判定只覆盖上方列出的错误类型。');
+    judgeHint.textContent = '选择一条标准动作后点「开始辅助核查」。' +
+      (sm.draft ? sm.name + '结果为 draft / shadow：阶段枚举已登记，规则未完成批量验收，不得作为竞赛裁决结论。' : '判定只覆盖上方列出的错误类型。');
     if (item && item.judge && item.judge.stroke === stKey) renderJudgeResult(item);
     else {
       judgeBadge.textContent = '未判定';
@@ -9240,8 +9335,11 @@
 
     var html = '<div class="coach-panel">' +
       '<div class="coach-head"><div class="coach-head-main">' +
-      '<span class="coach-title">本趟课评 · 错在哪 / 差多少 / 练什么</span>' +
-      '<span class="coach-sub">' + escapeHtml(headSub) + '</span></div>' + tag + '</div>';
+      '<span class="coach-title">动作问题提示（校准版）</span>' +
+      '<span class="coach-sub">' + escapeHtml(headSub) + '</span></div>' +
+      '<button type="button" class="btn btn-ghost coach-run" data-coach-run ' +
+        'title="用当前比对标准重新分析本趟视频（与页面上方「开始辅助核查」同一动作，不新增判定逻辑）">开始动作分析</button>' +
+      '<span class="coach-verdict">疑似错误 · 建议教练复核</span>' + tag + '</div>';
     if (ai && ai.status === 'error') {
       html += '<div class="coach-note is-error">大模型调用失败，已退回模板：' +
         (ai.code ? '[' + escapeHtml(ai.code) + '] ' : '') + escapeHtml(ai.error) + '</div>';
@@ -9255,7 +9353,7 @@
       var aiItem = aiItems && aiItems[g.id];
       var why = aiItem ? aiItem.why : tpl.why;
       var drill = aiItem ? aiItem.drill : tpl.drill;
-      var src = e.calibrated ? '标准标定' : (e.cfg ? '阶段配置表' : '规范初值（未标定）');
+      var src = e.calibrated ? '标准标定' : (e.cfg ? '配置表（未标定）' : '规范初值（未标定）');
       var srcLabel = '模型生成';
       var srcClass = 'is-ai';
       var srcTitle = aiItems ? '由 ' + aiLabel + ' 生成' : '';
@@ -9374,8 +9472,10 @@
     var unsupN = j.coverage && j.coverage.unsupported ? j.coverage.unsupported.length : (j.stroke === 'fly' ? 1 : 2);
     var totalN = j.entries ? j.entries.length : 10;
     var naLimit = totalN - unsupN;
-    judgeBadge.textContent = sum.hitSegments ? '命中 ' + sum.hitSegments + ' 段 · ' + sum.hitTypes + ' 类' :
-      (sum.naTypes >= naLimit ? '不可判' : '未发现错误');
+    // V0.363 对外演示口径：命中不再写成结论式，改为「疑似问题 · 供人工复核」
+    judgeBadge.textContent = sum.hitSegments
+      ? '疑似问题 · 供人工复核（' + sum.hitSegments + ' 段 · ' + sum.hitTypes + ' 类）'
+      : (sum.naTypes >= naLimit ? '不可判' : '未发现疑似问题');
     judgeBadge.className = 'judge-badge ' + (sum.hitSegments ? 'hit' : (sum.naTypes >= naLimit ? '' : 'ok'));
 
     var stdNow = findStd(j.stdId);
@@ -9410,7 +9510,7 @@
         (e.coverage === 'partial' ? '<span class="judge-cov">部分覆盖</span>' : '') +
         '<span class="judge-status ' + e.status + '">' + statusLabel(e.status) + '</span>' +
         (e.threshold ? '<span class="judge-thr">阈值：<b>' + escapeHtml(e.threshold) + '</b> · ' +
-          (e.calibrated ? '标准标定' : (e.cfg ? '配置表' : '初值，未标定')) + '</span>' : '') +
+          (e.calibrated ? '标准标定' : (e.cfg ? '配置表（未标定）' : '初值，未标定')) + '</span>' : '') +
         '</div>';
       if (e.status === 'na' || e.status === 'unsup') {
         html += '<div class="judge-reason">' + escapeHtml(e.reason) + '</div>';
@@ -9430,6 +9530,13 @@
       html += '</div>';
     });
     judgeList.innerHTML = html;
+    // V0.363：教练课评面板的「开始动作分析」只是同一判定入口的重复触发点，不新增任何判定逻辑
+    var coachRun = judgeList.querySelector('[data-coach-run]');
+    if (coachRun) {
+      coachRun.addEventListener('click', function () {
+        if (judgeRunBtn && !judgeRunBtn.disabled) judgeRunBtn.click();
+      });
+    }
   }
 
   // ---------------------------------------------------------------- 水下时长
@@ -12622,7 +12729,7 @@
           phaseMeta.textContent = '';
           phaseNote.textContent = fj && fj.phaseReason
             ? (fj.phaseReason + ' 未生成阶段，也不画错误框；可换一段包含完整蝶泳周期的素材后重新判定。')
-            : '蝶泳暂无独立自动分段（V0.3 分段只覆盖蛙泳）。请先在上方「比对标准」选择一条蝶泳标准，点「开始判错」；判定完成后这里按逐周期 DTW 显示影子分段，四段名称取自《蝶泳阶段配置表》。只描述阶段，不作正式判定。';
+            : '蝶泳暂无独立自动分段（V0.3 分段只覆盖蛙泳）。请先在上方「比对标准」选择一条蝶泳标准，点「开始辅助核查」；判定完成后这里按逐周期 DTW 显示影子分段，四段名称取自《蝶泳阶段配置表》。只描述阶段，不作正式判定。';
           return;
         }
         var totalF = res.times && res.count ? res.times[res.count - 1] : (res.duration || 1);
@@ -12654,7 +12761,7 @@
           ' · overlap_frames 合计 ' + (fj.overlapFrames || 0);
         phaseNote.textContent = '影子分段：多信号切周期（腕前伸为主、肘角兜底、躯干俯仰校验），逐周期用带宽约束 DTW 把标准四段边界映射到待判帧，' +
           '尺度无关特征（归一化关节角 + 相对躯干位置），缺失点按置信度掩码跳过；pull 与 exit 允许重叠并登记 overlap_frames。' +
-          '四段枚举已在规则库登记，但该分段仍是影子分段，只用于 draft / shadow 与训练数据，不产出正式判罚结论。';
+          '四段枚举已在规则库登记，但该分段仍是影子分段，只用于 draft / shadow 与训练数据，不产出竞赛裁决结论。';
         return;
       }
       if (stKey === 'free' || stKey === 'back') {
@@ -12668,7 +12775,7 @@
           phaseNote.textContent = sj && sj.phaseReason
             ? (sj.phaseReason + ' 未生成阶段，也不画错误框；可换一段包含完整周期的素材后重新判定。')
             : sm.name + '暂无独立自动分段。请先在上方「比对标准」选择一条已标注六段的' + sm.name +
-              '标准，点「开始判错」；判定完成后这里按逐周期 DTW 显示六段影子分段（' +
+              '标准，点「开始辅助核查」；判定完成后这里按逐周期 DTW 显示六段影子分段（' +
               sdefs.map(function (x) { return x.name; }).join('→') + '）。只描述阶段，不作正式判定。';
           return;
         }
@@ -12698,7 +12805,7 @@
         phaseMeta.textContent = '共 ' + sph.length + ' 段 · ' +
           (sj && sj.phaseSrc === 'dtw' ? '逐周期 DTW' : (nDtwS ? 'DTW ' + nDtwS + ' 段 + 占比兜底' : '占比映射'));
         phaseNote.textContent = '六段影子分段：多信号切周期（腕前伸为主、肘角兜底），逐周期用带宽约束 DTW 把标准六段边界映射到待判帧；' +
-          '阶段名称取自《' + sm.name + '阶段配置表》。该分段仅用于 draft / shadow 与训练数据，不产出正式判罚结论。';
+          '阶段名称取自《' + sm.name + '阶段配置表》。该分段仅用于 draft / shadow 与训练数据，不产出竞赛裁决结论。';
         return;
       }
       phaseMeta.textContent = '';
@@ -14603,6 +14710,11 @@
       viewKeyOf: viewKeyOf,
       viewClassOf: viewClassOf,
       views: VIEWS,
+      ruleViews: RULE_VIEWS,
+      ruleViewAllows: ruleViewAllows,
+      breastThresholdCfg: function () {
+        return { ok: !!BREAST_CFG_TH.ok, cfg: BREAST_CFG_TH.cfg, tableOk: !!PHASE_CFG.strokes.breast.ok, sig: PHASE_CFG.sig };
+      },
       judgeViewOfItem: judgeViewOfItem,
       judgeDiag: function (item) {
         var it = item || activeItem();
