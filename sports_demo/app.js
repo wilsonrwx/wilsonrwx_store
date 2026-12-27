@@ -166,6 +166,8 @@
   var activeStdId = null;  // 标准编辑器当前打开的标准
   var stdEdit = null;      // { phases: {entry:{s,e},...}, viewMode }
   var pendingKind = 'judge'; // 下一次选择文件的入库位置
+  var pendingDrownCat = '';  // V0.371：选择文件时所在溺水分类（正确/错误）
+  var pendingDrownMedium = ''; // 水上 / 水下；原溺水页与标准库为空
   var stdLastTime = -1;
   var stdLastCW = 0, stdLastCH = 0;
   var stdOverlayBox = { w: 0, h: 0, dpr: 1, left: 0, top: 0 };
@@ -1268,6 +1270,50 @@
   }
   var curEntry = loadEntry();
 
+  // ---- V0.371 防溺水分类入口：正确视频 / 错误视频 × 水上视角 / 水下视角
+  // 只做列表筛选与入库标记（记录多两个字段），判定口径、水面识别、溺水时长与告警逻辑全部沿用原实现。
+  // 旧记录没有这两个字段，只在「防溺水」主页按原样显示，不受影响。
+  var DROWN_CATS = [
+    { key: 'correct', name: '正确视频' },
+    { key: 'wrong', name: '错误视频' }
+  ];
+  var DROWN_CAT_MEDIA = [
+    { key: 'above', name: '水上视角' },
+    { key: 'under', name: '水下视角' }
+  ];
+  var drownFocus = '';   // '' = 原溺水页；'correct' / 'correct:above' / 'wrong:under' …
+  function drownFocusParts() {
+    var parts = String(drownFocus || '').split(':');
+    return { cat: parts[0] || '', medium: parts[1] || '' };
+  }
+  function drownCatName(k) {
+    for (var i = 0; i < DROWN_CATS.length; i++) if (DROWN_CATS[i].key === k) return DROWN_CATS[i].name;
+    return '';
+  }
+  function drownMediaName(k) {
+    for (var i = 0; i < DROWN_CAT_MEDIA.length; i++) if (DROWN_CAT_MEDIA[i].key === k) return DROWN_CAT_MEDIA[i].name;
+    return '';
+  }
+  /** 记录的类别标签：正确视频 · 水上视角（旧记录无标记时返回空串） */
+  function drownCatLabel(cat, medium) {
+    var cn = drownCatName(cat);
+    if (!cn) return '';
+    var mn = drownMediaName(medium);
+    return mn ? cn + ' · ' + mn : cn;
+  }
+  function drownFocusLabel() {
+    var p = drownFocusParts();
+    return drownCatLabel(p.cat, p.medium);
+  }
+  /** 当前分类页是否收下这条记录（旧记录无标记，只在主页显示） */
+  function inDrownFocus(it) {
+    var p = drownFocusParts();
+    if (!p.cat) return true;
+    if (!isDrownRec(it) || it.drownCat !== p.cat) return false;
+    if (p.medium && it.drownMedium !== p.medium) return false;
+    return true;
+  }
+
   // ---- V0.281 视角分层：标准动作库按 8 个视角入库；待判视频由系统自动判定视角
   var VIEWS = [
     { key: 'above-oblique', name: '水上斜侧', medium: 'above', orient: 'oblique' },
@@ -1450,6 +1496,9 @@
   var uploadBtnJudge2 = $('uploadBtnJudge2');
   var judgeCount = $('judgeCount');
   var judgeBoundary = $('judgeBoundary');
+  // V0.371：溺水分类页的标题与面包屑
+  var judgeListTitle = $('judgeListTitle');
+  var viewCrumb = $('viewCrumb');
   var stdView = $('stdView');
   var ballView = $('ballView');
   var progressView = $('progressView');   // V0.359 进度比对（占位页）
@@ -3017,6 +3066,9 @@
           // 球类项目不写游泳泳姿字段，避免把当前泳姿带进独立 store
           stroke: item.sport ? '' : (item.scene === 'drown' ? '' : (item.stroke || curEntry)),
           scene: item.scene || '',
+          // V0.371：溺水分类标记（正确/错误 × 水上/水下），旧记录不写即空串
+          drownCat: item.drownCat || '',
+          drownMedium: item.drownMedium || '',
           legacyStroke: item.sport ? false : !!item.legacyStroke,
           thumb: item.thumb || '',
           failReason: item.failReason || '',
@@ -3113,6 +3165,8 @@
                   status: ready ? 'ready' : 'failed',
                   failReason: ready ? '' : (blobOk ? (row.failReason || '旧数据') : '本地缓存已失效，请重新上传'),
                   scene: row.scene || '',
+                  drownCat: row.drownCat || '',
+                  drownMedium: row.drownMedium || '',
                   stroke: row.scene === 'drown' ? '' : (row.stroke || 'breast'),
                   legacyStroke: row.scene !== 'drown' && !row.stroke,
                   thumb: row.thumb || '',
@@ -3554,13 +3608,10 @@
     if (mOk) return curTab === 'std' && navSrc === 'ref' && mOk[1] === curEntry;
     if (id === 'std' || id === 'judge') return id === curTab;
     if (id === 'drown') return curEntry === 'drown';
+    var dc = /^drown:(correct|wrong)$/.exec(id);
+    if (dc) return drownFocusParts().cat === dc[1];
     var m = /^(std|judge):([a-z]+)$/.exec(id);
     if (m) return m[1] === curTab && m[2] === curEntry;
-    m = /^drown:(above|under)$/.exec(id);
-    if (m) {
-      var vm = viewMeta(curTab === 'std' ? stdViewSel : curJudgeView);
-      return curEntry === 'drown' && !!vm && vm.medium === m[1];
-    }
     m = /^ball:([a-z]+)(?::(std|judge))?$/.exec(id);
     if (m) {
       if (curTab !== 'ball' || ballSel.sport !== m[1]) return false;
@@ -3631,6 +3682,19 @@
     return { counts: counts, unknown: unknownN };
   }
 
+  /** V0.371：某个溺水分类（正确/错误，可选水上/水下）下的记录数，只用于导航角标 */
+  function drownFocusCount(cat, medium) {
+    if (!cat) return 0;
+    var n = 0;
+    items.forEach(function (it) {
+      if (entryOf(it) !== 'drown') return;
+      if (it.drownCat !== cat) return;
+      if (medium && it.drownMedium !== medium) return;
+      n++;
+    });
+    return n;
+  }
+
   /** 一个节点行：展开箭头 + 名称（+ 条目数 / 建设中标记） */
   function navRow(o) {
     var cls = 'mm-row';
@@ -3655,6 +3719,7 @@
     if (o.ballDir) attrs += ' data-mm-bdir="' + o.ballDir + '"';
     if (o.ballView) attrs += ' data-mm-bview="' + o.ballView + '"';
     if (o.entry) attrs += ' data-mm-entry="' + o.entry + '"';
+    if (o.drownFocus) attrs += ' data-mm-drown="' + o.drownFocus + '"';
     if (o.media) attrs += ' data-mm-media="' + o.media + '"';
     if (o.src) attrs += ' data-nav-src="' + o.src + '"';
     var label = '<button type="button" class="mm-label"' + attrs +
@@ -3854,7 +3919,57 @@
     var refOn = !drownOn && (onStd || onJudge) && navSrc === 'ref';
     var trainOn = !drownOn && (onStd || onJudge) && navSrc === 'train';
 
-    html += mmRootLeaf('防溺水', 'judge', 'drown', drownOn);
+    // V0.371：防溺水是「主体 + 右侧箭头」的拆分节点：
+    // 点主体仍进原溺水页，右侧箭头只负责展开 / 收起分类子树。
+    // 分类子树：正确视频 / 错误视频 → 水上视角 / 水下视角，四个入口共用原溺水页的上传、
+    // 水平面判断、溺水时长设定与告警，只按记录上的分类标记筛选列表。
+    function mmRootSplit(id, name, open, on, kids, tab, entry) {
+      return '<div class="mm-root mm-root-split' + (open ? ' is-open' : '') + (on ? ' is-on' : '') + '">' +
+        '<button type="button" class="mm-root-hit"' + (on ? ' aria-current="true"' : '') +
+        ' data-mm-tab="' + tab + '" data-mm-entry="' + entry + '">' +
+        '<span class="mm-root-mark" aria-hidden="true"></span>' +
+        '<span class="mm-name">' + name + '</span>' +
+        (on ? '<span class="mm-root-cur">当前</span>' : '') +
+        '</button>' +
+        '<button type="button" class="mm-root-caret-btn" data-mm-toggle="' + id + '"' +
+        ' aria-expanded="' + (open ? 'true' : 'false') + '"' +
+        ' aria-label="' + (open ? '收起' : '展开') + '「' + name + '」">' +
+        '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
+        '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button></div>' +
+        (open && kids ? '<div class="mm-kids mm-kids-root">' + kids + '</div>' : '');
+    }
+
+    var drownOpen = navIsOpen('drown');
+    var drownKids = '';
+    if (drownOpen) {
+      var dFp = drownFocusParts();
+      DROWN_CATS.forEach(function (cat) {
+        var cid = 'drown:' + cat.key;
+        var cOpen = navIsOpen(cid);
+        var cOn = dFp.cat === cat.key;
+        var viewKids = '';
+        if (cOpen) {
+          DROWN_CAT_MEDIA.forEach(function (md) {
+            viewKids += navNode(navRow({
+              name: md.name, tab: 'judge', entry: 'drown', drownFocus: cat.key + ':' + md.key,
+              on: cOn && dFp.medium === md.key,
+              count: drownFocusCount(cat.key, md.key)
+            }));
+          });
+        }
+        drownKids += navNode(
+          navRow({
+            id: cid, name: cat.name, tab: 'judge', entry: 'drown', drownFocus: cat.key,
+            openId: cid, branch: true, open: cOpen,
+            on: cOn && (!cOpen || !dFp.medium), path: cOn,
+            count: drownFocusCount(cat.key, '')
+          }),
+          viewKids
+        );
+      });
+    }
+
+    html += mmRootSplit('drown', '防溺水', drownOpen, drownOn && !drownFocus, drownKids, 'judge', 'drown');
     html += mmRootBranch('ref', '裁判辅助', refOpen, refOn, refKids);
     html += mmRootBranch('train', '培训', trainOpen, trainOn, trainKids);
     html += mmRootLeaf('摄像头', 'camera', '', curTab === 'camera');
@@ -3934,7 +4049,9 @@
     html += ballRootHtml;
 
     if (curTab === 'judge') {
-      html += '<p class="nav-hint">按系统自动识别视角归档；判定始终用视频自身识别结果，切节点不改变判定视角</p>';
+      html += '<p class="nav-hint">' + (drownFocus
+        ? '溺水分类只按上传时登记的类别归档；播放、水面判断与告警沿用溺水页'
+        : '按系统自动识别视角归档；判定始终用视频自身识别结果，切节点不改变判定视角') + '</p>';
     }
     // 内容不变就不重建，避免展开/滚动的抖动
     if (navTree.innerHTML !== html) navTree.innerHTML = html;
@@ -4012,15 +4129,18 @@
     // 展开箭头（以及“中心主题 / 游泳”整行）只开合，不切换内容
     var toggle = t.closest('[data-mm-toggle]');
     if (toggle) { navToggleNode(toggle.getAttribute('data-mm-toggle')); return; }
-    // V0.359：顶层节点（防溺水）是按钮而非 .mm-label 行，单独接一层
-    var rootTabNode = t.closest('.mm-root[data-mm-tab]');
+    // V0.359：顶层节点（防溺水 / 摄像头）是按钮而非 .mm-label 行，单独接一层
+    var rootTabNode = t.closest('.mm-root-hit[data-mm-tab], .mm-root[data-mm-tab]');
     if (rootTabNode) {
       var rootTab = rootTabNode.getAttribute('data-mm-tab');
       var rootEntry = rootTabNode.getAttribute('data-mm-entry') || '';
       navSrc = 'none';
+      // 点主体 = 回到未分类的原溺水页（分类子树只影响筛选，不影响数据）
+      drownFocus = '';
       if (rootTab && rootTab !== curTab) setTab(rootTab);
       if (rootEntry === 'drown' && curEntry !== 'drown') switchStroke('drown');
       renderNav();
+      render();
       return;
     }
     var label = t.closest('.mm-label');
@@ -4030,6 +4150,7 @@
     var view = label.getAttribute('data-mm-view') || '';
     var entry = label.getAttribute('data-mm-entry') || '';
     var media = label.getAttribute('data-mm-media') || '';
+    var drownFocusAttr = label.getAttribute('data-mm-drown') || '';
     var openId = label.getAttribute('data-mm-open') || '';
     var sport = label.getAttribute('data-mm-sport') || '';
     var bdir = label.getAttribute('data-mm-bdir') || '';
@@ -4046,6 +4167,20 @@
       navSetOpen('ball:' + ballSel.sport, true);
       if (bdir) navSetOpen('ball:' + ballSel.sport + ':' + bdir, true);
       if (curTab !== 'ball') setTab('ball'); else render();
+      return;
+    }
+
+    // V0.371：溺水分类入口（正确/错误视频 × 水上/水下视角）：只切筛选，页面与能力全部复用
+    if (drownFocusAttr) {
+      drownFocus = drownFocusAttr;
+      navSrc = 'none';
+      navSetOpen('drown', true);
+      if (openId) navSetOpen(openId, true);
+      if (tab && tab !== curTab) setTab(tab);
+      if (curEntry !== 'drown') switchStroke('drown');
+      if (activeId) closePlayer();
+      renderNav();
+      render();
       return;
     }
 
@@ -4069,6 +4204,7 @@
     toolbar.hidden = false;
     var isStd = curTab === 'std';
     var isSpec = curTab === 'spec';
+    if (viewCrumb) viewCrumb.hidden = true;
     renderNav();
     syncCameraView();
     // V0.359：进度比对是独立占位页，只切显隐，不读也不改游泳 / 球类的数据与判定状态
@@ -4125,25 +4261,46 @@
 
     var sm = entryMeta(curEntry);
     var isDrown = sm.key === 'drown';
+    // V0.371：溺水分类页（正确/错误视频 × 水上/水下视角）只按记录上的分类标记筛选，
+    // 不再叠视角页签；点「防溺水」主体回到的原溺水页逻辑保持原样。
+    var dFp = (isDrown && !isStd) ? drownFocusParts() : { cat: '', medium: '' };
     var entryItems = items.filter(function (it) { return entryOf(it) === curEntry; });
+    var scopeItems = dFp.cat ? entryItems.filter(inDrownFocus) : entryItems;
     ensureJudgeView();
-    var filtered = entryItems.filter(function (it) { return inJudgeView(it); });
+    var filtered = dFp.cat ? scopeItems : scopeItems.filter(function (it) { return inJudgeView(it); });
     var has = filtered.length > 0;
-    var hasEntry = entryItems.length > 0;
+    var hasEntry = scopeItems.length > 0;
     emptyState.hidden = isStd || has;
     workspace.hidden = isStd || !has;
 
     var viewLabel = curJudgeView === 'unknown' ? '无法判断视角' : viewName(curJudgeView);
+    var focusLabel = dFp.cat ? drownFocusLabel() : '';
+    if (focusLabel && viewCrumb) {
+      viewCrumb.innerHTML = '<span>防溺水</span><span class="vc-sep">/</span>' +
+        '<span>' + escapeHtml(drownCatName(dFp.cat)) + '</span>' +
+        (dFp.medium
+          ? '<span class="vc-sep">/</span><b>' + escapeHtml(drownMediaName(dFp.medium)) + '</b>'
+          : '');
+      viewCrumb.hidden = false;
+    }
     emptyTitle.textContent = !hasEntry
-      ? (isDrown ? '请上传溺水事件视频' : '请上传' + sm.name + '待判视频')
-      : (isDrown ? '该视角暂无溺水视频' : '「' + viewLabel + '」视角暂无' + sm.name + '待判视频');
+      ? (isDrown
+        ? (focusLabel ? '请上传「' + focusLabel + '」溺水视频' : '请上传溺水事件视频')
+        : '请上传' + sm.name + '待判视频')
+      : (isDrown
+        ? (focusLabel ? '「' + focusLabel + '」暂无溺水视频' : '该视角暂无溺水视频')
+        : '「' + viewLabel + '」视角暂无' + sm.name + '待判视频');
     emptySub.textContent = !hasEntry
       ? (isDrown
-        ? '上传后可查看视频并按状态区间入库；溺水判定规则尚未接入，本轮只展示观察值，不输出判错结论。'
+        ? (focusLabel
+          ? '上传后按「' + focusLabel + '」标记入库，只在本分类显示；旧溺水记录仍留在「防溺水」主页，不受影响。'
+          : '上传后可查看视频并按状态区间入库；溺水判定规则尚未接入，本轮只展示观察值，不输出判错结论。')
         : (sm.judge
           ? '上传后选择一条已标注的' + sm.name + '标准进行比对，输出错误段与红框。'
           : sm.name + '暂未接入判定规则；可先上传视频按泳姿归档，规则接入后再判定。'))
-      : '该视频会被系统自动归入识别出的视角页签；切页签不改变判定视角。';
+      : (focusLabel
+        ? '该分类列表只按上传时登记的类别归档；播放、水面判断、溺水时长与告警沿用溺水页。'
+        : '该视频会被系统自动归入识别出的视角页签；切页签不改变判定视角。');
     emptyCover.textContent = isDrown
       ? '能力边界：溺水判定规则未接入，待《溺水动作标注规范》与规则库登记后启用。已具备的前置能力：整框水下判定、水面识别、水下时长、超时提醒；这些只是可解释观察值，不是判错结论。'
       : (sm.key === 'fly' ? FLY_COVERAGE
@@ -4155,17 +4312,30 @@
               : '能力边界：' + sm.name + '尚无判定规则，上传后不会输出判错结论。'))));
     // 上传按钮与标准动作库同位置同结构：空状态在说明下方，有列表时在列表头右侧
     var viewPhrase = curJudgeView === 'unknown' ? '' : '「' + viewLabel + '」';
-    uploadBtnEmpty.textContent = '上传' + viewPhrase + (isDrown ? '溺水待判视频' : '待判视频');
+    uploadBtnEmpty.textContent = '上传' + (focusLabel
+      ? '「' + focusLabel + '」溺水视频'
+      : (viewPhrase + (isDrown ? '溺水待判视频' : '待判视频')));
     if (uploadBtnJudge2) {
-      uploadBtnJudge2.textContent = viewPhrase ? '上传到' + viewPhrase : '上传待判视频';
-      uploadBtnJudge2.title = '上传后按系统自动识别视角归档';
+      uploadBtnJudge2.textContent = focusLabel
+        ? '上传「' + focusLabel + '」视频'
+        : (viewPhrase ? '上传到' + viewPhrase : '上传待判视频');
+      uploadBtnJudge2.title = focusLabel
+        ? '按当前分类入库（正确/错误 · 水上/水下）'
+        : '上传后按系统自动识别视角归档';
     }
     if (judgeCount) {
-      judgeCount.textContent = has ? '共 ' + filtered.length + ' 条 · ' + sm.name + ' · ' + viewLabel : '';
+      judgeCount.textContent = has
+        ? '共 ' + filtered.length + ' 条 · ' + (focusLabel || (sm.name + ' · ' + viewLabel))
+        : '';
     }
     if (judgeBoundary) {
-      judgeBoundary.textContent = has ? '按自动识别视角归档；判定始终用视频自身识别结果' : '';
+      judgeBoundary.textContent = has
+        ? (focusLabel
+          ? '按上传时登记的类别归档；水平面判断、溺水时长与告警沿用溺水页'
+          : '按自动识别视角归档；判定始终用视频自身识别结果')
+        : '';
     }
+    if (judgeListTitle) judgeListTitle.textContent = focusLabel || '待判视频';
 
     if (isStd) {
       if (activeStdId) renderStdEditor();
@@ -4224,6 +4394,9 @@
           statusText + '</span><span class="dot"></span><span>' + fmtDuration(item.duration || 0) + '</span>' +
           (item.size ? '<span class="dot"></span><span>' + fmtSize(item.size) + '</span>' : '') +
           '<span class="dot"></span><span>' + escapeHtml(viewText) + '</span>' +
+          (item.drownCat
+            ? '<span class="dot"></span><span>' + escapeHtml(drownCatLabel(item.drownCat, item.drownMedium)) + '</span>'
+            : '') +
           (item.legacyStroke ? '<span class="dot"></span><span>旧记录按蛙泳归档</span>' : '') +
           '</div>' +
           (item.status === 'failed' && item.failReason
@@ -8144,8 +8317,9 @@
           ballDirName(item.kind) + ' · ' + (bvm ? bvm.name : '');
       } else {
         var pv = judgeViewOfItem(item);
-        playerViewEl.textContent = pv.pending ? '视角待识别'
-          : (pv.key ? '该视频属于「' + viewName(pv.key) + '」' : '该视频无法判断视角');
+        var catTag = item.drownCat ? drownCatLabel(item.drownCat, item.drownMedium) + ' · ' : '';
+        playerViewEl.textContent = catTag + (pv.pending ? '视角待识别'
+          : (pv.key ? '该视频属于「' + viewName(pv.key) + '」' : '该视频无法判断视角'));
       }
       playerViewEl.hidden = false;
     }
@@ -14300,6 +14474,10 @@
   // ---------------------------------------------------------------- 事件
   function pickFiles(kind) {
     pendingKind = kind === 'std' ? 'std' : (kind === 'ball' ? 'ball' : 'judge');
+    // 分类标记只在「待判视频 + 溺水分类页」下采集，其余入口一律为空（不写字段语义）
+    var fp = (kind === 'judge' && curEntry === 'drown') ? drownFocusParts() : { cat: '', medium: '' };
+    pendingDrownCat = fp.cat;
+    pendingDrownMedium = fp.cat ? fp.medium : '';
     fileInput.value = '';
     fileInput.click();
   }
@@ -14651,6 +14829,9 @@
       progress: 0,
       stroke: curEntry === 'drown' ? '' : curEntry,
       scene: curEntry === 'drown' ? 'drown' : '',
+      // V0.371：分类入库标记，只给「正确/错误视频 × 水上/水下视角」下的待判视频打标
+      drownCat: (!isStd && curEntry === 'drown') ? pendingDrownCat : '',
+      drownMedium: (!isStd && curEntry === 'drown') ? pendingDrownMedium : '',
       legacyStroke: false,
       thumb: '',
       duration: 0,

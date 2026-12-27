@@ -2242,6 +2242,53 @@ body { padding-left: 0; }
 /* ---------- V0.369：六个 1 级菜单平铺；箭头只出现在可展开分支上 ---------- */
 .mm-root-branch .mm-root-caret { flex: 0 0 auto; }
 
+/* ---------- V0.371：防溺水拆成「主体 + 右侧箭头」两个点击区 ----------
+ * 主体按钮仍进原溺水页，右侧箭头只负责展开 / 收起分类子树；
+ * 外层沿用 .mm-root 的边框、底色与 12px 行距，行高与原六段一致。 */
+.mm-root-split { padding: 0; gap: 0; overflow: hidden; }
+.mm-root-split .mm-root-hit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 6px 9px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.mm-root-split .mm-root-caret-btn {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.mm-root-split .mm-root-hit:hover,
+.mm-root-split .mm-root-caret-btn:hover { background: rgba(255, 255, 255, .14); }
+.mm-root-split button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; border-radius: 6px; }
+
+/* ---------- V0.371：溺水分类页面包屑 ---------- */
+.view-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px clamp(16px, 4vw, 40px) 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.view-crumb .vc-sep { color: #c3c9d4; }
+.view-crumb b { color: var(--ink-2); font-weight: 650; }
+
 /* ---------- V0.370：六个 1 级菜单行距统一 12px ----------
  * 原先只有带 mm-root-alt 的节点有 12px 外边距，叶子「摄像头」没有，导致
  * 「培训 → 摄像头」贴着子树上沿、与其他 1 级间距不一致。改为按层级统一给
