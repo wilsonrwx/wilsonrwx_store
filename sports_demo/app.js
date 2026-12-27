@@ -11734,7 +11734,7 @@
     }
     if (alertXSec != null) {
       setAlertHint('已生效：连续水下达到 ' + alertXSec.toFixed(1) +
-        ' 秒时，画面中央显示提醒标识；修改数值后需再点一次「确认」。', 'ok');
+        ' 秒时，画面左上角显示提醒标识；修改数值后需再点一次「确认」。', 'ok');
     } else {
       setAlertHint('输入秒数后点「确认」生效；未确认前不会显示任何提醒。');
     }
@@ -11764,7 +11764,7 @@
     persist(item);
     alertBadge.on = false;
     alertBadge.segIdx = -1;
-    setAlertHint('已生效：连续水下达到 ' + v.toFixed(1) + ' 秒时，画面中央显示提醒标识。', 'ok');
+    setAlertHint('已生效：连续水下达到 ' + v.toFixed(1) + ' 秒时，画面左上角显示提醒标识。', 'ok');
     lastTime = -1;       // 暂停状态也立即按新阈值重算并重绘
   }
 
@@ -12490,8 +12490,12 @@
     var breathe = 1 + 0.035 * Math.sin((t * Math.PI * 2) / 1.5);
     var baseR = Math.max(24, Math.min(104, Math.min(w, h) * 0.115));
     var R = baseR * Math.max(0.02, pop) * breathe;
-    var cx = w / 2;
-    var cy = h / 2;
+    // V0.375：提醒标识固定在视频画面左上角。w/h 就是叠加画布尺寸＝视频实际显示区域
+    // （已扣掉 contain 黑边，画布随 DPR 同步），因此用固定 CSS 内边距即可与画面边缘等距，
+    // 且始终落在画面内，不会压到顶部工具栏或面包屑。弹出/呼吸只改半径，圆心不动。
+    var BADGE_PAD = 16;
+    var cx = BADGE_PAD + baseR;
+    var cy = BADGE_PAD + baseR;
 
     ctx.save();
     // 外圈光晕：让标识从画面里“浮”出来
@@ -14450,7 +14454,10 @@
         ctx.font = '600 ' + Math.max(11, Math.round(h * 0.035)) + 'px system-ui, -apple-system, sans-serif';
         ctx.fillStyle = 'rgba(255,255,255,.88)';
         ctx.textBaseline = 'top';
-        ctx.fillText('该帧未检出人体', Math.max(8, w * 0.02), Math.max(8, h * 0.02));
+        // V0.375：提醒标识占用左上角，提示文案改到右上角，避免两者重叠
+        ctx.textAlign = 'right';
+        ctx.fillText('该帧未检出人体', w - Math.max(8, w * 0.02), Math.max(8, h * 0.02));
+        ctx.textAlign = 'left';
       }
       drawAlertBadge(w, h);
       return;
