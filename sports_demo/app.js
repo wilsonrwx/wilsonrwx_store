@@ -26,14 +26,18 @@
     [11, 13], [13, 15], [12, 14], [14, 16]    // 下肢
   ];
   var NUM_KPT = 17;         // COCO-17 人体骨架（绘制用）
-  // V0.354：骨骼按解剖学左右分色。索引语义来自模型关键点自带的左右标签，
-  // 翻转 TTA 已在 swapIndex() 中换回解剖左右，因此这里按索引判定，不按画面左右。
-  // 左半身红、右半身黄；中轴线、头部与跨侧连线用中性蓝，避免被误读成某一侧。
-  var BONE_LEFT = '#FF3B30';
+  // V0.374：骨骼统一为一套「左蓝 / 右黄」分色，中轴线与跨侧连线用中性浅色。
+  // 索引语义来自模型关键点自带的左右标签，翻转 TTA 已在 swapIndex() 中换回解剖左右，
+  // 因此这里按索引判定，不按画面左右。
+  var BONE_LEFT = '#2F6BFF';
   var BONE_RIGHT = '#FFD400';
-  var BONE_MID = '#325DE6';
+  var BONE_MID = '#DCE3F0';
   // 与 COCO_SKELETON 逐条对应：L 左 / R 右 / M 中性（头部、肩-肩、髋-髋等跨侧连线）
   var COCO_EDGE_SIDE = ['M', 'M', 'M', 'M', 'M', 'L', 'L', 'R', 'R', 'L', 'R', 'M', 'L', 'L', 'R', 'R'];
+  // V0.374：绘制专用门槛（不改推理与入库口径，判定阈值仍是 KPT_SCORE_MIN）。
+  // 低于该分或落在人体框外的点不画，避免低分点、背景误检在人体外闪烁。
+  var DRAW_KPT_MIN = 0.5;
+  var DRAW_BOX_PAD = 0.12;  // 关键点允许超出人体框的比例（手/脚自然外伸）
 
   /** 关键点所属侧：0 鼻/1-4 头部点与面部点中性；5/7/9/11/13/15 与足 17-19、左手 39-59 为左；
    *  6/8/10/12/14/16 与足 20-22、右手 60-80 为右。 */
@@ -13971,16 +13975,50 @@
 
 
 
-  function drawPersonBones(pts, w, h, r) {
+  /** 点是否落在人体框（含外扩）内：框外的点多为背景误检/外溢，不绘制 */
+  function inDrawBox(x, y, box) {
+    if (!box) return true;
+    var padX = (box.w || 0) * DRAW_BOX_PAD;
+    var padY = (box.h || 0) * DRAW_BOX_PAD;
+    return x >= box.x - padX && x <= box.x + box.w + padX &&
+      y >= box.y - padY && y <= box.y + box.h + padY;
+  }
+
+  /** V0.374：只给主目标画骨架。取检出分最高、且有效点足够的一人，
+   *  其余人体只画框，避免同一人被重复检出 / 背景误检时出现第二套骨骼。 */
+  function primaryPersonIndex(list) {
+    var best = -1, bestKey = -Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (!b || !b.k || !b.k.length) continue;
+      var valid = 0;
+      for (var q = 0; q < NUM_KPT; q++) {
+        var s = b.k[q * 3 + 2], x = b.k[q * 3], y = b.k[q * 3 + 1];
+        if (s >= DRAW_KPT_MIN && x >= 0 && x <= 1 && y >= 0 && y <= 1 && inDrawBox(x, y, b)) valid++;
+      }
+      if (valid < 6) continue;
+      // 检出分优先，同分时取面积更大的框，保证主目标不来回跳
+      var key = (b.s || b.score || 0) * 1000 + Math.min(999, (b.w || 0) * (b.h || 0) * 1000);
+      if (key > bestKey) { bestKey = key; best = i; }
+    }
+    return best;
+  }
+
+  function drawPersonBones(pts, w, h, r, box) {
     var n = Math.min(KPT_TOTAL, (pts.length / 3) | 0);
     var px = new Float32Array(n * 2);
     var ok = new Uint8Array(n);
     for (var i = 0; i < n; i++) {
-      if (pts[i * 3 + 2] >= KPT_SCORE_MIN) {
-        px[i * 2] = pts[i * 3] * w;
-        px[i * 2 + 1] = pts[i * 3 + 1] * h;
-        ok[i] = 1;
-      }
+      var sc = pts[i * 3 + 2];
+      var nx = pts[i * 3];
+      var ny = pts[i * 3 + 1];
+      // 置信度 + 可见性（有限值、在画面内、在人体框内）三重过滤
+      if (!(sc >= DRAW_KPT_MIN) || !isFinite(nx) || !isFinite(ny)) continue;
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) continue;
+      if (!inDrawBox(nx, ny, box)) continue;
+      px[i * 2] = nx * w;
+      px[i * 2 + 1] = ny * h;
+      ok[i] = 1;
     }
     var bodyOk = 0;
     for (var bp = 0; bp < NUM_KPT; bp++) if (ok[bp]) bodyOk++;
@@ -14305,7 +14343,7 @@
 
   var STD_EDGES = [[5, 7], [7, 9], [6, 8], [8, 10], [5, 6], [5, 11], [6, 12], [11, 12],
     [11, 13], [13, 15], [12, 14], [14, 16], [0, 1], [0, 2], [1, 3], [2, 4], [0, 5], [0, 6]];
-  // V0.354：与 STD_EDGES 对应，左红 / 右黄 / 中性蓝（头部、肩-肩、髋-髋、鼻-肩）
+  // V0.354：与 STD_EDGES 对应；V0.374 起统一为左蓝 / 右黄 / 中性浅色
   var STD_EDGE_SIDE = ['L', 'L', 'R', 'R', 'M', 'L', 'R', 'M', 'L', 'L', 'R', 'R', 'M', 'M', 'M', 'M', 'M', 'M'];
 
   function layoutStdOverlay() {
@@ -14337,18 +14375,20 @@
     var list = boxesAt(res, stdVideo.currentTime);
     if (!list || !list.length) return;
     var lw = Math.max(2, Math.min(w, h) * 0.0048);
-    list.forEach(function (b) {
+    var primaryIdx = primaryPersonIndex(list);   // V0.374：标准查看同样只画一套骨骼
+    list.forEach(function (b, bi) {
       stdCtx.lineWidth = lw * 2.2;
       stdCtx.strokeStyle = 'rgba(255,255,255,.8)';
       stdCtx.strokeRect(b.x * w, b.y * h, b.w * w, b.h * h);
       stdCtx.lineWidth = lw;
       stdCtx.strokeStyle = '#325DE6';
       stdCtx.strokeRect(b.x * w, b.y * h, b.w * w, b.h * h);
-      if (!b.k) return;
+      if (!b.k || bi !== primaryIdx) return;
       var px = [];
       for (var i = 0; i < 17; i++) {
+        var s = b.k[i * 3 + 2], nx = b.k[i * 3], ny = b.k[i * 3 + 1];
         var p = null;
-        if (b.k[i * 3 + 2] >= KPT_SCORE_MIN) p = [b.k[i * 3], b.k[i * 3 + 1]];
+        if (s >= DRAW_KPT_MIN && nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 && inDrawBox(nx, ny, b)) p = [nx, ny];
         px.push(p);
       }
       stdCtx.lineWidth = Math.max(1.6, Math.min(w, h) * 0.0035);
@@ -14418,6 +14458,8 @@
 
     var lw = Math.max(2, Math.min(w, h) * 0.0048);
     ctx.lineJoin = 'miter';
+    // V0.374：只画主目标一套骨骼；其余人体框照常绘制，避免出现第二套骨骼
+    var primaryIdx = showBones ? primaryPersonIndex(list) : -1;
     for (var i = 0; i < list.length; i++) {
       var b = list[i];
       var x = b.x * w;
@@ -14434,9 +14476,9 @@
         ctx.strokeStyle = '#325DE6';
         ctx.strokeRect(x, y, bw, bh);
       }
-      if (showBones && b.k) {
+      if (showBones && b.k && i === primaryIdx) {
         var r = Math.max(2.5, Math.min(w, h) * 0.006);
-        drawPersonBones(b.k, w, h, r);
+        drawPersonBones(b.k, w, h, r, b);
       }
     }
 
@@ -14462,6 +14504,8 @@
 
   var rafId = null;
   var lastTime = -1;
+  // V0.374：记录叠加画布对应的视频显示尺寸与 DPR，变化时重排，避免坐标错位
+  var lastVideoCW = 0, lastVideoCH = 0, lastVideoDPR = 0;
   /** 出现动画期间暂停也要继续重绘，否则停在首帧会看不到弹出过程 */
   function alertAnimating() {
     return alertBadge.on && performance.now() - alertBadge.since < 1000;
@@ -14483,6 +14527,16 @@
       return;
     }
     if (player.hidden) return;
+    // 视频显示区域（含 contain 黑边）或 DPR 变化时同步画布，保证归一化坐标落在画面内
+    var cwNow = videoEl.clientWidth, chNow = videoEl.clientHeight;
+    var dprNow = Math.min(window.devicePixelRatio || 1, 2);
+    if (cwNow && chNow && (cwNow !== lastVideoCW || chNow !== lastVideoCH || dprNow !== lastVideoDPR)) {
+      lastVideoCW = cwNow;
+      lastVideoCH = chNow;
+      lastVideoDPR = dprNow;
+      layoutOverlay();
+      lastTime = -1;
+    }
     if (videoEl.readyState < 2) return;
     if (videoEl.currentTime !== lastTime || alertAnimating()) {
       lastTime = videoEl.currentTime;
