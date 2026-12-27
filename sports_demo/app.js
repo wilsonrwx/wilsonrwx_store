@@ -3546,6 +3546,9 @@
     if (id === 'root') return true;
     if (id === 'ballroot') return true;   // 与主根一致，默认展开到球类三项
     if (id === 'train') return curTab === 'std' || curTab === 'judge';
+    if (id === 'ref') return (curTab === 'std' || curTab === 'judge') && navSrc === 'ref';
+    if (id === 'ref:ok') return curTab === 'std' && navSrc === 'ref';
+    if (id === 'ref:foul') return curTab === 'judge' && navSrc === 'ref';
     if (id === 'std' || id === 'judge') return id === curTab;
     if (id === 'drown') return curEntry === 'drown';
     var m = /^(std|judge):([a-z]+)$/.exec(id);
@@ -3650,7 +3653,7 @@
     if (o.ballView) attrs += ' data-mm-bview="' + o.ballView + '"';
     if (o.entry) attrs += ' data-mm-entry="' + o.entry + '"';
     if (o.media) attrs += ' data-mm-media="' + o.media + '"';
-    if (o.navRef) attrs += ' data-nav-ref="1"';
+    if (o.src) attrs += ' data-nav-src="' + o.src + '"';
     var label = '<button type="button" class="mm-label"' + attrs +
       (o.on ? ' aria-current="true"' : '') +
       (o.disabled ? ' disabled aria-disabled="true"' : '') + '>' +
@@ -3687,9 +3690,23 @@
     return html;
   }
 
-  // V0.365：判错页有两个入口——「培训 → 待判视频」与「裁判辅助」。
-  // 页面本身完全相同，用这个入口标记只区分导航当前态，不影响任何数据或判定。
-  var navJudgeVia = 'train';
+  /** V0.367：裁判辅助下的 8 视角行（顺序与项目现有 8 视角一致）。
+   *  只借用现有的标准动作库 / 待判视频数据与上传入口，不新建库；计数按当前泳姿取。 */
+  function refViewRows(kind, activeKey) {
+    var c = navCounts(kind, curEntry);
+    var html = '';
+    VIEWS.forEach(function (v) {
+      html += navNode(navRow({
+        name: v.name, tab: kind, view: v.key, src: 'ref',
+        on: activeKey === v.key, count: c.counts[v.key] || 0
+      }));
+    });
+    return html;
+  }
+
+  // V0.367：标准动作库 / 待判视频有两个入口——「培训」与「裁判辅助」。
+  // 页面与数据完全相同，用这个入口标记只区分导航当前态，不影响任何数据或判定。
+  var navSrc = 'train';
 
   /** 左侧思维导图树：中心主题 → 游泳 → 各入口；是否渲染子层由展开状态决定 */
   function renderNav() {
@@ -3732,12 +3749,39 @@
       drownKids
     );
 
-    // 裁判辅助：直接接判错页（技术动作辅助核查）。它与「培训 → 待判视频」是同一个页面，
-    // 用入口标记 navJudgeVia 区分当前态，避免一条页面让两个节点同时高亮。
-    swimKids += navNode(navRow({
-      name: '裁判辅助', tab: 'judge', navRef: true,
-      on: onJudge && navJudgeVia === 'ref'
-    }));
+    // 裁判辅助（V0.367）：下挂「正确动作」「犯规动作」两个分支，各自项目现有的 8 个视角。
+    // 复用现有数据：正确动作 → 标准动作库对应视角；犯规动作 → 待判视频对应视角；
+    // 上传入口、识别、播放与计数全部共用现有那一份，不新建库、不复制数据。
+    var refOpen = navIsOpen('ref');
+    var refKids = '';
+    if (refOpen) {
+      var okOn = onStd && navSrc === 'ref';
+      var okOpen = navIsOpen('ref:ok');
+      refKids += navNode(
+        navRow({
+          id: 'ref:ok', name: '正确动作', tab: 'std', src: 'ref', openId: 'ref:ok', branch: true, open: okOpen,
+          on: okOn && !okOpen, path: okOn
+        }),
+        okOpen ? refViewRows('std', okOn ? stdViewSel : '') : ''
+      );
+      var foulOn = onJudge && navSrc === 'ref';
+      var foulOpen = navIsOpen('ref:foul');
+      refKids += navNode(
+        navRow({
+          id: 'ref:foul', name: '犯规动作', tab: 'judge', src: 'ref', openId: 'ref:foul', branch: true, open: foulOpen,
+          on: foulOn && !foulOpen, path: foulOn
+        }),
+        foulOpen ? refViewRows('judge', foulOn ? curJudgeView : '') : ''
+      );
+    }
+    swimKids += navNode(
+      navRow({
+        id: 'ref', name: '裁判辅助', branch: true, toggle: true, open: refOpen,
+        on: (onStd || onJudge) && navSrc === 'ref' && !refOpen,
+        path: (onStd || onJudge) && navSrc === 'ref'
+      }),
+      refKids
+    );
 
     // 培训：标准动作库与待判视频整体移入；子层（四泳姿 × 8 视角、各视角上传）与
     // 数据存储、识别、骨骼叠加播放全部沿用原实现，只改挂载位置。
@@ -3751,7 +3795,7 @@
         NAV_STROKE_ORDER.forEach(function (key) {
           var id = 'std:' + key;
           var open = navIsOpen(id);
-          var active = onStd && key === curEntry;
+          var active = onStd && navSrc === 'train' && key === curEntry;
           stdKids += navNode(
             navRow({
               id: id, name: entryMeta(key).name, tab: 'std', stroke: key, branch: true, open: open,
@@ -3764,14 +3808,14 @@
       trainKids += navNode(
         navRow({
           id: 'std', name: '标准动作库', tab: 'std', openId: 'std', branch: true, open: stdOpen,
-          on: onStd && !stdOpen, path: onStd
+          on: onStd && navSrc === 'train' && !stdOpen, path: onStd && navSrc === 'train'
         }),
         stdKids
       );
 
       // 待判视频：同构；视角按系统自动识别结果归档
       var judgeOpen = navIsOpen('judge');
-      var judgeViaTrain = onJudge && navJudgeVia !== 'ref';
+      var judgeViaTrain = onJudge && navSrc === 'train';
       var judgeKids = '';
       if (judgeOpen) {
         ensureJudgeView();
@@ -3799,7 +3843,8 @@
     swimKids += navNode(
       navRow({
         id: 'train', name: '培训', branch: true, toggle: true, open: trainOpen,
-        on: (onStd || onJudge) && !trainOpen, path: onStd || onJudge
+        on: (onStd || onJudge) && navSrc === 'train' && !trainOpen,
+        path: (onStd || onJudge) && navSrc === 'train'
       }),
       trainOpen ? trainKids : ''
     );
@@ -4004,9 +4049,10 @@
       return;
     }
 
-    // V0.365：记录判错页是从哪个入口进来的（培训 → 待判视频 / 裁判辅助），只影响导航当前态
-    if (label.getAttribute('data-nav-ref')) navJudgeVia = 'ref';
-    else if (tab === 'judge') navJudgeVia = 'train';
+    // V0.367：记录页面入口（培训 / 裁判辅助），只影响导航当前态，不改变任何数据
+    var navSrcAttr = label.getAttribute('data-nav-src') || '';
+    if (navSrcAttr) navSrc = navSrcAttr;
+    else if (tab === 'std' || tab === 'judge') navSrc = 'train';
 
     if (tab && tab !== curTab) setTab(tab);
     if (entry === 'drown' && curEntry !== 'drown') switchStroke('drown');
