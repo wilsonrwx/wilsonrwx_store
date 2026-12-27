@@ -3543,7 +3543,7 @@
   /** 展开状态：手动开合过按记录；没记录时按“当前选中路径”默认展开 */
   function navIsOpen(id) {
     if (Object.prototype.hasOwnProperty.call(navOpen, id)) return !!navOpen[id];
-    if (id === 'root' || id === 'swim') return true;
+    if (id === 'root') return true;
     if (id === 'ballroot') return true;   // 与主根一致，默认展开到球类三项
     if (id === 'train') return curTab === 'std' || curTab === 'judge';
     if (id === 'std' || id === 'judge') return id === curTab;
@@ -3702,9 +3702,8 @@
     var html = '';
     var swimKids = '';
 
-    // 游泳下级（V0.365）：摄像头 → 防溺水 → 裁判辅助 → 规范表格 → 培训（标准动作库 / 待判视频）
-    swimKids += navNode(navRow({ name: '摄像头', tab: 'camera', on: curTab === 'camera' }));
-
+    // V0.366：去掉「游泳」这一层，它的下级直接挂到主根下。
+    // 顺序：防溺水 → 裁判辅助 → 培训 → 摄像头 → 规范表格。
     // 防溺水：沿用溺水入口与 8 视角分层，只按水上 / 水下分组，不新增数据
     var drownOn = curEntry === 'drown';
     var drownOpen = navIsOpen('drown');
@@ -3739,9 +3738,6 @@
       name: '裁判辅助', tab: 'judge', navRef: true,
       on: onJudge && navJudgeVia === 'ref'
     }));
-
-    // 规范表格
-    swimKids += navNode(navRow({ name: '规范表格', tab: 'spec', on: curTab === 'spec' }));
 
     // 培训：标准动作库与待判视频整体移入；子层（四泳姿 × 8 视角、各视角上传）与
     // 数据存储、识别、骨骼叠加播放全部沿用原实现，只改挂载位置。
@@ -3808,10 +3804,13 @@
       trainOpen ? trainKids : ''
     );
 
-    // 树根：救生员与裁判 AI 助手 → 游泳。篮球 / 羽毛球 / 足球不再挂在根下，
+    // 摄像头、规范表格排在培训之后（顺序：防溺水、裁判辅助、培训、摄像头、规范表格）
+    swimKids += navNode(navRow({ name: '摄像头', tab: 'camera', on: curTab === 'camera' }));
+    swimKids += navNode(navRow({ name: '规范表格', tab: 'spec', on: curTab === 'spec' }));
+
+    // 树根：救生员与裁判 AI 助手。V0.366 去掉「游泳」层，五个入口直接挂在根下；
     // 已整体移入同层的顶层节点「球类运动」（见下方 ballroot）。
     var rootOpen = navIsOpen('root');
-    var swimOpen = navIsOpen('swim');
     html += '<button type="button" class="mm-root' + (rootOpen ? ' is-open' : '') + '"' +
       ' data-mm-toggle="root" aria-expanded="' + (rootOpen ? 'true' : 'false') + '">' +
       '<span class="mm-root-mark" aria-hidden="true"></span>' +
@@ -3819,20 +3818,18 @@
       '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
       '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>';
     if (rootOpen) {
-      // 根的下一级只有游泳这一条可展开的业务分支
-      var rootKids = navNode(
-        navRow({ id: 'swim', name: '游泳', branch: true, open: swimOpen, toggle: true }),
-        swimOpen ? swimKids : ''
-      );
-      html += '<div class="mm-kids mm-kids-root">' + rootKids + '</div>';
+      html += '<div class="mm-kids mm-kids-root">' + swimKids + '</div>';
     }
 
     // V0.364：球类运动独立成顶层节点，与「救生员与裁判 AI 助手」「进度比对」同层。
     // 篮球 / 羽毛球 / 足球整体移入；子层（标准动作库 / 待判视频 / 4 视角与各视角上传）
     // 以及球类视频的存储、识别、骨骼叠加播放全部沿用原实现，只改导航层级。
+    // V0.366：顶层顺序为 救生员与裁判 AI 助手 → 进度比对 → 球类运动，
+    // 球类这一段先攒进 ballRootHtml，等进度比对输出后再追加。
+    var ballRootHtml = '';
     var ballRootOpen = navIsOpen('ballroot');
     var ballRootOn = curTab === 'ball';
-    html += '<button type="button" class="mm-root mm-root-alt' + (ballRootOpen ? ' is-open' : '') +
+    ballRootHtml += '<button type="button" class="mm-root mm-root-alt' + (ballRootOpen ? ' is-open' : '') +
       (ballRootOn ? ' is-on' : '') + '"' +
       ' data-mm-toggle="ballroot" aria-expanded="' + (ballRootOpen ? 'true' : 'false') + '">' +
       '<span class="mm-root-mark" aria-hidden="true"></span>' +
@@ -3880,7 +3877,7 @@
           spOpen ? dirKids : ''
         );
       });
-      html += '<div class="mm-kids mm-kids-root">' + ballKids + '</div>';
+      ballRootHtml += '<div class="mm-kids mm-kids-root">' + ballKids + '</div>';
     }
 
     // V0.359：根层第二个顶级节点「进度比对」，与上方中心主题并列（同级，不是游泳的子节点）。
@@ -3892,6 +3889,8 @@
       '<span class="mm-name">进度比对</span>' +
       (progOn ? '<span class="mm-root-cur">当前</span>' : '') +
       '</button>';
+
+    html += ballRootHtml;
 
     if (curTab === 'judge') {
       html += '<p class="nav-hint">按系统自动识别视角归档；判定始终用视频自身识别结果，切节点不改变判定视角</p>';
