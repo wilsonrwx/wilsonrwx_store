@@ -3545,10 +3545,13 @@
     if (Object.prototype.hasOwnProperty.call(navOpen, id)) return !!navOpen[id];
     if (id === 'root') return true;
     if (id === 'ballroot') return true;   // 与主根一致，默认展开到球类三项
-    if (id === 'train') return curTab === 'std' || curTab === 'judge';
+    if (id === 'train') return curTab === 'std' || curTab === 'judge' || curTab === 'progress';
+    if (id === 'misc') return true;
     if (id === 'ref') return (curTab === 'std' || curTab === 'judge') && navSrc === 'ref';
     if (id === 'ref:ok') return curTab === 'std' && navSrc === 'ref';
     if (id === 'ref:foul') return curTab === 'judge' && navSrc === 'ref';
+    var mOk = /^ref:ok:([a-z]+)$/.exec(id);
+    if (mOk) return curTab === 'std' && navSrc === 'ref' && mOk[1] === curEntry;
     if (id === 'std' || id === 'judge') return id === curTab;
     if (id === 'drown') return curEntry === 'drown';
     var m = /^(std|judge):([a-z]+)$/.exec(id);
@@ -3671,13 +3674,13 @@
   }
 
   /** 视角节点行（标准动作库 / 待判视频共用）；mediaFilter 用于防溺水的水上 / 水下分组 */
-  function navViewRows(kind, entryKey, activeKey, mediaFilter) {
+  function navViewRows(kind, entryKey, activeKey, mediaFilter, src) {
     var c = navCounts(kind, entryKey);
     var html = '';
     VIEWS.forEach(function (v) {
       if (mediaFilter && v.medium !== mediaFilter) return;
       html += navNode(navRow({
-        name: v.name, tab: kind, view: v.key,
+        name: v.name, tab: kind, view: v.key, src: src,
         on: activeKey === v.key, count: c.counts[v.key] || 0
       }));
     });
@@ -3719,50 +3722,37 @@
     var html = '';
     var swimKids = '';
 
-    // V0.366：去掉「游泳」这一层，它的下级直接挂到主根下。
-    // 顺序：防溺水 → 裁判辅助 → 培训 → 摄像头 → 规范表格。
-    // 防溺水：沿用溺水入口与 8 视角分层，只按水上 / 水下分组，不新增数据
-    var drownOn = curEntry === 'drown';
-    var drownOpen = navIsOpen('drown');
-    var drownKids = '';
-    if (drownOpen) {
-      var drownKind = onStd ? 'std' : 'judge';
-      NAV_MEDIA.forEach(function (md) {
-        var mid = 'drown:' + md.key;
-        var mOpen = navIsOpen(mid);
-        var vm = viewMeta(activeView);
-        var mActive = drownOn && viewsLive && !!vm && vm.medium === md.key;
-        drownKids += navNode(
-          navRow({
-            id: mid, name: md.name, entry: 'drown', media: md.key, openId: mid,
-            branch: true, open: mOpen, on: mActive && !mOpen, path: mActive
-          }),
-          mOpen ? navViewRows(drownKind, 'drown', drownOn && viewsLive ? activeView : '', md.key) : ''
-        );
-      });
-    }
-    swimKids += navNode(
-      navRow({
-        id: 'drown', name: '防溺水', entry: 'drown', openId: 'drown', branch: true, open: drownOpen,
-        on: drownOn && !drownOpen, path: drownOn
-      }),
-      drownKids
-    );
-
-    // 裁判辅助（V0.367）：下挂「正确动作」「犯规动作」两个分支，各自项目现有的 8 个视角。
-    // 复用现有数据：正确动作 → 标准动作库对应视角；犯规动作 → 待判视频对应视角；
+    // V0.368：顶层第一个节点自身就是「防溺水」入口，原来的「防溺水」叶子删除，避免重复。
+    // 主根下只留：裁判辅助、培训、摄像头。
+    // 裁判辅助（V0.368）：下挂「正确动作」「犯规动作」两个分支。
+    // 正确动作 = 4 泳姿 × 8 视角，读写现有标准动作库；犯规动作 = 8 视角，读写现有待判视频。
     // 上传入口、识别、播放与计数全部共用现有那一份，不新建库、不复制数据。
     var refOpen = navIsOpen('ref');
     var refKids = '';
     if (refOpen) {
       var okOn = onStd && navSrc === 'ref';
       var okOpen = navIsOpen('ref:ok');
+      var okKids = '';
+      if (okOpen) {
+        NAV_STROKE_ORDER.forEach(function (key) {
+          var sid = 'ref:ok:' + key;
+          var sOpen = navIsOpen(sid);
+          var sActive = okOn && key === curEntry;
+          okKids += navNode(
+            navRow({
+              id: sid, name: entryMeta(key).name, tab: 'std', stroke: key, src: 'ref',
+              branch: true, open: sOpen, on: sActive && !sOpen, path: sActive
+            }),
+            sOpen ? navViewRows('std', key, sActive ? stdViewSel : '', null, 'ref') : ''
+          );
+        });
+      }
       refKids += navNode(
         navRow({
           id: 'ref:ok', name: '正确动作', tab: 'std', src: 'ref', openId: 'ref:ok', branch: true, open: okOpen,
           on: okOn && !okOpen, path: okOn
         }),
-        okOpen ? refViewRows('std', okOn ? stdViewSel : '') : ''
+        okKids
       );
       var foulOn = onJudge && navSrc === 'ref';
       var foulOpen = navIsOpen('ref:foul');
@@ -3839,6 +3829,9 @@
         }),
         judgeKids
       );
+
+      // 进度比对（V0.368）：从顶层移入培训，作为第三个子项
+      trainKids += navNode(navRow({ name: '进度比对', tab: 'progress', on: curTab === 'progress' }));
     }
     swimKids += navNode(
       navRow({
@@ -3849,28 +3842,45 @@
       trainOpen ? trainKids : ''
     );
 
-    // 摄像头、规范表格排在培训之后（顺序：防溺水、裁判辅助、培训、摄像头、规范表格）
+    // 摄像头放在培训之后（主根下顺序：裁判辅助、培训、摄像头）
     swimKids += navNode(navRow({ name: '摄像头', tab: 'camera', on: curTab === 'camera' }));
-    swimKids += navNode(navRow({ name: '规范表格', tab: 'spec', on: curTab === 'spec' }));
 
-    // 树根：救生员与裁判 AI 助手。V0.366 去掉「游泳」层，五个入口直接挂在根下；
-    // 已整体移入同层的顶层节点「球类运动」（见下方 ballroot）。
+    // 顶层 1：防溺水（V0.368）。点主体进入防溺水页，右侧小箭头只负责展开 / 收起主根。
     var rootOpen = navIsOpen('root');
-    html += '<button type="button" class="mm-root' + (rootOpen ? ' is-open' : '') + '"' +
-      ' data-mm-toggle="root" aria-expanded="' + (rootOpen ? 'true' : 'false') + '">' +
+    var drownOn = curEntry === 'drown' && (onJudge || onStd);
+    html += '<div class="mm-root-group">' +
+      '<button type="button" class="mm-root mm-root-nav' + (drownOn ? ' is-on' : '') + '"' +
+      ' data-mm-tab="judge" data-mm-entry="drown"' + (drownOn ? ' aria-current="true"' : '') + '>' +
       '<span class="mm-root-mark" aria-hidden="true"></span>' +
-      '<span class="mm-name">救生员与裁判 AI 助手</span>' +
+      '<span class="mm-name">防溺水</span>' +
+      (drownOn ? '<span class="mm-root-cur">当前</span>' : '') +
+      '</button>' +
+      '<button type="button" class="mm-root-toggle' + (rootOpen ? ' is-open' : '') + '"' +
+      ' data-mm-toggle="root" aria-expanded="' + (rootOpen ? 'true' : 'false') + '"' +
+      ' aria-label="' + (rootOpen ? '收起' : '展开') + '「防溺水」">' +
       '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
-      '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>';
+      '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button></div>';
     if (rootOpen) {
       html += '<div class="mm-kids mm-kids-root">' + swimKids + '</div>';
     }
 
-    // V0.364：球类运动独立成顶层节点，与「救生员与裁判 AI 助手」「进度比对」同层。
-    // 篮球 / 羽毛球 / 足球整体移入；子层（标准动作库 / 待判视频 / 4 视角与各视角上传）
+    // 顶层「其他」（V0.368）：规范表格从主根移入这里
+    var miscOpen = navIsOpen('misc');
+    html += '<button type="button" class="mm-root mm-root-alt' + (miscOpen ? ' is-open' : '') + '"' +
+      ' data-mm-toggle="misc" aria-expanded="' + (miscOpen ? 'true' : 'false') + '">' +
+      '<span class="mm-root-mark" aria-hidden="true"></span>' +
+      '<span class="mm-name">其他</span>' +
+      '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
+      '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>';
+    if (miscOpen) {
+      html += '<div class="mm-kids mm-kids-root">' +
+        navNode(navRow({ name: '规范表格', tab: 'spec', on: curTab === 'spec' })) + '</div>';
+    }
+
+    // V0.364：球类运动是独立顶层节点。
+    // 篮球 / 羽毛球 / 足球整体在其下；子层（标准动作库 / 待判视频 / 4 视角与各视角上传）
     // 以及球类视频的存储、识别、骨骼叠加播放全部沿用原实现，只改导航层级。
-    // V0.366：顶层顺序为 救生员与裁判 AI 助手 → 进度比对 → 球类运动，
-    // 球类这一段先攒进 ballRootHtml，等进度比对输出后再追加。
+    // V0.368：顶层顺序为 防溺水 → 其他 → 球类运动，球类这一段先攒进 ballRootHtml 最后追加。
     var ballRootHtml = '';
     var ballRootOpen = navIsOpen('ballroot');
     var ballRootOn = curTab === 'ball';
@@ -3925,16 +3935,7 @@
       ballRootHtml += '<div class="mm-kids mm-kids-root">' + ballKids + '</div>';
     }
 
-    // V0.359：根层第二个顶级节点「进度比对」，与上方中心主题并列（同级，不是游泳的子节点）。
-    // 它是叶子节点：没有子层、不展开，只切到占位页；当前态沿用导航的 is-on 口径。
-    var progOn = curTab === 'progress';
-    html += '<button type="button" class="mm-root mm-root-alt' + (progOn ? ' is-on' : '') + '"' +
-      ' data-mm-tab="progress"' + (progOn ? ' aria-current="true"' : '') + '>' +
-      '<span class="mm-root-mark" aria-hidden="true"></span>' +
-      '<span class="mm-name">进度比对</span>' +
-      (progOn ? '<span class="mm-root-cur">当前</span>' : '') +
-      '</button>';
-
+    // 顶层「球类运动」放在最后（内部结构不动，V0.368）
     html += ballRootHtml;
 
     if (curTab === 'judge') {
@@ -4016,11 +4017,15 @@
     // 展开箭头（以及“中心主题 / 游泳”整行）只开合，不切换内容
     var toggle = t.closest('[data-mm-toggle]');
     if (toggle) { navToggleNode(toggle.getAttribute('data-mm-toggle')); return; }
-    // V0.359：根层第二个顶级节点（进度比对）是顶层按钮，不是 .mm-label 行，单独接一层
+    // V0.359：顶层节点（防溺水）是按钮而非 .mm-label 行，单独接一层
     var rootTabNode = t.closest('.mm-root[data-mm-tab]');
     if (rootTabNode) {
       var rootTab = rootTabNode.getAttribute('data-mm-tab');
+      var rootEntry = rootTabNode.getAttribute('data-mm-entry') || '';
+      navSrc = 'none';
       if (rootTab && rootTab !== curTab) setTab(rootTab);
+      if (rootEntry === 'drown' && curEntry !== 'drown') switchStroke('drown');
+      renderNav();
       return;
     }
     var label = t.closest('.mm-label');
