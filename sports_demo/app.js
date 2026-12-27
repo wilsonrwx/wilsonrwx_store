@@ -3606,6 +3606,8 @@
     if (id === 'ref:foul') return curTab === 'judge' && navSrc === 'ref';
     var mOk = /^ref:ok:([a-z]+)$/.exec(id);
     if (mOk) return curTab === 'std' && navSrc === 'ref' && mOk[1] === curEntry;
+    var mFoul = /^ref:foul:([a-z]+)$/.exec(id);
+    if (mFoul) return curTab === 'judge' && navSrc === 'ref' && mFoul[1] === curEntry;
     if (id === 'std' || id === 'judge') return id === curTab;
     if (id === 'drown') return curEntry === 'drown';
     var dc = /^drown:(correct|wrong)$/.exec(id);
@@ -3758,10 +3760,10 @@
     return html;
   }
 
-  /** V0.367：裁判辅助下的 8 视角行（顺序与项目现有 8 视角一致）。
-   *  只借用现有的标准动作库 / 待判视频数据与上传入口，不新建库；计数按当前泳姿取。 */
-  function refViewRows(kind, activeKey) {
-    var c = navCounts(kind, curEntry);
+  /** V0.372：裁判辅助 → 犯规动作下的 8 视角行（顺序与项目现有 8 视角一致）。
+   *  只借用现有待判视频的数据与上传入口，不新建库；计数按传入泳姿取。 */
+  function refViewRows(kind, entryKey, activeKey) {
+    var c = navCounts(kind, entryKey);
     var html = '';
     VIEWS.forEach(function (v) {
       html += navNode(navRow({
@@ -3789,7 +3791,7 @@
     // V0.368：顶层第一个节点自身就是「防溺水」入口，原来的「防溺水」叶子删除，避免重复。
     // 主根下只留：裁判辅助、培训、摄像头。
     // 裁判辅助（V0.368）：下挂「正确动作」「犯规动作」两个分支。
-    // 正确动作 = 4 泳姿 × 8 视角，读写现有标准动作库；犯规动作 = 8 视角，读写现有待判视频。
+    // 正确动作 = 4 泳姿 × 8 视角，读写现有标准动作库；犯规动作 = 4 泳姿 × 8 视角（V0.372），读写现有待判视频。
     // 上传入口、识别、播放与计数全部共用现有那一份，不新建库、不复制数据。
     var refOpen = navIsOpen('ref');
     var refKids = '';
@@ -3820,12 +3822,29 @@
       );
       var foulOn = onJudge && navSrc === 'ref';
       var foulOpen = navIsOpen('ref:foul');
+      // V0.372：犯规动作按 4 泳姿 × 8 视角挂载，与正确动作同构；
+      // 数据与上传仍走现有待判视频的对应泳姿 × 视角，不新建库、不复制数据。
+      var foulKids = '';
+      if (foulOpen) {
+        NAV_STROKE_ORDER.forEach(function (key) {
+          var fid = 'ref:foul:' + key;
+          var fOpen = navIsOpen(fid);
+          var fActive = foulOn && key === curEntry;
+          foulKids += navNode(
+            navRow({
+              id: fid, name: entryMeta(key).name, tab: 'judge', stroke: key, src: 'ref',
+              branch: true, open: fOpen, on: fActive && !fOpen, path: fActive
+            }),
+            fOpen ? refViewRows('judge', key, fActive ? curJudgeView : '') : ''
+          );
+        });
+      }
       refKids += navNode(
         navRow({
           id: 'ref:foul', name: '犯规动作', tab: 'judge', src: 'ref', openId: 'ref:foul', branch: true, open: foulOpen,
           on: foulOn && !foulOpen, path: foulOn
         }),
-        foulOpen ? refViewRows('judge', foulOn ? curJudgeView : '') : ''
+        foulKids
       );
     }
     // 培训：标准动作库与待判视频整体移入；子层（四泳姿 × 8 视角、各视角上传）与
