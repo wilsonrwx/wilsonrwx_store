@@ -3544,6 +3544,7 @@
   function navIsOpen(id) {
     if (Object.prototype.hasOwnProperty.call(navOpen, id)) return !!navOpen[id];
     if (id === 'root' || id === 'swim') return true;
+    if (id === 'ballroot') return true;   // 与主根一致，默认展开到球类三项
     if (id === 'std' || id === 'judge') return id === curTab;
     if (id === 'drown') return curEntry === 'drown';
     var m = /^(std|judge):([a-z]+)$/.exec(id);
@@ -3780,7 +3781,8 @@
       drownKids
     );
 
-    // 树根：救生员与裁判 AI 助手 → 游泳；羽毛球 / 篮球 / 排球与游泳同级并列，为建设中占位
+    // 树根：救生员与裁判 AI 助手 → 游泳。篮球 / 羽毛球 / 足球不再挂在根下，
+    // 已整体移入同层的顶层节点「球类运动」（见下方 ballroot）。
     var rootOpen = navIsOpen('root');
     var swimOpen = navIsOpen('swim');
     html += '<button type="button" class="mm-root' + (rootOpen ? ' is-open' : '') + '"' +
@@ -3790,11 +3792,29 @@
       '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
       '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>';
     if (rootOpen) {
-      // 根的下一级：游泳（唯一可展开的业务分支）+ 羽毛球 / 篮球 / 足球（各自可展开到目录与视角）
+      // 根的下一级只有游泳这一条可展开的业务分支
       var rootKids = navNode(
         navRow({ id: 'swim', name: '游泳', branch: true, open: swimOpen, toggle: true }),
         swimOpen ? swimKids : ''
       );
+      html += '<div class="mm-kids mm-kids-root">' + rootKids + '</div>';
+    }
+
+    // V0.364：球类运动独立成顶层节点，与「救生员与裁判 AI 助手」「进度比对」同层。
+    // 篮球 / 羽毛球 / 足球整体移入；子层（标准动作库 / 待判视频 / 4 视角与各视角上传）
+    // 以及球类视频的存储、识别、骨骼叠加播放全部沿用原实现，只改导航层级。
+    var ballRootOpen = navIsOpen('ballroot');
+    var ballRootOn = curTab === 'ball';
+    html += '<button type="button" class="mm-root mm-root-alt' + (ballRootOpen ? ' is-open' : '') +
+      (ballRootOn ? ' is-on' : '') + '"' +
+      ' data-mm-toggle="ballroot" aria-expanded="' + (ballRootOpen ? 'true' : 'false') + '">' +
+      '<span class="mm-root-mark" aria-hidden="true"></span>' +
+      '<span class="mm-name">球类运动</span>' +
+      (ballRootOn ? '<span class="mm-root-cur">当前</span>' : '') +
+      '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
+      '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>';
+    if (ballRootOpen) {
+      var ballKids = '';
       BALL_SPORTS.forEach(function (sp) {
         var spId = 'ball:' + sp.key;
         var spOpen = navIsOpen(spId);
@@ -3825,7 +3845,7 @@
             );
           });
         }
-        rootKids += navNode(
+        ballKids += navNode(
           navRow({
             id: spId, name: sp.name, branch: true, open: spOpen, sibling: true,
             sport: sp.key, on: spOn && !spOpen, path: spOn
@@ -3833,7 +3853,7 @@
           spOpen ? dirKids : ''
         );
       });
-      html += '<div class="mm-kids mm-kids-root">' + rootKids + '</div>';
+      html += '<div class="mm-kids mm-kids-root">' + ballKids + '</div>';
     }
 
     // V0.359：根层第二个顶级节点「进度比对」，与上方中心主题并列（同级，不是游泳的子节点）。
