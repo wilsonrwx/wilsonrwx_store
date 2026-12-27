@@ -3720,7 +3720,6 @@
     var viewsLive = onStd || onJudge;
     var activeView = onStd ? stdViewSel : curJudgeView;
     var html = '';
-    var swimKids = '';
 
     // V0.368：顶层第一个节点自身就是「防溺水」入口，原来的「防溺水」叶子删除，避免重复。
     // 主根下只留：裁判辅助、培训、摄像头。
@@ -3764,15 +3763,6 @@
         foulOpen ? refViewRows('judge', foulOn ? curJudgeView : '') : ''
       );
     }
-    swimKids += navNode(
-      navRow({
-        id: 'ref', name: '裁判辅助', branch: true, toggle: true, open: refOpen,
-        on: (onStd || onJudge) && navSrc === 'ref' && !refOpen,
-        path: (onStd || onJudge) && navSrc === 'ref'
-      }),
-      refKids
-    );
-
     // 培训：标准动作库与待判视频整体移入；子层（四泳姿 × 8 视角、各视角上传）与
     // 数据存储、识别、骨骼叠加播放全部沿用原实现，只改挂载位置。
     var trainOpen = navIsOpen('train');
@@ -3833,36 +3823,39 @@
       // 进度比对（V0.368）：从顶层移入培训，作为第三个子项
       trainKids += navNode(navRow({ name: '进度比对', tab: 'progress', on: curTab === 'progress' }));
     }
-    swimKids += navNode(
-      navRow({
-        id: 'train', name: '培训', branch: true, toggle: true, open: trainOpen,
-        on: (onStd || onJudge) && navSrc === 'train' && !trainOpen,
-        path: (onStd || onJudge) && navSrc === 'train'
-      }),
-      trainOpen ? trainKids : ''
-    );
-
-    // 摄像头放在培训之后（主根下顺序：裁判辅助、培训、摄像头）
-    swimKids += navNode(navRow({ name: '摄像头', tab: 'camera', on: curTab === 'camera' }));
-
-    // 顶层 1：防溺水（V0.368）。点主体进入防溺水页，右侧小箭头只负责展开 / 收起主根。
-    var rootOpen = navIsOpen('root');
-    var drownOn = curEntry === 'drown' && (onJudge || onStd);
-    html += '<div class="mm-root-group">' +
-      '<button type="button" class="mm-root mm-root-nav' + (drownOn ? ' is-on' : '') + '"' +
-      ' data-mm-tab="judge" data-mm-entry="drown"' + (drownOn ? ' aria-current="true"' : '') + '>' +
-      '<span class="mm-root-mark" aria-hidden="true"></span>' +
-      '<span class="mm-name">防溺水</span>' +
-      (drownOn ? '<span class="mm-root-cur">当前</span>' : '') +
-      '</button>' +
-      '<button type="button" class="mm-root-toggle' + (rootOpen ? ' is-open' : '') + '"' +
-      ' data-mm-toggle="root" aria-expanded="' + (rootOpen ? 'true' : 'false') + '"' +
-      ' aria-label="' + (rootOpen ? '收起' : '展开') + '「防溺水」">' +
-      '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
-      '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button></div>';
-    if (rootOpen) {
-      html += '<div class="mm-kids mm-kids-root">' + swimKids + '</div>';
+    // V0.369：六个 1 级菜单平铺——防溺水、裁判辅助、培训、摄像头、其他、球类运动。
+    // 防溺水 / 摄像头是叶子入口，整条可点直接进页面；裁判辅助 / 培训 / 其他 / 球类运动是
+    // 可展开分支，右侧箭头只负责开合，子层缩进、视角行与当前态全部沿用原实现。
+    function mmRootLeaf(name, tab, entry, on) {
+      return '<button type="button" class="mm-root' + (on ? ' is-on' : '') + '"' +
+        ' data-mm-tab="' + tab + '"' + (entry ? ' data-mm-entry="' + entry + '"' : '') +
+        (on ? ' aria-current="true"' : '') + '>' +
+        '<span class="mm-root-mark" aria-hidden="true"></span>' +
+        '<span class="mm-name">' + name + '</span>' +
+        (on ? '<span class="mm-root-cur">当前</span>' : '') +
+        '</button>';
     }
+    function mmRootBranch(id, name, open, on, kids) {
+      return '<button type="button" class="mm-root mm-root-alt mm-root-branch' + (open ? ' is-open' : '') +
+        (on ? ' is-on' : '') + '"' +
+        ' data-mm-toggle="' + id + '" aria-expanded="' + (open ? 'true' : 'false') + '"' +
+        (on ? ' aria-current="true"' : '') + '>' +
+        '<span class="mm-root-mark" aria-hidden="true"></span>' +
+        '<span class="mm-name">' + name + '</span>' +
+        (on ? '<span class="mm-root-cur">当前</span>' : '') +
+        '<svg class="mm-root-caret" viewBox="0 0 12 12" aria-hidden="true">' +
+        '<path d="M4.3 2.2L8.1 6l-3.8 3.8"/></svg></button>' +
+        (open && kids ? '<div class="mm-kids mm-kids-root">' + kids + '</div>' : '');
+    }
+
+    var drownOn = curEntry === 'drown' && (onJudge || onStd);
+    var refOn = (onStd || onJudge) && navSrc === 'ref';
+    var trainOn = (onStd || onJudge) && navSrc === 'train';
+
+    html += mmRootLeaf('防溺水', 'judge', 'drown', drownOn);
+    html += mmRootBranch('ref', '裁判辅助', refOpen, refOn, refKids);
+    html += mmRootBranch('train', '培训', trainOpen, trainOn, trainKids);
+    html += mmRootLeaf('摄像头', 'camera', '', curTab === 'camera');
 
     // 顶层「其他」（V0.368）：规范表格从主根移入这里
     var miscOpen = navIsOpen('misc');

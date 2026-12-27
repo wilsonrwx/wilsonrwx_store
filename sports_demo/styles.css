@@ -2239,42 +2239,9 @@ body { padding-left: 0; }
 }
 .mm-root.is-open .mm-root-caret { transform: rotate(90deg); }
 
-/* ---------- V0.368：顶层第一个节点「防溺水」= 可点击入口 + 独立展开箭头 ---------- */
-.mm-root-group { display: flex; }
-.mm-root-group .mm-root {
-  flex: 1 1 auto;
-  width: auto;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.mm-root-nav { border-right: 0; }
-.mm-root-nav.is-on,
-.mm-root-nav.is-on:hover { background: #1b3fbf; border-color: #1b3fbf; }
-.mm-root-toggle {
-  flex: 0 0 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--blue);
-  border-left: 0;
-  border-radius: 0 7px 7px 0;
-  background: var(--blue);
-  color: #fff;
-  cursor: pointer;
-  font-family: inherit;
-}
-.mm-root-toggle:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
-/* 主按钮处于当前态时，箭头段跟随同色，避免出现两种蓝的拼接缝 */
-.mm-root-group:has(.mm-root-nav.is-on) .mm-root-toggle {
-  background: #1b3fbf;
-  border-color: #1b3fbf;
-}
-.mm-root-toggle .mm-root-caret { display: block; }
-.mm-root-toggle.is-open .mm-root-caret { transform: rotate(90deg); }
+/* ---------- V0.369：六个 1 级菜单平铺；箭头只出现在可展开分支上 ---------- */
+.mm-root-branch .mm-root-caret { flex: 0 0 auto; }
 
-/* ---------- 根层第二个顶级节点（V0.359 进度比对）----------
- * 与中心主题「救生员与裁判 AI 助手」并列：同宽、同色系，但中间留出间距，
- * 让人一眼看出是两棵并列的顶级节点，而不是挂在游泳下面的子节点。 */
 .mm-root-alt { margin-top: 12px; }
 .mm-root-alt .mm-root-mark { opacity: .6; }
 .mm-root-alt.is-on {
