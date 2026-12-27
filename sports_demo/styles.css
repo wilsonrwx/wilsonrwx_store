@@ -2242,7 +2242,11 @@ body { padding-left: 0; }
 /* ---------- V0.369：六个 1 级菜单平铺；箭头只出现在可展开分支上 ---------- */
 .mm-root-branch .mm-root-caret { flex: 0 0 auto; }
 
-.mm-root-alt { margin-top: 12px; }
+/* ---------- V0.370：六个 1 级菜单行距统一 12px ----------
+ * 原先只有带 mm-root-alt 的节点有 12px 外边距，叶子「摄像头」没有，导致
+ * 「培训 → 摄像头」贴着子树上沿、与其他 1 级间距不一致。改为按层级统一给
+ * 除首个之外的所有 1 级节点 12px，子树容器（.mm-kids-root）插在中间也不影响。 */
+.nav-tree > .mm-root:not(:first-child) { margin-top: 12px; }
 .mm-root-alt .mm-root-mark { opacity: .6; }
 .mm-root-alt.is-on {
   background: #1b3fbf;

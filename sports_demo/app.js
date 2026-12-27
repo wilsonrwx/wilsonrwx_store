@@ -3848,9 +3848,11 @@
         (open && kids ? '<div class="mm-kids mm-kids-root">' + kids + '</div>' : '');
     }
 
+    // 溺水页只有「防溺水」一个入口（培训 / 裁判辅助只列四个泳姿），
+    // 因此 curEntry 为 drown 时只亮防溺水，避免同屏出现两个当前态。
     var drownOn = curEntry === 'drown' && (onJudge || onStd);
-    var refOn = (onStd || onJudge) && navSrc === 'ref';
-    var trainOn = (onStd || onJudge) && navSrc === 'train';
+    var refOn = !drownOn && (onStd || onJudge) && navSrc === 'ref';
+    var trainOn = !drownOn && (onStd || onJudge) && navSrc === 'train';
 
     html += mmRootLeaf('防溺水', 'judge', 'drown', drownOn);
     html += mmRootBranch('ref', '裁判辅助', refOpen, refOn, refKids);
