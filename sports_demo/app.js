@@ -4859,7 +4859,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.393')
+      fetch('assets/plans/official_breast.json?v=0.394')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -5021,11 +5021,303 @@
     var m = (pgMedia || {})[key];
     if (!m) return '<div class="pg-detail-media is-empty"><span>暂无视频</span></div>';
     var tag = kind === 'official' ? '官方视频' : (m.tag || '');
-    return '<div class="pg-detail-media" data-pg-play="' + key + '">' +
+    return '<div class="pg-detail-media" data-pg-dp-play="' + key + '">' +
       (m.thumb ? '<img src="' + m.thumb + '" alt="" />' : '') +
       '<span class="pg-thumb-play" aria-hidden="true">▶</span>' +
       (tag ? '<span class="pg-media-tag">' + tag + '</span>' : '') +
       '</div>';
+  }
+
+  /* ---------- V0.394：详情页原地播放 + 骨骼叠加（复用检测 / 姿态 / 绘制链路） ---------- */
+  var pgDp = null;   // 当前详情页播放器状态
+
+  /** 关闭播放器：释放 video、blob URL 与逐帧结果（模型为全局缓存，供其他页复用） */
+  function pgDpStop() {
+    if (!pgDp) return;
+    var st = pgDp;
+    pgDp = null;
+    st.dead = true;
+    if (st.raf) cancelAnimationFrame(st.raf);
+    if (st.video) {
+      try { st.video.pause(); } catch (e) {}
+      st.video.removeAttribute('src');
+      try { st.video.load(); } catch (e) {}
+    }
+    if (st.url) { URL.revokeObjectURL(st.url); st.url = ''; }
+    if (st.host) { st.host.innerHTML = ''; st.host.classList.remove('is-player'); }
+    st.frames = [];
+  }
+
+  function pgDpFmt(t) {
+    if (!isFinite(t) || t < 0) t = 0;
+    var m = Math.floor(t / 60);
+    var s = Math.floor(t % 60);
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+
+  function pgDpOpen(key, host) {
+    var m = (pgMedia || {})[key];
+    if (!m || !host) return;
+    pgDpStop();
+    var st = { key: key, frames: [], dead: false, busy: false, status: 'running', url: '' };
+    pgDp = st;
+    st.host = host;
+    host.classList.add('is-player');
+    host.removeAttribute('data-pg-dp-play');
+    host.innerHTML =
+      '<div class="pg-dp-stage">' +
+      '<video class="pg-dp-video" playsinline muted></video>' +
+      '<canvas class="pg-dp-canvas"></canvas>' +
+      '<div class="pg-dp-status" data-pg-dp-status>识别中…</div>' +
+      (m.kind === 'official'
+        ? '<span class="pg-media-tag is-right">官方视频</span>'
+        : (m.tag ? '<span class="pg-media-tag is-right">' + m.tag + '</span>' : '')) +
+      '</div>' +
+      '<div class="pg-dp-bar">' +
+      '<button class="pg-dp-btn" type="button" data-pg-dp-toggle>暂停</button>' +
+      '<span class="pg-dp-time" data-pg-dp-time>0:00 / 0:00</span>' +
+      '<input class="pg-dp-range" type="range" min="0" max="1000" step="1" value="0" data-pg-dp-seek />' +
+      '</div>';
+    var video = host.querySelector('video');
+    var canvas = host.querySelector('canvas');
+    var statusEl = host.querySelector('[data-pg-dp-status]');
+    st.video = video; st.canvas = canvas; st.statusEl = statusEl;
+    st.stage = host.querySelector('.pg-dp-stage');
+    st.timeEl = host.querySelector('[data-pg-dp-time]');
+    st.rangeEl = host.querySelector('[data-pg-dp-seek]');
+    st.toggleEl = host.querySelector('[data-pg-dp-toggle]');
+
+    function setStatus(text, cls) {
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.className = 'pg-dp-status' + (cls ? ' ' + cls : '');
+    }
+    /** 取视频某一时刻的一帧，跑检测 + 整身姿态，返回归一化框与关键点 */
+    function snap(t) {
+      var w0 = video.videoWidth || 640;
+      var h0 = video.videoHeight || 360;
+      var scale = Math.min(1, 720 / Math.max(w0, h0));
+      var sc = st.snap || (st.snap = document.createElement('canvas'));
+      sc.width = Math.round(w0 * scale);
+      sc.height = Math.round(h0 * scale);
+      var sctx = sc.getContext('2d', { willReadFrequently: true });
+      return seek(video, t, true, SEEK_TOL).then(function (at) {
+        sctx.drawImage(video, 0, 0, sc.width, sc.height);
+        return detectPersons(detectInput(sc)).then(function (list) {
+          if (list.length) return list;
+          return detectPersons(detectInput(sc), DET_SCORE_FALLBACK);
+        }).then(function (list) {
+          var boxes = list.slice(0, POSE_MAX_PERSONS);
+          var klist = [];
+          var chain = Promise.resolve();
+          boxes.forEach(function (b, i) {
+            chain = chain.then(function () {
+              var rect = cropRectFor(b, sc.width, sc.height);
+              if (!rect) return;
+              return poseKeypoints(sc, rect).then(function (full) {
+                if (!full) return;
+                var pts = trimKpts(full);
+                var mean = bodyMean(pts);
+                if (mean < POSE_MIN_MEAN) return;
+                for (var q = 0; q < KPT_TOTAL; q++) {
+                  if (pts[q * 3 + 2] < KPT_SCORE_MIN) { pts[q * 3] = 0; pts[q * 3 + 1] = 0; }
+                }
+                klist[i] = pts;
+              }).catch(function () {});
+            });
+          });
+          return chain.then(function () {
+            return {
+              t: at,
+              list: boxes.map(function (b, i) {
+                var o = {
+                  x: b.x / sc.width, y: b.y / sc.height,
+                  w: b.w / sc.width, h: b.h / sc.height,
+                  s: Math.round(b.score * 1000) / 1000
+                };
+                if (klist[i]) o.k = klist[i];
+                return o;
+              })
+            };
+          });
+        });
+      });
+    }
+
+    /** 按时长取采样时刻（最多 20 帧，长视频自动放宽步长） */
+    function sampleTimes() {
+      var dur = video.duration;
+      if (!isFinite(dur) || dur <= 0) return [0];
+      var step = Math.max(0.6, dur / 20);
+      var out = [];
+      for (var t = 0; t < dur - 0.05; t += step) out.push(Math.round(t * 1000) / 1000);
+      if (!out.length) out.push(0);
+      return out;
+    }
+
+    function analyse() {
+      if (st.dead) return;
+      st.frames = [];
+      st.busy = true;
+      st.status = 'running';
+      setStatus('识别中 · 加载模型 0%');
+      var chain = ensureEngine(function (p) {
+        if (st.dead) return;
+        if (st.frames.length === 0 && p < 1) setStatus('识别中 · 加载模型 ' + Math.round(p * 100) + '%');
+      }).then(function () {
+        // 等元数据到位再取时长；否则采样点只会有 0 秒一帧
+        return new Promise(function (resolve) {
+          if (video.readyState >= 1 && isFinite(video.duration) && video.duration > 0) { resolve(); return; }
+          var done = false;
+          function go() { if (done) return; done = true; resolve(); }
+          video.addEventListener('loadedmetadata', go, { once: true });
+          setTimeout(go, 2500);
+        });
+      }).then(function () {
+        var times = sampleTimes();
+        var c = Promise.resolve();
+        times.forEach(function (tt, i) {
+          c = c.then(function () {
+            if (st.dead) return;
+            setStatus('识别中 ' + (i + 1) + '/' + times.length);
+            return snap(tt).then(function (fr) {
+              if (st.dead) return;
+              st.frames.push(fr);
+            });
+          });
+        });
+        return c;
+      });
+      chain.then(function () {
+        if (st.dead) return;
+        st.busy = false;
+        st.status = 'done';
+        setStatus('识别完成 · ' + st.frames.length + ' 帧');
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+        syncToggle();
+      }).catch(function (err) {
+        if (st.dead) return;
+        st.busy = false;
+        st.status = 'failed';
+        setStatus('识别失败 · 点此重试', 'is-failed');
+        console.warn('[详情播放器] 识别失败', err && err.message ? err.message : err);
+      });
+    }
+
+    function syncToggle() {
+      if (!st.toggleEl) return;
+      st.toggleEl.textContent = video.paused ? '播放' : '暂停';
+    }
+
+    function nearest(t) {
+      var best = null, bd = 1e9;
+      for (var i = 0; i < st.frames.length; i++) {
+        var d = Math.abs(st.frames[i].t - t);
+        if (d < bd) { bd = d; best = st.frames[i]; }
+      }
+      return bd <= 0.85 ? best : null;
+    }
+
+    function draw() {
+      if (st.dead || !st.canvas || !st.stage) return;
+      var cw = st.stage.clientWidth;
+      var ch = st.stage.clientHeight;
+      if (!cw || !ch) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var cvs = st.canvas;
+      if (cvs.width !== Math.round(cw * dpr) || cvs.height !== Math.round(ch * dpr)) {
+        cvs.width = Math.round(cw * dpr);
+        cvs.height = Math.round(ch * dpr);
+      }
+      var c = cvs.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, cw, ch);
+      var vw = video.videoWidth || cw;
+      var vh = video.videoHeight || ch;
+      var sc2 = Math.min(cw / vw, ch / vh);
+      var dw = vw * sc2, dh = vh * sc2;
+      var dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+      var fr = nearest(video.currentTime);
+      if (!fr) return;
+      c.save();
+      c.translate(dx, dy);
+      var prevCtx = ctx;
+      ctx = c;
+      try {
+        var primary = primaryPersonIndex(fr.list);
+        for (var i = 0; i < fr.list.length; i++) {
+          var b = fr.list[i];
+          if (b.w * dw < 2 || b.h * dh < 2) continue;
+          if (i === primary && b.k) {
+            drawPersonBones(b.k, dw, dh, Math.max(2.5, Math.min(dw, dh) * 0.006), b);
+          }
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+      c.restore();
+    }
+
+    function loop() {
+      if (st.dead) return;
+      draw();
+      if (st.timeEl) st.timeEl.textContent = pgDpFmt(video.currentTime) + ' / ' + pgDpFmt(video.duration || 0);
+      if (st.rangeEl && isFinite(video.duration) && video.duration > 0) {
+        st.rangeEl.value = String(Math.round(video.currentTime / video.duration * 1000));
+      }
+      st.raf = requestAnimationFrame(loop);
+    }
+
+    function togglePlay() {
+      if (video.paused) {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      } else {
+        video.pause();
+      }
+      syncToggle();
+    }
+
+    video.addEventListener('click', togglePlay);
+    if (st.toggleEl) st.toggleEl.addEventListener('click', togglePlay);
+    video.addEventListener('play', syncToggle);
+    video.addEventListener('pause', syncToggle);
+    if (st.rangeEl) {
+      st.rangeEl.addEventListener('input', function () {
+        if (!isFinite(video.duration) || !video.duration) return;
+        var t = Number(st.rangeEl.value) / 1000 * video.duration;
+        video.currentTime = t;
+        if (st.busy || st.status !== 'done') return;
+        if (!nearest(t)) {
+          st.busy = true;
+          setStatus('识别中 · 当前帧');
+          snap(t).then(function (fr) {
+            if (st.dead) return;
+            st.frames.push(fr);
+            st.busy = false;
+            setStatus('识别完成 · ' + st.frames.length + ' 帧');
+          }).catch(function () {
+            if (st.dead) return;
+            st.busy = false;
+            setStatus('识别失败 · 点此重试', 'is-failed');
+            st.status = 'failed';
+          });
+        }
+      });
+    }
+    if (statusEl) {
+      statusEl.addEventListener('click', function () {
+        if (st.status === 'failed' && !st.busy) analyse();
+      });
+    }
+
+    st.url = URL.createObjectURL(m.blob);
+    video.src = st.url;
+    video.loop = true;   // 循环播放，便于反复看骨骼
+    video.load();
+    st.raf = requestAnimationFrame(loop);
+    analyse();
   }
 
   function pgDetailHtml(kind, id) {
@@ -5150,6 +5442,7 @@
     if (!page || !main) return;
     var html = pgDetailHtml(kind, id);
     if (!html) return;
+    pgDpStop();   // V0.394：切换详情前先停掉上一个播放器
     page.innerHTML = html;
     pgScrollY = window.scrollY || 0;
     main.hidden = true;
@@ -5161,6 +5454,7 @@
     var page = document.getElementById('pgDetailPage');
     var main = document.getElementById('pgMain');
     if (!page || !main) return;
+    pgDpStop();   // V0.394：离开详情页释放 video / blob URL / 逐帧结果
     page.hidden = true;
     main.hidden = false;
     pgDetailOpen = false;
@@ -5186,6 +5480,12 @@
     if (saveBtn) saveBtn.addEventListener('click', pgSaveAdd);
     view.addEventListener('click', function (e) {
       var t = e.target;
+      var dpBtn = t.closest ? t.closest('[data-pg-dp-play]') : null;
+      if (dpBtn) {
+        e.stopPropagation();
+        pgDpOpen(dpBtn.getAttribute('data-pg-dp-play'), dpBtn);
+        return;
+      }
       var upBtn = t.closest ? t.closest('[data-pg-up]') : null;
       if (upBtn) { e.stopPropagation(); pgOpenMedia(upBtn); return; }
       var playBtn = t.closest ? t.closest('[data-pg-play]') : null;

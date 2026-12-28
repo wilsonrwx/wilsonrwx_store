@@ -2880,6 +2880,39 @@ body { padding-left: 0; }
 .pg-detail-media[data-pg-play] { cursor: pointer; }
 .pg-detail-media .pg-thumb-play { font-size: 26px; }
 
+/* V0.394：详情页原地播放器（video + 骨骼 canvas + 控制条） */
+.pg-detail-media.is-player { display: block; padding: 0; max-height: none; aspect-ratio: auto; background: #0b1214; border-color: #0b1214; cursor: default; }
+.pg-dp-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 340px; overflow: hidden; background: #000; }
+.pg-dp-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.pg-dp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pg-dp-status {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 24, 40, .62);
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.pg-dp-status.is-failed { background: rgba(180, 60, 48, .92); cursor: pointer; }
+.pg-dp-stage .pg-media-tag.is-right { left: auto; right: 10px; top: 10px; }
+.pg-dp-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #101a1d; color: #dfe9ea; font-size: 12px; }
+.pg-dp-btn {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: #0f6d73;
+  background: #d9f0ef;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.pg-dp-time { font-variant-numeric: tabular-nums; color: #b9c8ca; min-width: 84px; }
+.pg-dp-range { flex: 1 1 auto; min-width: 80px; accent-color: #3aa673; }
+
 /* V0.380：画板内两栏标题 —— 左栏为教案下拉（可切换），右栏为固定标题 */
 .pg-col-heads { display: grid; grid-template-columns: 1fr 1fr; padding: 12px 0 2px; }
 .pg-col-heads .pg-half { padding: 0; }
