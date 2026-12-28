@@ -4859,7 +4859,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.392')
+      fetch('assets/plans/official_breast.json?v=0.393')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -5015,6 +5015,19 @@
     }
   }
 
+  /** V0.393：详情页整宽视频区（只读，仅展示与播放，无上传入口） */
+  function pgDetailMedia(kind, planId, no, recId) {
+    var key = pgMediaKey(kind, planId, no, recId);
+    var m = (pgMedia || {})[key];
+    if (!m) return '<div class="pg-detail-media is-empty"><span>暂无视频</span></div>';
+    var tag = kind === 'official' ? '官方视频' : (m.tag || '');
+    return '<div class="pg-detail-media" data-pg-play="' + key + '">' +
+      (m.thumb ? '<img src="' + m.thumb + '" alt="" />' : '') +
+      '<span class="pg-thumb-play" aria-hidden="true">▶</span>' +
+      (tag ? '<span class="pg-media-tag">' + tag + '</span>' : '') +
+      '</div>';
+  }
+
   function pgDetailHtml(kind, id) {
     pgUseStages();
     if (kind === 'lesson') {
@@ -5033,6 +5046,7 @@
         '<div class="pg-detail-sec"><h3>训练内容</h3><ul>' +
         L.drills.map(function (x) { return '<li class="pg-li">' + x + '</li>'; }).join('') + '</ul></div>' +
         '<div class="pg-detail-sec"><h3>阶段考核门</h3><p class="pg-detail-text">' + (st ? st.gate : '') + '</p>' +
+        pgDetailMedia('official', pgPlanSet, L.no) +
         '<p class="pg-note">本页只读：官方教案不随学员进度变化。</p></div>' +
         '<div class="pg-detail-sec"><h3>我的记录（对应本节）</h3>' +
         (rel.length ? rel.map(function (m) {
@@ -5059,7 +5073,9 @@
       '<p class="pg-detail-sub">上课日期 ' + r.date + ' · ' + (r.passed ? '已通过' : '未通过') + ' · 只读</p>' +
       '<div class="pg-detail-sec"><h3>本次课实际内容</h3><p class="pg-detail-text">' + r.content + '</p></div>' +
       '<div class="pg-detail-sec"><h3>' + (isExam ? '对应考核门' : '对应官方课') + '</h3>' +
-      '<p class="pg-detail-text">' + targetName + '</p><p class="pg-note">' + mapNote + '</p></div>' +
+      '<p class="pg-detail-text">' + targetName + '</p>' +
+      pgDetailMedia('student', null, null, r.id) +
+      '<p class="pg-note">' + mapNote + '</p></div>' +
       '<div class="pg-detail-sec"><h3>通过状态</h3><p>' + pgChip(r.passed) + '</p>' +
       '<p class="pg-note">' + (r.passed
         ? '本节记录已通过，后续新增记录才会推进到下一个官方课 / 考核门。'

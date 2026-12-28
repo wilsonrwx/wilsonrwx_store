@@ -2859,6 +2859,27 @@ body { padding-left: 0; }
 .pg-note { color: var(--ink-3); font-size: 12px; line-height: 1.7; }
 .pg-detail-text { margin: 0; font-size: 13.5px; line-height: 1.8; color: var(--ink-2); }
 
+/* V0.393：详情页整宽视频区（在「阶段考核门 / 对应官方课」块内，考核标准之后、只读提示之前） */
+.pg-detail-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 340px;
+  margin: 10px 0 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f3f7f8;
+  border: 1px solid rgba(16, 24, 40, .08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-detail-media.is-empty { aspect-ratio: auto; height: 110px; border-style: dashed; border-color: #cfdadd; }
+.pg-detail-media.is-empty span { font-size: 13px; color: #7b8b8e; }
+.pg-detail-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pg-detail-media[data-pg-play] { cursor: pointer; }
+.pg-detail-media .pg-thumb-play { font-size: 26px; }
+
 /* V0.380：画板内两栏标题 —— 左栏为教案下拉（可切换），右栏为固定标题 */
 .pg-col-heads { display: grid; grid-template-columns: 1fr 1fr; padding: 12px 0 2px; }
 .pg-col-heads .pg-half { padding: 0; }
