@@ -4492,7 +4492,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.387')
+      fetch('assets/plans/official_breast.json?v=0.388')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -4604,6 +4604,13 @@
     var cr = cvs.getBoundingClientRect();
     var dr = d0.getBoundingClientRect();
     cvs.style.setProperty('--pg-rail-top', Math.round(dr.top + dr.height / 2 - cr.top) + 'px');
+    // V0.388：双轨横向位置按首对圆点实测（轨道宽 8px，故居中需减 4px）
+    cvs.style.setProperty('--pg-red-rail-left', Math.round(dr.left + dr.width / 2 - cr.left - 4) + 'px');
+    var dg = cvs.querySelector('.pg-dot.green');
+    if (dg) {
+      var dgr = dg.getBoundingClientRect();
+      cvs.style.setProperty('--pg-green-rail-left', Math.round(dgr.left + dgr.width / 2 - cr.left - 4) + 'px');
+    }
     var flag = cvs.querySelector('.pg-flag');
     if (flag) {
       var fr = flag.getBoundingClientRect();

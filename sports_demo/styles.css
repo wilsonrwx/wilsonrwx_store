@@ -2574,13 +2574,16 @@ body { padding-left: 0; }
   background: #ececec;
   z-index: 0;
 }
+/* V0.388：双轨各用自己的淡色底；间距收到约 44px，位置由 pgSyncRailTop 按圆点实测写入 */
 .pg-canvas::before {
-  left: calc(25% + min(221px, 25% - 33.5px) - 3px);
+  left: var(--pg-red-rail-left, calc(50% - 26px));
   bottom: var(--pg-red-rail-bottom, var(--pg-rail-bottom, 10px));
+  background: #f7dcdc;
 }
 .pg-canvas::after {
-  left: calc(75% - min(221px, 25% - 33.5px) - 3px);
+  left: var(--pg-green-rail-left, calc(50% + 18px));
   bottom: var(--pg-green-rail-bottom, var(--pg-rail-bottom, 10px));
+  background: #dff1e6;
 }
 
 /* 阶段标题 */
@@ -2612,10 +2615,10 @@ body { padding-left: 0; }
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  max-width: min(var(--pg-unit-max), calc(100% - 40px));
+  max-width: min(var(--pg-unit-max), calc(100% - 16px));   /* V0.388：左右半区间隙 40→16，双轨间距约 44px */
   min-width: 0;
 }
-.pg-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: min(var(--pg-unit-max), calc(100% - 40px)); min-width: 0; }
+.pg-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: min(var(--pg-unit-max), calc(100% - 16px)); min-width: 0; }
 .pg-stack > .pg-unit { max-width: none; }
 
 /* 节点（红 / 绿）：白底圆 + 粗描边，压在浅灰轨道上 */
@@ -2627,7 +2630,9 @@ body { padding-left: 0; }
   border-radius: 50%;
   background: #fff;
   border: 3px solid #d9dee5;
-  font-size: 12.5px;
+  font-size: 15px;                  /* V0.388：编号加大一档（两位数字仍完整） */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -2757,7 +2762,7 @@ body { padding-left: 0; }
   display: flex;
   justify-content: center;
   width: 100%;
-  max-width: min(var(--pg-unit-max), calc(100% - 40px));
+  max-width: min(var(--pg-unit-max), calc(100% - 16px));
   min-width: 0;
 }
 .pg-col-title {
