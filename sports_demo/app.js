@@ -1551,6 +1551,9 @@
   var judgePanel = $('judgePanel');
   var judgeBadge = $('judgeBadge');
   var stdPick = $('stdPick');
+  // V0.376：溺水判定页的参照入口与「参照：xxx」展示
+  var judgeGoCorrect = $('judgeGoCorrect');
+  var judgeRef = $('judgeRef');
   var judgeRunBtn = $('judgeRun');
   var judgeHint = $('judgeHint');
   var judgeNotice = $('judgeNotice');
@@ -3074,6 +3077,9 @@
           // V0.371：溺水分类标记（正确/错误 × 水上/水下），旧记录不写即空串
           drownCat: item.drownCat || '',
           drownMedium: item.drownMedium || '',
+          // V0.376：溺水比对参照（正确视频记录 id / 文件名），旧记录为空
+          drownRefId: item.drownRefId || '',
+          drownRefName: item.drownRefName || '',
           legacyStroke: item.sport ? false : !!item.legacyStroke,
           thumb: item.thumb || '',
           failReason: item.failReason || '',
@@ -3172,6 +3178,8 @@
                   scene: row.scene || '',
                   drownCat: row.drownCat || '',
                   drownMedium: row.drownMedium || '',
+                  drownRefId: row.drownRefId || '',
+                  drownRefName: row.drownRefName || '',
                   stroke: row.scene === 'drown' ? '' : (row.stroke || 'breast'),
                   legacyStroke: row.scene !== 'drown' && !row.stroke,
                   thumb: row.thumb || '',
@@ -8537,12 +8545,49 @@
     });
   }
 
+  /** V0.376：溺水「比对标准」改为读「防溺水 → 正确视频」的同视角记录。
+   *  水上四视角映射到「水上视角」、水下四视角映射到「水下视角」；
+   *  只做参照选择与展示，不参与溺水判定、阈值与告警。 */
+  function drownRefMediumOf(viewKey) {
+    var vm = viewMeta(viewKey);
+    return vm ? vm.medium : '';
+  }
+
+  function drownRefList(item, viewKey) {
+    var medium = drownRefMediumOf(viewKey);
+    return items.filter(function (it) {
+      if (!it || it.id === item.id) return false;
+      if (!isDrownRec(it)) return false;
+      if (it.drownCat !== 'correct') return false;
+      if (medium && it.drownMedium !== medium) return false;
+      return true;
+    }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+  }
+
+  function drownRefOptionText(it) {
+    var tail = it.status === 'ready' ? '' : (it.status === 'failed' ? ' · 识别失败' : ' · 识别中');
+    return it.name + '（' + fmtDuration(it.duration) + tail + '）';
+  }
+
+  function setJudgeRefLine(name) {
+    if (!judgeRef) return;
+    if (!name) {
+      judgeRef.hidden = true;
+      judgeRef.textContent = '';
+      return;
+    }
+    judgeRef.hidden = false;
+    judgeRef.textContent = '参照：' + name;
+  }
+
   function renderJudgePanel(item) {
     // 球类没有判错规则：不渲染判错面板，结果区由球类视图/播放器固定提示
     if (!item || item.sport) { judgePanel.hidden = true; return; }
     setJudgeNotice(null);
     judgePanel.hidden = false;
     judgeRunBtn.textContent = '开始辅助核查';
+    if (judgeGoCorrect) judgeGoCorrect.hidden = true;
+    setJudgeRefLine('');
     if (isDrownRec(item)) {
       judgeRunBtn.textContent = '运行溺水判定';
       var dav = ensureAutoView(item);
@@ -8552,25 +8597,27 @@
           : (drownKey ? '自动判视角：' + viewName(drownKey) + '（置信度 ' + Math.round(dav.conf * 100) + '%）· 实验性功能，准确率未量化。'
             : '自动判视角：无法判断视角（置信度 ' + Math.round(dav.conf * 100) + '%），该视频不参与判错 · 实验性功能，准确率未量化。');
       }
-      var drownStds = standards.filter(function (s) {
-        if (!isDrownRec(s) || !s.annotated || s.status !== 'ready') return false;
-        // 与泳姿侧同一口径：只列同视角标准；视角判不出时退回全部（溺水判定不依赖标准阈值，不阻断观察值）
-        return !drownKey || viewKeyOf(s) === drownKey;
-      });
+      // V0.376：参照来源改为「防溺水 → 正确视频」同视角记录
+      // 水上四视角 → 水上视角，水下四视角 → 水下视角；只影响下拉选项与展示，不参与判定。
+      var drownRefs = drownRefList(item, drownKey);
+      var drownRefMedium = drownRefMediumOf(drownKey);
       judgeCoverage.textContent = DROWN_COVERAGE;
       judgeRunBtn.disabled = false;
       judgeRunBtn.removeAttribute('aria-disabled');
       var dopts = '<option value="">（可选）不选标准，仅查看观察值</option>';
-      drownStds.forEach(function (s) {
-        dopts += '<option value="' + s.id + '">' + escapeHtml(s.name) + '（' + viewName(viewKeyOf(s)) + ' · 状态区间）</option>';
+      drownRefs.forEach(function (r) {
+        dopts += '<option value="' + r.id + '">' + escapeHtml(drownRefOptionText(r)) + '</option>';
       });
       stdPick.innerHTML = dopts;
       stdPick.disabled = false;
-      if (item.judge && item.judge.scene === 'drown' && item.judge.stdId && findStd(item.judge.stdId)) {
-        stdPick.value = item.judge.stdId;
-      }
+      if (judgeGoCorrect) judgeGoCorrect.hidden = drownRefs.length > 0 || !drownRefMedium;
+      var pickedRef = item.drownRefId
+        ? drownRefs.filter(function (r) { return r.id === item.drownRefId; })[0] : null;
+      stdPick.value = pickedRef ? pickedRef.id : '';
+      setJudgeRefLine(pickedRef ? pickedRef.name
+        : (item.judge && item.judge.scene === 'drown' ? (item.judge.refName || '') : ''));
       judgeHint.textContent = '按《溺水阶段配置表》做最简判定：满足判定口径且连续水下达到阈值即判溺水，并给出触发时刻、持续时长、阈值与配置版本；规范十类事件未接入，结论不等同于规范判定。'
-        + (drownKey && !drownStds.length ? '该视角暂无溺水标准，仍可仅查看观察值。' : '');
+        + (drownKey && !drownRefs.length ? '该视角暂无「正确视频」记录，可点右侧「去上传正确视频（同视角）」；不选标准仍可查看观察值。' : '');
       if (item.judge && item.judge.scene === 'drown') renderJudgeResult(item);
       else {
         judgeBadge.textContent = '未判定';
@@ -8920,16 +8967,19 @@
   }
 
   function runDrownJudge(item) {
-    var std = findStd(stdPick.value);
+    // V0.376：参照改为「正确视频」同视角记录；判定本身仍只用《溺水阶段配置表》，参照不参与计算
+    var ref = items.filter(function (it) { return it.id === stdPick.value; })[0] || null;
     var res = item.result;
     var v = (res && activeWater) ? judgeDrowning(res, activeWater, drownCfg())
       : { ok: false, reason: '尚未完成水面识别或标定' };
     item.judge = {
       scene: 'drown',
       stroke: '',
-      stdId: std ? std.id : '',
-      stdName: std ? std.name : '（未选择标准）',
-      stdView: std ? std.viewMode : '',
+      refId: ref ? ref.id : '',
+      refName: ref ? ref.name : '',
+      stdId: '',
+      stdName: '',
+      stdView: '',
       viewMode: item.viewMode || 'side',
       ranAt: Date.now(),
       // 结论快照：配置变化后不再重算，只在结果处提示「基于旧配置」
@@ -9109,7 +9159,8 @@
     var badgeText = v.ok ? (v.drowned ? '疑似溺水' : '未触发') : '无法判定';
     judgeBadge.textContent = (v.ok && v.drowned && cfg.alertBadge ? '！' : '') + badgeText;
     judgeBadge.className = 'judge-badge' + (v.ok ? (v.drowned ? ' hit' : ' ok') : '');
-    judgeMeta.textContent = '事件类型：溺水（不是泳姿） · 记录标准：' + j.stdName +
+    judgeMeta.textContent = '事件类型：溺水（不是泳姿） · 参照：' +
+      (j.refName || j.stdName || '未选（仅查看观察值）') +
       ' · 运行时间：' + new Date(j.ranAt).toLocaleString('zh-CN', { hour12: false });
 
     var modeText = v.mode === 'bbox_fully_underwater'
@@ -14600,6 +14651,39 @@
   });
 
   judgeRunBtn.addEventListener('click', runJudge);
+
+  // V0.376：溺水参照选择：记录参照 id / 文件名并显示「参照：xxx」，不触发判定、不改阈值
+  stdPick.addEventListener('change', function () {
+    var it = activeItem();
+    if (!it || !isDrownRec(it)) return;
+    var ref = items.filter(function (r) { return r.id === stdPick.value; })[0] || null;
+    it.drownRefId = ref ? ref.id : '';
+    it.drownRefName = ref ? ref.name : '';
+    persist(it);
+    setJudgeRefLine(ref ? ref.name : '');
+  });
+
+  // V0.376：下拉为空时，直接跳到「防溺水 → 正确视频 → 对应水上/水下视角」并打开上传
+  if (judgeGoCorrect) {
+    judgeGoCorrect.addEventListener('click', function () {
+      var it = activeItem();
+      if (!it || !isDrownRec(it)) return;
+      var av2 = ensureAutoView(it);
+      var vk = av2 && av2.key && !av2.unknown ? av2.key : (viewMeta(curJudgeView) ? curJudgeView : '');
+      var medium = drownRefMediumOf(vk);
+      if (!medium) return;
+      drownFocus = 'correct:' + medium;
+      navSrc = 'none';
+      navSetOpen('drown', true);
+      navSetOpen('drown:correct', true);
+      if (curTab !== 'judge') setTab('judge');
+      if (curEntry !== 'drown') switchStroke('drown');
+      if (activeId) closePlayer();
+      renderNav();
+      render();
+      pickFiles('judge');
+    });
+  }
   judgeList.addEventListener('click', function (e) {
     if (e.target.closest('.judge-rerun')) {
       runJudge();
