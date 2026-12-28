@@ -4563,6 +4563,275 @@
       (isLast ? PG_TROPHY : m.rec.seq) + '</span>';
   }
 
+  /* ---------- V0.391：进度比对气泡内视频（独立 IndexedDB，不复用待判 / 溺水视频库） ---------- */
+  var PG_MEDIA_DB = 'lifeguard-progress-media';
+  var PG_MEDIA_LIMIT = 200 * 1024 * 1024;
+  var pgMediaDbHandle = null;
+  var pgMedia = null;          // key -> 记录（含 blob / thumb）
+  var pgMediaLoaded = false;
+  var pgMediaLoading = false;
+  var pgMediaCtx = null;       // 上传抽屉上下文
+  var pgPlayUrl = '';
+
+  function pgMediaKey(kind, planId, no, recId) {
+    return kind === 'official' ? 'official:' + planId + ':' + no : 'student:' + recId;
+  }
+  function pgMediaGet(kind, planId, no, recId) {
+    return (pgMedia || {})[pgMediaKey(kind, planId, no, recId)] || null;
+  }
+  function pgMediaDbOpen() {
+    return new Promise(function (resolve, reject) {
+      if (pgMediaDbHandle) return resolve(pgMediaDbHandle);
+      var req = indexedDB.open(PG_MEDIA_DB, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips', { keyPath: 'key' });
+      };
+      req.onsuccess = function () { pgMediaDbHandle = req.result; resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function pgMediaLoad(cb) {
+    if (pgMediaLoaded || pgMediaLoading) return;
+    pgMediaLoading = true;
+    pgMediaDbOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('clips', 'readonly');
+        var rq = tx.objectStore('clips').getAll();
+        rq.onsuccess = function () { resolve(rq.result || []); };
+        rq.onerror = function () { reject(rq.error); };
+      });
+    }).then(function (list) {
+      pgMedia = {};
+      list.forEach(function (x) { pgMedia[x.key] = x; });
+    }).catch(function () { pgMedia = {}; }).then(function () {
+      pgMediaLoading = false;
+      pgMediaLoaded = true;
+      if (cb) cb();
+    });
+  }
+  /** 取视频首帧生成 16:9 缩略图（dataURL）；失败返回空串，仍可播放 */
+  function pgVideoThumb(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var video = document.createElement('video');
+      var done = false;
+      function finish(out) {
+        if (done) return;
+        done = true;
+        URL.revokeObjectURL(url);
+        resolve(out);
+      }
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.onloadeddata = function () {
+        try { video.currentTime = Math.min(0.1, (video.duration || 0) / 2 || 0); } catch (e) { finish(''); }
+      };
+      video.onseeked = function () {
+        var w = 320, h = 180;
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        var vw = video.videoWidth || w;
+        var vh = video.videoHeight || h;
+        var sc = Math.max(w / vw, h / vh);
+        try {
+          ctx.drawImage(video, (w - vw * sc) / 2, (h - vh * sc) / 2, vw * sc, vh * sc);
+          finish(c.toDataURL('image/jpeg', 0.82));
+        } catch (e) { finish(''); }
+      };
+      video.onerror = function () { finish(''); };
+      setTimeout(function () { finish(''); }, 4000);
+      video.src = url;
+    });
+  }
+  function pgEnsureMediaUi() {
+    if (document.getElementById('pgMediaModal')) return;
+    var up = document.createElement('div');
+    up.id = 'pgMediaModal';
+    up.className = 'pg-modal';
+    up.hidden = true;
+    up.innerHTML =
+      '<div class="pg-modal-mask" data-pg-media-close></div>' +
+      '<div class="pg-modal-card" role="dialog" aria-modal="true" aria-labelledby="pgMediaTitle">' +
+      '<h2 class="pg-modal-title" id="pgMediaTitle">上传视频</h2>' +
+      '<p class="pg-modal-sub" id="pgMediaSub"></p>' +
+      '<div class="pg-field" id="pgMediaTagField"><span>来源</span><div class="pg-tag-row">' +
+      ['裁判', '家长', '本人'].map(function (x) {
+        return '<button class="pg-tag-btn" type="button" data-pg-tag="' + x + '">' + x + '</button>';
+      }).join('') +
+      '</div></div>' +
+      '<label class="pg-field"><span>视频文件</span>' +
+      '<input class="pg-input pg-media-file" id="pgMediaFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" /></label>' +
+      '<p class="pg-add-tip" id="pgMediaTip">支持 mp4 / webm / mov，单文件不超过 200MB；缩略图自动取视频首帧。</p>' +
+      '<div class="pg-modal-actions">' +
+      '<button class="btn btn-ghost" type="button" data-pg-media-close>取消</button>' +
+      '<button class="btn btn-primary" id="pgMediaSave" type="button">保存视频</button>' +
+      '</div></div>';
+    document.body.appendChild(up);
+
+    var play = document.createElement('div');
+    play.id = 'pgPlayModal';
+    play.className = 'pg-play-modal';
+    play.hidden = true;
+    play.innerHTML = '<div class="pg-modal-mask" data-pg-play-close></div>' +
+      '<div class="pg-play-card">' +
+      '<div class="pg-play-bar"><span class="pg-play-title" id="pgPlayTitle"></span>' +
+      '<button class="pg-play-close" type="button" data-pg-play-close>关闭</button></div>' +
+      '<video id="pgPlayVideo" controls playsinline></video></div>';
+    document.body.appendChild(play);
+
+    up.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('[data-pg-media-close]')) { pgCloseMedia(); return; }
+      var tb = t.closest('[data-pg-tag]');
+      if (tb) { pgSetTag(tb.getAttribute('data-pg-tag')); return; }
+      if (t.id === 'pgMediaSave') pgSaveMedia();
+    });
+    play.addEventListener('click', function (e) {
+      if (e.target.closest('[data-pg-play-close]')) pgClosePlay();
+    });
+  }
+  function pgSetTag(tag) {
+    if (!pgMediaCtx) return;
+    pgMediaCtx.tag = tag;
+    var btns = document.querySelectorAll('#pgMediaModal [data-pg-tag]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('is-on', btns[i].getAttribute('data-pg-tag') === tag);
+    }
+  }
+  function pgOpenMedia(btn) {
+    pgEnsureMediaUi();
+    var kind = btn.getAttribute('data-pg-up');
+    var planId = kind === 'official' ? btn.getAttribute('data-pg-plan') : null;
+    var no = kind === 'official' ? Number(btn.getAttribute('data-pg-no')) : null;
+    var recId = kind === 'student' ? btn.getAttribute('data-pg-rec') : null;
+    var cur = pgMediaGet(kind, planId, no, recId);
+    pgMediaCtx = { kind: kind, planId: planId, no: no, recId: recId, tag: (cur && cur.tag) || '裁判' };
+    var rec = recId ? pgRecords.filter(function (r) { return r.id === recId; })[0] : null;
+    document.getElementById('pgMediaTitle').textContent = cur ? '替换视频' : '上传视频';
+    document.getElementById('pgMediaSub').textContent = kind === 'official'
+      ? (PG_SETS[planId] || {}).name + ' · 第 ' + no + ' 节（官方视频）'
+      : '我的进度 · 第 ' + (rec ? rec.seq : '') + ' 节（学员视频，请选择来源）';
+    document.getElementById('pgMediaTagField').hidden = kind !== 'student';
+    document.getElementById('pgMediaFile').value = '';
+    var tip = document.getElementById('pgMediaTip');
+    tip.classList.remove('is-error');
+    tip.textContent = '支持 mp4 / webm / mov，单文件不超过 200MB；缩略图自动取视频首帧。';
+    pgSetTag(pgMediaCtx.tag);
+    document.getElementById('pgMediaModal').hidden = false;
+  }
+  function pgCloseMedia() {
+    var m = document.getElementById('pgMediaModal');
+    if (m) m.hidden = true;
+    pgMediaCtx = null;
+  }
+  function pgMediaError(msg) {
+    var tip = document.getElementById('pgMediaTip');
+    if (!tip) return;
+    tip.textContent = msg;
+    tip.classList.add('is-error');
+  }
+  function pgSaveMedia() {
+    if (!pgMediaCtx) return;
+    var fileEl = document.getElementById('pgMediaFile');
+    var tip = document.getElementById('pgMediaTip');
+    var file = fileEl.files && fileEl.files[0];
+    if (!file) { pgMediaError('请选择视频文件后再保存。'); return; }
+    var okType = /^video\//.test(file.type || '') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+    if (!okType) { pgMediaError('只支持 mp4 / webm / mov 视频文件。'); return; }
+    if (file.size > PG_MEDIA_LIMIT) {
+      pgMediaError('文件超过 200MB（当前 ' + Math.round(file.size / 1048576) + 'MB），请压缩后再上传。');
+      return;
+    }
+    tip.classList.remove('is-error');
+    tip.textContent = '正在生成缩略图并保存…';
+    var ctx = pgMediaCtx;
+    pgVideoThumb(file).then(function (thumb) {
+      var rec = {
+        key: pgMediaKey(ctx.kind, ctx.planId, ctx.no, ctx.recId),
+        kind: ctx.kind,
+        planId: ctx.planId,
+        lessonNo: ctx.no,
+        recId: ctx.recId,
+        tag: ctx.kind === 'student' ? ctx.tag : '',
+        name: file.name,
+        type: file.type || 'video/mp4',
+        size: file.size,
+        updatedAt: Date.now(),
+        thumb: thumb,
+        blob: file
+      };
+      return pgMediaDbOpen().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction('clips', 'readwrite');
+          var rq = tx.objectStore('clips').put(rec);   // 同 key 覆盖旧记录
+          rq.onsuccess = function () { resolve(); };
+          rq.onerror = function () { reject(rq.error); };
+        });
+      }).then(function () {
+        if (!pgMedia) pgMedia = {};
+        pgMedia[rec.key] = rec;
+        pgCloseMedia();
+        renderProgress();
+      });
+    }).catch(function () { pgMediaError('视频读取失败，请换一个文件重试。'); });
+  }
+  function pgPlayMedia(key) {
+    var m = (pgMedia || {})[key];
+    if (!m) return;
+    pgEnsureMediaUi();
+    var modal = document.getElementById('pgPlayModal');
+    var video = document.getElementById('pgPlayVideo');
+    if (pgPlayUrl) { URL.revokeObjectURL(pgPlayUrl); pgPlayUrl = ''; }
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    pgPlayUrl = URL.createObjectURL(m.blob);
+    video.src = pgPlayUrl;
+    var rec = m.recId ? pgRecords.filter(function (r) { return r.id === m.recId; })[0] : null;
+    document.getElementById('pgPlayTitle').textContent =
+      (m.kind === 'official' ? '官方视频 · 第 ' + m.lessonNo + ' 节' : '学员视频 · 第 ' + (rec ? rec.seq : '') + ' 节') +
+      (m.tag ? ' · ' + m.tag : '') + ' · ' + (m.name || '');
+    modal.hidden = false;
+    var p = video.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  function pgClosePlay() {
+    var modal = document.getElementById('pgPlayModal');
+    var video = document.getElementById('pgPlayVideo');
+    if (modal) modal.hidden = true;
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+    if (pgPlayUrl) { URL.revokeObjectURL(pgPlayUrl); pgPlayUrl = ''; }
+  }
+  /** 气泡内视频块：无视频显示占位 + 上传入口；有视频显示缩略图 + 标签 + 替换 */
+  function pgMediaBlock(kind, planId, no, recId) {
+    var key = pgMediaKey(kind, planId, no, recId);
+    var m = (pgMedia || {})[key];
+    var tag = kind === 'official' ? '官方视频' : (m && m.tag ? m.tag : '');
+    var attrs = kind === 'official'
+      ? 'data-pg-up="official" data-pg-plan="' + planId + '" data-pg-no="' + no + '"'
+      : 'data-pg-up="student" data-pg-rec="' + recId + '"';
+    var inner;
+    if (m) {
+      inner = (m.thumb ? '<img class="pg-thumb-img" src="' + m.thumb + '" alt="" />' : '') +
+        '<span class="pg-thumb-play" aria-hidden="true">▶</span>' +
+        (tag ? '<span class="pg-media-tag">' + tag + '</span>' : '') +
+        '<button class="pg-media-edit" type="button" ' + attrs + '>替换</button>';
+    } else {
+      inner = '<span class="pg-thumb-empty">' +
+        (tag ? '<span class="pg-media-tag">' + tag + '</span>' : '') +
+        '<button class="pg-media-add" type="button" ' + attrs + '>＋ 上传视频</button></span>';
+    }
+    return '<div class="pg-b-media' + (m ? ' has-video' : '') + '">' +
+      '<div class="pg-thumb"' + (m ? ' data-pg-play="' + key + '"' : '') + '>' + inner + '</div></div>';
+  }
+
   /** 如果在读 / 已结业分段切换（V0.389：底部与顶部同一控件结构，均带 data-pg-status，双向联动） */
   function pgStatusToggle(extraClass) {
     var onActive = pgStatus === 'active';
@@ -4590,7 +4859,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.390')
+      fetch('assets/plans/official_breast.json?v=0.391')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -4637,21 +4906,27 @@
         var rel = mapped.filter(function (m) { return m.item.kind === 'lesson' && m.item.no === no; });
         html += '<div class="pg-step">' +
           '<div class="pg-half left"><div class="pg-unit">' +
-          '<button class="pg-bubble official" type="button" data-pg-open="lesson" data-pg-id="' + no + '">' +
+          '<div class="pg-bubble official" role="button" tabindex="0" data-pg-open="lesson" data-pg-id="' + no + '">' +
+          '<div class="pg-b-main">' +
           '<span class="pg-b-top"><b>第 ' + no + ' 节</b><i>' + L.title + '</i></span>' +
           '<span class="pg-b-text">' + L.summary + '</span>' +
-          '<span class="pg-b-more">查看教案 →</span></button>' +
+          '<span class="pg-b-more">查看教案 →</span></div>' +
+          pgMediaBlock('official', pgPlanSet, no) +
+          '</div>' +
           '<span class="pg-dot red' + (pgReach[no] ? ' is-reach' : '') + '">' + no + '</span>' +
           '</div></div>' +
           '<div class="pg-half right">' +
           (rel.length ? '<div class="pg-stack">' + rel.map(function (m) {
             return '<div class="pg-unit">' + pgGreenDot(m) +
-              '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+              '<div class="pg-bubble mine" role="button" tabindex="0" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+              '<div class="pg-b-main">' +
               '<span class="pg-mine-date">' + m.rec.date + '</span>' +
               '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>' + (m.rec.kind === 'exam' ? '阶段考核记录' : '本次课记录') + '</i></span>' +
               '<span class="pg-b-text">' + m.rec.content + '</span>' +
               pgChip(m.rec.passed) +
-              '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></button></div>';
+              '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></div>' +
+              pgMediaBlock('student', null, null, m.rec.id) +
+              '</div></div>';
           }).join('') + '</div>' : '') +
           '</div></div>';
         if (showAdd && !addDone && rel.some(function (m) { return m.rec.seq === lastSeq; })) {
@@ -4676,14 +4951,17 @@
       exams.forEach(function (m) {
         html += '<div class="pg-step"><div class="pg-half left"></div><div class="pg-half right">' +
           '<div class="pg-unit">' + pgGreenDot(m) +
-          '<button class="pg-bubble exam" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+          '<div class="pg-bubble exam" role="button" tabindex="0" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+          '<div class="pg-b-main">' +
           '<span class="pg-mine-date">' + m.rec.date + '</span>' +
           '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>' + (m.rec.kind === 'exam' ? '阶段考核记录' : '本次课记录') + '</i></span>' +
           '<span class="pg-b-text">' + m.rec.content + '</span>' +
           pgChip(m.rec.passed) +
           '<span class="pg-b-more">' + (m.rec.kind === 'exam'
             ? '考核门 · 不占红圈 · 查看详情 →'
-            : '对应官方第 ' + st.lastNo + ' 节 · 查看详情 →') + '</span></button></div>' +
+            : '对应官方第 ' + st.lastNo + ' 节 · 查看详情 →') + '</span></div>' +
+          pgMediaBlock('student', null, null, m.rec.id) +
+          '</div></div>' +
           '</div></div>';
         if (showAdd && !addDone && m.rec.seq === lastSeq) {
           html += pgAddRow();
@@ -4892,6 +5170,10 @@
     if (saveBtn) saveBtn.addEventListener('click', pgSaveAdd);
     view.addEventListener('click', function (e) {
       var t = e.target;
+      var upBtn = t.closest ? t.closest('[data-pg-up]') : null;
+      if (upBtn) { e.stopPropagation(); pgOpenMedia(upBtn); return; }
+      var playBtn = t.closest ? t.closest('[data-pg-play]') : null;
+      if (playBtn) { e.stopPropagation(); pgPlayMedia(playBtn.getAttribute('data-pg-play')); return; }
       var addBtn = t.closest ? t.closest('[data-pg-add]') : null;
       if (addBtn) { pgOpenAdd(); return; }
       var closer = t.closest ? t.closest('[data-pg-close]') : null;
@@ -4946,6 +5228,10 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      var playModal = document.getElementById('pgPlayModal');
+      if (playModal && !playModal.hidden) { pgClosePlay(); return; }
+      var mediaModal = document.getElementById('pgMediaModal');
+      if (mediaModal && !mediaModal.hidden) { pgCloseMedia(); return; }
       var modal = document.getElementById('pgAddModal');
       if (modal && !modal.hidden) { pgCloseAdd(); return; }
       var menu = document.getElementById('pgPlanMenu');
@@ -4959,6 +5245,12 @@
     });
     window.addEventListener('resize', function () {
       if (!document.getElementById('progressView').hidden) pgSyncRailTop();
+    });
+    // V0.391：气泡内视频从独立 IndexedDB 读取，读完补渲染一次
+    pgEnsureMediaUi();
+    pgMediaLoad(function () {
+      var pv = document.getElementById('progressView');
+      if (pv && !pv.hidden) renderProgress();
     });
   }
 

@@ -2688,6 +2688,112 @@ body { padding-left: 0; }
   color: #5b6b6e;
 }
 .pg-b-more { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--pg-cyan); }
+
+/* V0.391：气泡内视频区（左文字 + 右 16:9 缩略图） */
+.pg-bubble { display: flex; gap: 12px; align-items: flex-start; }
+.pg-b-main { flex: 1 1 auto; min-width: 0; }
+.pg-b-media { flex: 0 0 132px; width: 132px; padding-top: 2px; }
+.pg-thumb {
+  position: relative;
+  width: 132px;
+  height: 74px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f3f7f8;
+  border: 1px dashed #cfdadd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-b-media.has-video .pg-thumb { border: 1px solid rgba(16, 24, 40, .10); background: #eef3f4; cursor: pointer; }
+.pg-thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pg-thumb-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 15px;
+  background: rgba(16, 24, 40, .20);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .55);
+}
+.pg-media-tag {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  color: #fff;
+  background: rgba(16, 24, 40, .62);
+}
+.pg-thumb-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pg-thumb-empty .pg-media-tag { position: static; background: #e7eef0; color: #52676a; }
+.pg-media-add,
+.pg-media-edit {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--pg-cyan-d);
+  background: #eef7f8;
+  border: 1px solid #cfe6e7;
+  border-radius: 999px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.pg-media-add:hover,
+.pg-media-edit:hover { background: #e2f3f4; }
+.pg-media-edit {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  background: rgba(255, 255, 255, .92);
+  border-color: rgba(16, 24, 40, .10);
+}
+
+/* 上传抽屉：来源标签（裁判 / 家长 / 本人） */
+.pg-tag-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pg-tag-btn {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #52676a;
+  background: #f4f8f9;
+  border: 1px solid #d8e6e7;
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.pg-tag-btn.is-on { color: #0f6d73; background: #e4f5f6; border-color: #8fd3d6; }
+.pg-media-file { font-size: 12.5px; }
+
+/* 视频播放弹层 */
+.pg-play-modal { position: fixed; inset: 0; z-index: 62; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.pg-play-card {
+  position: relative;
+  width: min(900px, 92vw);
+  background: #0b1214;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, .4);
+}
+.pg-play-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: #e6f0f1; font-size: 13px; }
+.pg-play-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-play-close {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #e6f0f1;
+  background: rgba(255, 255, 255, .12);
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.pg-play-card video { display: block; width: 100%; max-height: 72vh; background: #000; }
 .pg-mine-date { display: block; margin: 0 0 5px; font-size: 11.5px; color: var(--ink-3); }
 .pg-chip {
   display: inline-block;

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.390</title>
-<link rel="stylesheet" href="styles.css?v=0.390" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.391</title>
+<link rel="stylesheet" href="styles.css?v=0.391" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.390 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.391 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -114,7 +114,7 @@
         <div class="judge-controls">
           <label class="judge-pick-label" for="stdPick">比对标准</label>
           <select class="judge-pick" id="stdPick"></select>
-          <!-- V0.390：溺水页下拉读「防溺水 → 正确视频」同视角记录；列表为空时给同视角上传入口 -->
+          <!-- V0.391：溺水页下拉读「防溺水 → 正确视频」同视角记录；列表为空时给同视角上传入口 -->
           <button class="btn btn-ghost judge-ref-go" id="judgeGoCorrect" type="button" hidden>去上传正确视频（同视角）</button>
           <button class="btn btn-primary judge-run" id="judgeRun" type="button">开始辅助核查</button>
           <span class="judge-hint" id="judgeHint"></span>
@@ -320,7 +320,7 @@
     <ul class="video-list" id="ballList"></ul>
   </main>
 
-  <!-- 进度比对（V0.390 定稿口径）：中间红 / 绿双时间轴；红 = 官方教案第 N 节（固定），
+  <!-- 进度比对（V0.391 定稿口径）：中间红 / 绿双时间轴；红 = 官方教案第 N 节（固定），
        绿 = 学员进度第 N 条，按「此前已通过的记录数」映射到官方课；未达到要求时不推进红圈。
        阶段末黄色虚线为考核门，考核记录同样占一个绿圈、挂在门上，不对应红圈。
        整页只读：点任意气泡进入该课 / 该条记录的独立详情页（视图级切换），可返回。
@@ -432,10 +432,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.390"></script>
-  <script src="coach-lib.js?v=0.390"></script>
-  <script src="coach-ai.config.js?v=0.390"></script>
-  <script src="coach-ai.js?v=0.390"></script>
-  <script src="app.js?v=0.390"></script>
+  <script src="spec-tables.js?v=0.391"></script>
+  <script src="coach-lib.js?v=0.391"></script>
+  <script src="coach-ai.config.js?v=0.391"></script>
+  <script src="coach-ai.js?v=0.391"></script>
+  <script src="app.js?v=0.391"></script>
 </body>
 </html>
