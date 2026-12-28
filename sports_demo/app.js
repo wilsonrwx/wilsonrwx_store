@@ -4243,24 +4243,74 @@
     { name: '阶段二 · 蛙泳配合', firstNo: 4, lastNo: 6, range: '第 4–6 节', gate: '考核门：蛙泳 25 米连续换气 3 次' },
     { name: '阶段三 · 耐力与自救', firstNo: 7, lastNo: 8, range: '第 7–8 节', gate: '考核门：蛙泳 50 米 + 仰漂 30 秒' }
   ];
-  var PG_LESSONS = [
-    { no: 1, title: '熟悉水性 · 呼吸关', summary: '水中呼气 10 次，抱膝浮体，先把脸放进水里。', stage: 1, duration: '60 分钟',
-      goals: '消除怕水，建立口鼻呼气节奏。', drills: ['池边水中呼气 10 次 ×3 组', '抱膝浮体 3 组', '扶边漂浮 10 秒'] },
-    { no: 2, title: '浮板打腿 · 直腿', summary: '扶板直腿打腿 10 米×4，脚背压水。', stage: 1, duration: '60 分钟',
-      goals: '直腿打腿，脚背压水产生推进。', drills: ['陆上直腿模仿', '扶板打腿 10 米 ×4', '仰面打腿 10 米'] },
-    { no: 3, title: '蛙泳腿 · 收翻蹬夹', summary: '陆上模仿 + 水中 10 米×3，按收翻蹬夹顺序。', stage: 1, duration: '60 分钟',
-      goals: '掌握收翻蹬夹顺序与节奏。', drills: ['陆上收翻蹬夹模仿 20 次', '扶板蛙泳腿 10 米 ×3', '蛙泳腿 + 换气 10 米'] },
-    { no: 4, title: '划手与换气', summary: '划手抱水，抬头换气 1 次，手呼吸配合。', stage: 2, duration: '60 分钟',
-      goals: '划手与呼吸同步，不再憋气。', drills: ['陆上划手模仿', '水中划手走 10 米 ×3', '划手 + 换气 15 米'] },
-    { no: 5, title: '手腿配合 · 一次换气', summary: '两次腿一次手一次换气，按 2:1:1 节奏。', stage: 2, duration: '60 分钟',
-      goals: '建立 2:1:1 配合节奏。', drills: ['分解配合 15 米 ×3', '完整配合 15 米 ×2', '连续换气 3 次'] },
-    { no: 6, title: '完整配合 25 米', summary: '连续蛙泳 25 米，换气 3 次以上。', stage: 2, duration: '60 分钟',
-      goals: '完整配合连续游 25 米。', drills: ['25 米完整配合 ×3', '出发与到边练习', '节奏控制'] },
-    { no: 7, title: '耐力游 · 节奏控制', summary: '50 米分组游，控制节奏与转身。', stage: 3, duration: '60 分钟',
-      goals: '稳定节奏，延长连续游距离。', drills: ['50 米 ×2 分组游', '转身练习 10 次', '呼吸节奏 3:1'] },
-    { no: 8, title: '仰漂与自救', summary: '仰漂 30 秒、水中转身与呼救。', stage: 3, duration: '60 分钟',
-      goals: '具备基础自救与呼救能力。', drills: ['仰漂 30 秒 ×3', '水中转身 10 次', '呼救与岸上脱离演练'] }
-  ];
+  // 三套教案（结构一致：8 节 + 3 个阶段考核）；下拉切换只换左栏教案内容，映射与学员记录不变
+  var PG_SETS = {
+    official: {
+      name: '官方教案进度',
+      lessons: [
+        { no: 1, title: '熟悉水性 · 呼吸关', summary: '水中呼气 10 次，抱膝浮体，先把脸放进水里。', stage: 1, duration: '60 分钟',
+          goals: '消除怕水，建立口鼻呼气节奏。', drills: ['池边水中呼气 10 次 ×3 组', '抱膝浮体 3 组', '扶边漂浮 10 秒'] },
+        { no: 2, title: '浮板打腿 · 直腿', summary: '扶板直腿打腿 10 米×4，脚背压水。', stage: 1, duration: '60 分钟',
+          goals: '直腿打腿，脚背压水产生推进。', drills: ['陆上直腿模仿', '扶板打腿 10 米 ×4', '仰面打腿 10 米'] },
+        { no: 3, title: '蛙泳腿 · 收翻蹬夹', summary: '陆上模仿 + 水中 10 米×3，按收翻蹬夹顺序。', stage: 1, duration: '60 分钟',
+          goals: '掌握收翻蹬夹顺序与节奏。', drills: ['陆上收翻蹬夹模仿 20 次', '扶板蛙泳腿 10 米 ×3', '蛙泳腿 + 换气 10 米'] },
+        { no: 4, title: '划手与换气', summary: '划手抱水，抬头换气 1 次，手呼吸配合。', stage: 2, duration: '60 分钟',
+          goals: '划手与呼吸同步，不再憋气。', drills: ['陆上划手模仿', '水中划手走 10 米 ×3', '划手 + 换气 15 米'] },
+        { no: 5, title: '手腿配合 · 一次换气', summary: '两次腿一次手一次换气，按 2:1:1 节奏。', stage: 2, duration: '60 分钟',
+          goals: '建立 2:1:1 配合节奏。', drills: ['分解配合 15 米 ×3', '完整配合 15 米 ×2', '连续换气 3 次'] },
+        { no: 6, title: '完整配合 25 米', summary: '连续蛙泳 25 米，换气 3 次以上。', stage: 2, duration: '60 分钟',
+          goals: '完整配合连续游 25 米。', drills: ['25 米完整配合 ×3', '出发与到边练习', '节奏控制'] },
+        { no: 7, title: '耐力游 · 节奏控制', summary: '50 米分组游，控制节奏与转身。', stage: 3, duration: '60 分钟',
+          goals: '稳定节奏，延长连续游距离。', drills: ['50 米 ×2 分组游', '转身练习 10 次', '呼吸节奏 3:1'] },
+        { no: 8, title: '仰漂与自救', summary: '仰漂 30 秒、水中转身与呼救。', stage: 3, duration: '60 分钟',
+          goals: '具备基础自救与呼救能力。', drills: ['仰漂 30 秒 ×3', '水中转身 10 次', '呼救与岸上脱离演练'] }
+      ]
+    },
+    a: {
+      name: '机构教案 A（示例）',
+      lessons: [
+        { no: 1, title: '水感建立 · 呼气', summary: '池边呼气 15 次，水中行走 10 米，脸入水 5 秒。', stage: 1, duration: '50 分钟',
+          goals: '适应水环境，掌握连续呼气。', drills: ['池边呼气 15 次', '水中行走 10 米 ×2', '脸入水数 5 秒 ×5'] },
+        { no: 2, title: '漂浮与站立', summary: '抱膝漂浮、俯漂与安全站立各 3 组。', stage: 1, duration: '50 分钟',
+          goals: '能在漂浮状态下安全站起。', drills: ['抱膝漂浮 3 组', '俯漂 10 秒 ×3', '站立还原 5 次'] },
+        { no: 3, title: '初级打腿', summary: '扶板打腿 8 米×4，强调脚背压水。', stage: 1, duration: '50 分钟',
+          goals: '建立打腿节奏与推进感。', drills: ['池边打腿 20 秒 ×3', '扶板打腿 8 米 ×4', '仰面打腿 8 米'] },
+        { no: 4, title: '蛙泳腿入门', summary: '陆上模仿 + 扶板蛙泳腿 8 米×3。', stage: 2, duration: '50 分钟',
+          goals: '做出完整收翻蹬夹动作。', drills: ['陆上模仿 15 次', '扶板蛙泳腿 8 米 ×3', '蛙泳腿 + 呼气 8 米'] },
+        { no: 5, title: '划手与呼吸', summary: '划手走 8 米×3，配合抬头换气。', stage: 2, duration: '50 分钟',
+          goals: '划手与换气初步同步。', drills: ['陆上划手 15 次', '划手走 8 米 ×3', '划手 + 换气 8 米'] },
+        { no: 6, title: '配合游 15 米', summary: '手腿配合连续游 15 米，换气 2 次。', stage: 2, duration: '50 分钟',
+          goals: '完成 15 米配合游。', drills: ['分解配合 10 米 ×2', '15 米配合游 ×3', '连续换气 2 次'] },
+        { no: 7, title: '耐力 30 米', summary: '30 米分组游 ×3，控制节奏。', stage: 3, duration: '50 分钟',
+          goals: '连续游 30 米不中断。', drills: ['30 米 ×3', '转身练习 8 次', '呼吸节奏 2:1'] },
+        { no: 8, title: '自救与仰漂', summary: '仰漂 20 秒、呼救与岸上脱离。', stage: 3, duration: '50 分钟',
+          goals: '具备初步自救意识与动作。', drills: ['仰漂 20 秒 ×3', '呼救演练 5 次', '扶边脱离 5 次'] }
+      ]
+    },
+    b: {
+      name: '机构教案 B（示例）',
+      lessons: [
+        { no: 1, title: '水感与呼气', summary: '游戏化水感练习 + 呼气 20 次。', stage: 1, duration: '45 分钟',
+          goals: '在游戏中建立水感与呼气习惯。', drills: ['水中捡物 10 次', '呼气 20 次', '脸入水 5 秒 ×5'] },
+        { no: 2, title: '扶板打腿', summary: '扶板打腿 6 米×5，小幅度快频率。', stage: 1, duration: '45 分钟',
+          goals: '形成连续打腿节奏。', drills: ['扶板打腿 6 米 ×5', '池边打腿 20 秒 ×3', '仰面打腿 6 米'] },
+        { no: 3, title: '蛙泳腿节奏', summary: '收翻蹬夹 6 米×4，强调滑行。', stage: 1, duration: '45 分钟',
+          goals: '蹬夹后有滑行，节奏清晰。', drills: ['陆上模仿 15 次', '蛙泳腿 6 米 ×4', '滑行练习 6 米'] },
+        { no: 4, title: '换气时机', summary: '划手抬头换气，强调晚抬头。', stage: 2, duration: '45 分钟',
+          goals: '换气不抬头过高、不憋气。', drills: ['划手换气 8 米 ×3', '换气节奏 10 次', '划手走 8 米'] },
+        { no: 5, title: '手腿配合', summary: '2:1:1 配合 10 米×3。', stage: 2, duration: '45 分钟',
+          goals: '掌握 2:1:1 配合顺序。', drills: ['分解配合 10 米 ×3', '完整配合 10 米 ×2', '连续换气 2 次'] },
+        { no: 6, title: '完整配合 20 米', summary: '连续蛙泳 20 米，换气 3 次。', stage: 2, duration: '45 分钟',
+          goals: '完整配合游 20 米。', drills: ['20 米 ×2', '到边练习 5 次', '节奏控制'] },
+        { no: 7, title: '耐力 40 米', summary: '40 米分组游 ×2，控制呼吸。', stage: 3, duration: '45 分钟',
+          goals: '连续游 40 米，节奏稳定。', drills: ['40 米 ×2', '转身 8 次', '呼吸节奏 2:1'] },
+        { no: 8, title: '安全自救', summary: '仰漂、抽筋应对与呼救。', stage: 3, duration: '45 分钟',
+          goals: '掌握基础自救与呼救流程。', drills: ['仰漂 20 秒 ×3', '抽筋应对演练', '呼救与岸上脱离'] }
+      ]
+    }
+  };
+  var pgPlanSet = 'official';
+  function pgLessons() { return (PG_SETS[pgPlanSet] || PG_SETS.official).lessons; }
   // 示例记录（整页只读）：绿2 对应红2 未通过；绿3 仍对应红2 且通过；绿4→红3；
   // 绿5 为阶段一考核（挂在考核门，通过）；绿6→阶段二第一课红4。
   var pgRecords = [
@@ -4301,7 +4351,7 @@
       return out;
     });
   }
-  function pgLessonOf(no) { return PG_LESSONS[no - 1] || null; }
+  function pgLessonOf(no) { return pgLessons()[no - 1] || null; }
   function pgStageOf(no) {
     for (var i = 0; i < PG_STAGES.length; i++) {
       if (no >= PG_STAGES[i].firstNo && no <= PG_STAGES[i].lastNo) return PG_STAGES[i];
@@ -4321,7 +4371,21 @@
     var board = document.getElementById('pgBoard');
     if (!board) return;
     var mapped = pgMapped();
-    var html = '<div class="pg-canvas">';
+    var set = PG_SETS[pgPlanSet] || PG_SETS.official;
+    var html = '<div class="pg-canvas">' +
+      '<div class="pg-col-heads">' +
+      '<div class="pg-half left"><div class="pg-col-head">' +
+      '<button class="pg-col-title pick" id="pgPlanBtn" type="button" aria-haspopup="listbox" aria-expanded="false">' +
+      '<span id="pgPlanName">' + set.name + '</span><i class="pg-caret"></i></button>' +
+      '<div class="pg-menu" id="pgPlanMenu" role="listbox" hidden>' +
+      ['official', 'a', 'b'].map(function (k) {
+        var it = PG_SETS[k];
+        return '<button type="button" role="option" data-pg-set="' + k + '" aria-selected="' + (k === pgPlanSet) + '"' +
+          (k === pgPlanSet ? ' class="is-on"' : '') + '>' + it.name + '</button>';
+      }).join('') +
+      '</div></div></div>' +
+      '<div class="pg-half right"><div class="pg-col-head"><span class="pg-col-title fixed">我的进度（每上一节一条）</span></div></div>' +
+      '</div>';
     PG_STAGES.forEach(function (st) {
       html += '<div class="pg-stage"><div class="pg-stage-title"><i></i><b>' + st.name + '</b><em>' + st.range + '</em></div></div>';
       for (var no = st.firstNo; no <= st.lastNo; no++) {
@@ -4370,6 +4434,17 @@
     });
     html += '</div>';
     board.innerHTML = html;
+    pgSyncRailTop();
+  }
+
+  /** 轨道从第一个圆点开始向下延伸：把红轨道起点对齐到红 1 圆点中心 */
+  function pgSyncRailTop() {
+    var cvs = document.querySelector('#pgBoard .pg-canvas');
+    var d0 = cvs && cvs.querySelector('.pg-dot.red');
+    if (!cvs || !d0) return;
+    var cr = cvs.getBoundingClientRect();
+    var dr = d0.getBoundingClientRect();
+    cvs.style.setProperty('--pg-rail-top', Math.round(dr.top + dr.height / 2 - cr.top) + 'px');
   }
 
   function pgDetailHtml(kind, id) {
@@ -4451,15 +4526,57 @@
     var view = document.getElementById('progressView');
     if (!view) return;
     view.addEventListener('click', function (e) {
-      var back = e.target.closest ? e.target.closest('[data-pg-back]') : null;
+      var t = e.target;
+      var pick = t.closest ? t.closest('#pgPlanBtn') : null;
+      if (pick) {
+        var menu = document.getElementById('pgPlanMenu');
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        pick.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        e.stopPropagation();
+        return;
+      }
+      var opt = t.closest ? t.closest('[data-pg-set]') : null;
+      if (opt) {
+        var key = opt.getAttribute('data-pg-set');
+        if (key && PG_SETS[key] && key !== pgPlanSet) {
+          pgPlanSet = key;
+          renderProgress();
+        } else {
+          var m = document.getElementById('pgPlanMenu');
+          if (m) m.hidden = true;
+        }
+        return;
+      }
+      var back = t.closest ? t.closest('[data-pg-back]') : null;
       if (back) { pgBackToBoard(); return; }
-      var open = e.target.closest ? e.target.closest('[data-pg-open]') : null;
+      var open = t.closest ? t.closest('[data-pg-open]') : null;
       if (open) {
         pgShowDetail(open.getAttribute('data-pg-open'), open.getAttribute('data-pg-id'));
       }
     });
+    // 点下拉以外区域收起菜单
+    document.addEventListener('click', function (e) {
+      var menu = document.getElementById('pgPlanMenu');
+      if (!menu || menu.hidden) return;
+      if (e.target.closest && e.target.closest('.pg-col-head')) return;
+      menu.hidden = true;
+      var btn = document.getElementById('pgPlanBtn');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && pgDetailOpen) pgBackToBoard();
+      if (e.key !== 'Escape') return;
+      var menu = document.getElementById('pgPlanMenu');
+      if (menu && !menu.hidden) {
+        menu.hidden = true;
+        var btn = document.getElementById('pgPlanBtn');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      if (pgDetailOpen) pgBackToBoard();
+    });
+    window.addEventListener('resize', function () {
+      if (!document.getElementById('progressView').hidden) pgSyncRailTop();
     });
   }
 

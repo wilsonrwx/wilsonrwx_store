@@ -2565,7 +2565,7 @@ body { padding-left: 0; }
 .pg-canvas::after {
   content: "";
   position: absolute;
-  top: 10px;
+  top: var(--pg-rail-top, 10px);   /* V0.380：从第一个圆点开始，圆点以上无线段 */
   bottom: 10px;
   width: 2px;
   border-radius: 2px;
@@ -2735,3 +2735,76 @@ body { padding-left: 0; }
 .pg-li { margin: 4px 0 4px 18px; padding: 0; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
 .pg-note { color: var(--ink-3); font-size: 12px; line-height: 1.7; }
 .pg-detail-text { margin: 0; font-size: 13.5px; line-height: 1.8; color: var(--ink-2); }
+
+/* V0.380：画板内两栏标题 —— 左栏为教案下拉（可切换），右栏为固定标题 */
+.pg-col-heads { display: grid; grid-template-columns: 1fr 1fr; padding: 12px 0 2px; }
+.pg-col-heads .pg-half { padding: 0; }
+.pg-col-head {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: min(var(--pg-unit-max), calc(100% - 40px));
+  min-width: 0;
+}
+.pg-col-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.pg-col-title.pick {
+  color: #9d2f2f;
+  background: #fff8f7;
+  border: 1px solid #f1cdcb;
+  cursor: pointer;
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+.pg-col-title.pick:hover { border-color: #e6a9a5; box-shadow: 0 4px 12px rgba(157, 47, 47, .08); }
+.pg-col-title.pick[aria-expanded="true"] { border-color: var(--pg-red); }
+.pg-col-title.fixed { color: #1c7a4d; background: #effaf3; border: 1px solid #bfe6d2; }
+.pg-caret {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  display: inline-block;
+  transition: transform .14s ease;
+}
+.pg-col-title.pick[aria-expanded="true"] .pg-caret { transform: rotate(180deg); }
+.pg-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 232px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(16, 24, 40, .14);
+  padding: 6px;
+  z-index: 30;
+}
+.pg-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.pg-menu button:hover { background: #f5f8fa; }
+.pg-menu button.is-on { color: var(--pg-cyan-d); background: var(--pg-cyan-l); font-weight: 650; }
+.pg-menu button.is-on::after { content: "✓"; margin-left: auto; }
