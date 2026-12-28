@@ -4333,7 +4333,7 @@
     return String(text || '').split('；')[0];
   }
 
-  /** 已结业示例：按教案节次 + 阶段门生成完整记录（全部通过，末条为阶段五考核） */
+  /** 已结业示例：按教案节次 + 阶段门生成完整记录（全部通过，末条为最后一段的考核） */
   function pgBuildGraduated(stages, lessons) {
     var gateByLast = {};
     stages.forEach(function (st) { gateByLast[st.lastNo] = st; });
@@ -4355,7 +4355,7 @@
       if (st) {
         recs.push({
           id: 'c' + seq, seq: seq, kind: 'exam', examStage: st.seq, date: fmt(day), passed: true,
-          content: st.name + ' 考核：' + pgGateFirst(st.gate) + '。'
+          content: '阶段' + st.seq + ' 考核：' + pgGateFirst(st.gate) + '。'
         });
         seq++; nextWeek();
       }
@@ -4363,19 +4363,103 @@
     return recs;
   }
 
-  /** 把 JSON 归一化成页面结构：stages（firstNo/lastNo/range/gate）+ lessons（no/title/summary/stage/duration/goals/drills） */
+  /** V0.390：A 列分类缺失时记录节次并停止套用（不猜分类） */
+  var pgOfficialMissing = 0;
+
+  /** 把 JSON 归一化成页面结构：stages（按 A 列分类归组的 4 段）+ lessons（no/title/summary/stage/duration/goals/drills） */
   function pgApplyOfficial(d) {
-    var stages = (d.stages || []).map(function (st) {
-      return {
-        seq: st.seq,
-        name: st.name,
+    var cats = d.categories || [];
+    var catOrder = {};
+    var itemCat = {};
+    cats.forEach(function (c, i) {
+      catOrder[c.name] = i;
+      (c.items || []).forEach(function (it) { itemCat[it.item] = c.name; });
+    });
+    var lessonsRaw = d.lessons || [];
+    // 某节没有 A 列分类 → 停止并报告，不猜
+    for (var li = 0; li < lessonsRaw.length; li++) {
+      if (!(lessonsRaw[li].groups || []).length) {
+        pgOfficialMissing = lessonsRaw[li].no;
+        pgOfficialFailed = true;
+        return;
+      }
+    }
+    if (!cats.length || !lessonsRaw.length) {
+      pgOfficialMissing = lessonsRaw.length ? 0 : 1;
+      pgOfficialFailed = true;
+      return;
+    }
+
+    // 节次边界取自 JSON 的阶段分段（由 A 列分类归组），把纯「考核」段并入前一段
+    var rawStages = (d.stages || []).slice();
+    function lessonsOf(st) {
+      return lessonsRaw.filter(function (L) { return L.no >= st.first_no && L.no <= st.last_no; });
+    }
+    function isExamStage(st) {
+      var ls = lessonsOf(st);
+      return ls.length > 0 && ls.every(function (L) {
+        var ni = L.new_items || [];
+        return ni.length > 0 && ni.every(function (x) { return x === '考核'; });
+      });
+    }
+    while (rawStages.length > 1 && isExamStage(rawStages[rawStages.length - 1])) {
+      var tail = rawStages.pop();
+      var keep = rawStages[rawStages.length - 1];
+      rawStages[rawStages.length - 1] = {
+        seq: keep.seq,
+        name: keep.name,
+        first_no: keep.first_no,
+        last_no: tail.last_no,
+        gate: tail.gate   // 考核门并入：阶段门用考核标准
+      };
+    }
+
+    var usedCat = 0;
+    var stages = [];
+    for (var si = 0; si < rawStages.length; si++) {
+      var st = rawStages[si];
+      var ls2 = lessonsOf(st);
+      var newCats = [];
+      ls2.forEach(function (L) {
+        (L.new_items || []).forEach(function (x) {
+          var c = itemCat[x];
+          if (c && newCats.indexOf(c) < 0) newCats.push(c);
+        });
+      });
+      newCats.sort(function (a, b) { return catOrder[a] - catOrder[b]; });
+      var cat = null;
+      for (var ci = 0; ci < newCats.length; ci++) {
+        if (catOrder[newCats[ci]] >= usedCat) { cat = newCats[ci]; break; }
+      }
+      if (!cat) {   // 该段找不到可归属的 A 列分类 → 停止并报告
+        pgOfficialMissing = st.first_no;
+        pgOfficialFailed = true;
+        return;
+      }
+      usedCat = catOrder[cat] + 1;
+      var segs = String(st.name || '').split('·').map(function (x) { return x.trim(); }).filter(Boolean);
+      var desc = segs.length > 1 ? segs[segs.length - 1] : (segs[0] || cat);
+      var idx = si + 1;
+      stages.push({
+        seq: idx,
+        cat: cat,
+        name: '阶段' + idx + '：' + cat + ' · ' + desc,
+        gateName: '阶段' + idx + ' · 考核门',
         firstNo: st.first_no,
         lastNo: st.last_no,
-        range: st.range_text,
+        range: '第 ' + st.first_no + '–' + st.last_no + ' 节',
         gate: (st.gate && st.gate.content) || ''
-      };
-    });
-    var lessons = (d.lessons || []).map(function (L) {
+      });
+    }
+
+    function stageIdxOf(no) {
+      for (var k = 0; k < stages.length; k++) {
+        if (no >= stages[k].firstNo && no <= stages[k].lastNo) return stages[k].seq;
+      }
+      return 0;
+    }
+
+    var lessons = lessonsRaw.map(function (L) {
       var du = L.duration || {};
       var dur = (du.minutes_min && du.minutes_max)
         ? (du.minutes_min + '–' + du.minutes_max + ' 分钟')
@@ -4384,13 +4468,17 @@
         no: L.no,
         title: L.title,
         summary: (L.items || []).join(' · '),
-        stage: L.stage_seq,
+        stage: stageIdxOf(L.no),
         duration: dur,
         goals: (L.standard && L.standard.text) || '',
         drills: ((L.star_items && L.star_items.length) ? L.star_items : (L.items || [])).slice()
       };
     });
-    if (!stages.length || !lessons.length) return;
+    if (!stages.length || !lessons.length) {
+      pgOfficialMissing = pgOfficialMissing || 1;
+      pgOfficialFailed = true;
+      return;
+    }
     PG_SETS.official = {
       name: '官方教案 · 蛙泳 ' + lessons.length + ' 节',
       lessons: lessons,
@@ -4417,7 +4505,7 @@
     { id: 'g6', seq: 6, kind: 'lesson', date: '2027-01-10', passed: false,
       content: '第 6 次课：腿加呼吸 25 米×2，换气仍偏晚，未达到本节要求。' }
   ];
-  // 已结业：按当前官方教案的节次与阶段门生成（12 节 + 5 门，全部通过，末条为阶段五考核）
+  // 已结业：按当前官方教案的节次与阶段门生成（12 节 + 4 门 = 16 条，全部通过，末条为末段考核）
   var pgRecordsGraduated = pgBuildGraduated(PG_STAGES_AB, PG_SETS.official.lessons);
   var pgStatus = 'active';   // active 在读 / graduated 已结业（只读示例切换）
   var pgRecords = pgRecordsActive;
@@ -4502,11 +4590,17 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.389')
+      fetch('assets/plans/official_breast.json?v=0.390')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
         .then(function () { pgOfficialLoading = false; renderProgress(); });
+      return;
+    }
+    // V0.390：A 列分类缺失 → 停止套用并报告，不猜
+    if (pgOfficialMissing) {
+      board.innerHTML = '<p class="pg-loading">官方教案分类缺失：第 ' + pgOfficialMissing +
+        ' 节找不到 A 列分类，已停止套用阶段结构（未猜测分类）。</p>';
       return;
     }
     pgUseStages();
@@ -4598,7 +4692,7 @@
       });
       html += '<div class="pg-gate' + (passed ? ' is-passed' : '') + (isFinal ? ' is-final' : '') + '">' +
         '<div class="pg-gate-bar"><div class="pg-gate-label">' +
-        '<span class="pg-gate-name">' + (st.name.indexOf('考核') >= 0 ? st.name : st.name + ' · 阶段考核') + '</span>' +
+        '<span class="pg-gate-name">' + (st.gateName || (st.name.indexOf('考核') >= 0 ? st.name : st.name + ' · 阶段考核')) + '</span>' +
         '<span class="pg-gate-text" title="' + st.gate + '">' + st.gate + '</span>' +
         '<em class="pg-gate-state">' + (isFinal ? '课程结束' : (passed ? '已通过 · 可进入下一阶段' : '待考核 · 通过后进入下一阶段')) + '</em>' +
         '</div></div>';
