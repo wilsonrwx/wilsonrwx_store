@@ -1,0 +1,1886 @@
+{
+  "schema_version": "1.0",
+  "file": "official_breast_15.json",
+  "file_name_note": "文件名沿用任务指定路径；内容按教材原文为 12 节，未补编第 13–15 节（见 counting）。",
+  "generated_at": "2026-12-28",
+  "generator": "游泳技术专家（Team Agent）",
+  "status": "草案",
+  "purpose": "把教材表 5-2-1 拆成结构化教案，供配置表与进度比对页读取；不含动作判错口径。",
+  "sport": "游泳",
+  "stroke": "蛙泳",
+  "stroke_level": "初学（教材第五章第二节，初、中级教学）",
+  "source": {
+    "primary": {
+      "title": "《游泳》（高等教育出版社）第五章 游泳技术教学与指导",
+      "file": "/home/trae/textbook/游泳(高教版)_第五章_知识文档_V1.0_2026-12-25.md",
+      "table": "表 5-2-1　教学内容、时数分配与进度安排",
+      "page": "p.193",
+      "scan": "017B",
+      "line_range": "md L1119–L1138（表体 L1123–L1138）"
+    },
+    "cross_check": {
+      "title": "《游泳（高教版）》第五章 四张教学进度表（OCR 核对版 V1.0）",
+      "url": "https://hcnj7jp9qoiv.feishu.cn/sheets/FtQfsjHOmhDhEytQscecTaIenle",
+      "sheet": "表5-2-1 蛙泳进度（sheet_id 5162af）",
+      "range": "A2:N16",
+      "result": "12 课次列、14 动作行，★ 分布与本文件逐格一致"
+    },
+    "image_check": {
+      "scan": "017B = originals/017_游泳(高教版)_第五章_16.jpeg 右页",
+      "result": "课次列 1–12；呼吸★1–5、站立★1、漂浮★1–2、滑行★2–3、模仿腿★1–2、池边腿★2–5、扶板腿★3、扶板腿加呼吸★4–11、模仿(手)★6、池边蛙泳手加呼吸★6–7、模仿(配合)★7、无呼吸配合★7、配合★7–12、考核★12",
+      "note": "已用原图逐行复核，纠正了 OCR 稿中「扶板腿加呼吸 ★4–12」的一格误差，实际为 ★4–11。"
+    },
+    "text_pages": {
+      "task_and_hours": {
+        "page": "p.193",
+        "scan": "017B",
+        "text": "（二）教学时数：12 次课，每次 75~90 min。（四）教学要求与考核：25 m 蛙泳，一个动作周期内呼吸一次。最后一次课进行考核。及格率达到 85% 以上。"
+      },
+      "per_lesson_standard": {
+        "page": "p.194",
+        "scan": "018A",
+        "text": "每次课结束时 2/3 的学员应该达到以下标准。……（第一至第十二次课逐条，见 lessons[].standard）"
+      },
+      "parent_comm": {
+        "page": "p.194",
+        "scan": "018A",
+        "text": "在第 3 次课、第 9 次课前向家长介绍学习情况……第 12 次课向家长现场汇报学习成绩。"
+      }
+    },
+    "taboo": "飞书页签自注「用途限制：仅团队内部学习使用，不可作为判罚依据或标定阈值」——本文件沿用该限制。"
+  },
+  "counting": {
+    "lesson_count": 12,
+    "lesson_count_requested": 15,
+    "consistent": false,
+    "source_facts": [
+      "表 5-2-1 课次列为 1–12（原图 p.193）",
+      "p.193 节标题：「（1~12 次课）」",
+      "p.193 教学时数：「12 次课，每次 75~90 min」",
+      "p.194 标准逐条到「第九次课至第十二次课」",
+      "飞书页签核对结论：「表格共 15 行 × 14 列（含表头）」"
+    ],
+    "why_15_appeared": "15 是表格行数（14 个动作行 + 1 表头），14 是列数（内容、课目 + 12 课次）。「15 列课次 / 15 节课」应为行数与列数的串位。",
+    "decision": "按教材原文输出 12 节；不补编第 13–15 节，也不把 12 节硬拆成 15 节。",
+    "to_extend_to_15": "若业务确需 15 节，需教研先给拆分/加课口径（例如课时换算：12×90 min ≈ 18×60 min ≈ 24×45 min，见 P-10 页边手写批注），再据此重排；本文件不臆造。"
+  },
+  "table_shape": {
+    "rows": 14,
+    "rows_including_header": 15,
+    "columns": 14,
+    "lesson_columns": 12,
+    "label_columns": [
+      "内容（分类，原书为竖向合并单元格）",
+      "课目（具体动作）"
+    ],
+    "cell_semantics": "数字/★ 表示该动作安排在第几节课；★ 表示重点（原表只用 ★，无数字格）"
+  },
+  "categories": [
+    {
+      "key": "familiar",
+      "name": "熟悉水性",
+      "items": [
+        {
+          "item": "呼吸",
+          "star_lessons": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "star_span": "1–5"
+        },
+        {
+          "item": "站立",
+          "star_lessons": [
+            1
+          ],
+          "star_span": "1"
+        },
+        {
+          "item": "漂浮",
+          "star_lessons": [
+            1,
+            2
+          ],
+          "star_span": "1–2"
+        },
+        {
+          "item": "滑行",
+          "star_lessons": [
+            2,
+            3
+          ],
+          "star_span": "2–3"
+        }
+      ]
+    },
+    {
+      "key": "leg",
+      "name": "蛙泳腿",
+      "items": [
+        {
+          "item": "模仿腿",
+          "star_lessons": [
+            1,
+            2
+          ],
+          "star_span": "1–2"
+        },
+        {
+          "item": "池边腿",
+          "star_lessons": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "star_span": "2–5"
+        },
+        {
+          "item": "扶板腿",
+          "star_lessons": [
+            3
+          ],
+          "star_span": "3"
+        },
+        {
+          "item": "扶板腿加呼吸",
+          "star_lessons": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "star_span": "4–11"
+        }
+      ]
+    },
+    {
+      "key": "arm",
+      "name": "蛙泳手",
+      "items": [
+        {
+          "item": "模仿（手）",
+          "star_lessons": [
+            6
+          ],
+          "star_span": "6"
+        },
+        {
+          "item": "池边蛙泳手加呼吸",
+          "star_lessons": [
+            6,
+            7
+          ],
+          "star_span": "6–7"
+        }
+      ]
+    },
+    {
+      "key": "coord",
+      "name": "蛙泳配合",
+      "items": [
+        {
+          "item": "模仿（配合）",
+          "star_lessons": [
+            7
+          ],
+          "star_span": "7"
+        },
+        {
+          "item": "无呼吸配合",
+          "star_lessons": [
+            7
+          ],
+          "star_span": "7"
+        },
+        {
+          "item": "配合",
+          "star_lessons": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "star_span": "7–12"
+        },
+        {
+          "item": "考核",
+          "star_lessons": [
+            12
+          ],
+          "star_span": "12"
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "seq": 1,
+      "name": "熟悉水性 · 入水与腿起步",
+      "first_no": 1,
+      "last_no": 2,
+      "range_text": "第 1–2 节",
+      "is_final": false,
+      "main_items": [
+        "呼吸",
+        "站立",
+        "漂浮",
+        "滑行",
+        "模仿腿",
+        "池边腿"
+      ],
+      "gate": {
+        "title": "阶段一考核门",
+        "content": "正确的陆上模仿动作和池边蛙泳腿，漂浮及连续呼吸。",
+        "content_verbatim": true,
+        "pass_rule": "2/3 学员达标（p.194 首句口径）",
+        "basis": "教材 p.194 第二次课标准原文",
+        "origin": "教材原文（门内标准）"
+      },
+      "notes": [
+        "阶段边界（1–2 节）为派生：教材表按「动作×课次」排，不划阶段。",
+        "「滑行」★2–3 跨过本节边界，第 3 节仍安排滑行；本阶段门只覆盖到第 2 节。"
+      ],
+      "origin": "草案·阶段划分为派生；门内标准为教材原文"
+    },
+    {
+      "seq": 2,
+      "name": "蛙泳腿与呼吸 · 呼吸关",
+      "first_no": 3,
+      "last_no": 5,
+      "range_text": "第 3–5 节",
+      "is_final": false,
+      "main_items": [
+        "扶板腿",
+        "扶板腿加呼吸",
+        "池边腿",
+        "呼吸"
+      ],
+      "gate": {
+        "title": "阶段二考核门（呼吸关）",
+        "content": "蛙泳腿与呼吸动作正确，连续蹬腿 50~100 m，总量 500~700 m；□生（学）通过呼吸关。",
+        "content_verbatim": true,
+        "pass_rule": "2/3 学员达标（p.194 首句口径）",
+        "basis": "教材 p.194 第五次课标准原文",
+        "origin": "教材原文"
+      },
+      "notes": [
+        "教材明写「通过呼吸关」，是全表唯一被命名的关卡。",
+        "教材提示：前 5 次课通过模仿和水上的交替练习，不断纠正错误动作。"
+      ],
+      "origin": "草案·阶段划分为派生；门内标准为教材原文"
+    },
+    {
+      "seq": 3,
+      "name": "划手与手腿衔接",
+      "first_no": 6,
+      "last_no": 7,
+      "range_text": "第 6–7 节",
+      "is_final": false,
+      "main_items": [
+        "模仿（手）",
+        "池边蛙泳手加呼吸",
+        "模仿（配合）",
+        "无呼吸配合",
+        "配合"
+      ],
+      "gate": {
+        "title": "阶段三考核门",
+        "content": "戴漂配合 10~25 m，总量 700~900 m。",
+        "content_verbatim": true,
+        "pass_rule": "2/3 学员达标（p.194 首句口径）",
+        "basis": "教材 p.194 第七次课标准原文",
+        "origin": "标准原文；以第 7 节作阶段门为草案·教材未明示（教材未在第 6 节设门，也未单列划手关）"
+      },
+      "notes": [
+        "第 6 节同时新授划手、仍以腿为主线（第 6 次课标准为摘漂蛙泳腿 50~100 m）。",
+        "第 7 节一次新排 3 项，是配合的起点。"
+      ],
+      "origin": "草案·阶段划分为派生；门内标准为教材原文"
+    },
+    {
+      "seq": 4,
+      "name": "完整配合与耐力",
+      "first_no": 8,
+      "last_no": 11,
+      "range_text": "第 8–11 节",
+      "is_final": false,
+      "main_items": [
+        "配合",
+        "扶板腿加呼吸"
+      ],
+      "gate": {
+        "title": "阶段四考核门（考前门）",
+        "content": "摘漂蛙泳 25 m，总量 800~1 000 m。",
+        "content_verbatim": true,
+        "pass_rule": "2/3 学员达标（p.194 首句口径）",
+        "basis": "教材 p.194 第九次课至第十二次课标准原文",
+        "origin": "标准原文；把该条用作第 11 节考前门为草案·教材未明示（教材把 9–12 合并为一条标准）"
+      },
+      "notes": [
+        "第 8 节标准另给总量口径：蛙腿 400 m + 蛙泳 400 m。",
+        "教材提示：从第九次课开始逐渐增加摘漂游的距离和摘漂游的人数。"
+      ],
+      "origin": "草案·阶段划分为派生；门内标准为教材原文"
+    },
+    {
+      "seq": 5,
+      "name": "考核",
+      "first_no": 12,
+      "last_no": 12,
+      "range_text": "第 12 节",
+      "is_final": true,
+      "main_items": [
+        "考核",
+        "配合"
+      ],
+      "gate": {
+        "title": "结课考核",
+        "content": "25 m 蛙泳，一个动作周期内呼吸一次；最后一次课进行考核；及格率达到 85% 以上。",
+        "content_verbatim": true,
+        "pass_rule": "及格率 ≥ 85%（全课程口径，非 2/3）",
+        "basis": "教材 p.193「（四）教学要求与考核」原文",
+        "origin": "教材原文"
+      },
+      "notes": [
+        "本节 ★ 项为「配合」「考核」两项。",
+        "教材未规定考核的评分细则、计时方式与补考办法（见待确认 P-09）。"
+      ],
+      "origin": "教材原文"
+    }
+  ],
+  "lessons": [
+    {
+      "no": 1,
+      "title": "入水第一步：呼吸·站立·漂浮",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 1,
+      "task_type": "新授",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "熟悉水性",
+          "items": [
+            {
+              "item": "呼吸",
+              "star_lessons": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "1–5",
+              "is_new": true,
+              "is_last": false
+            },
+            {
+              "item": "站立",
+              "star_lessons": [
+                1
+              ],
+              "star_span": "1",
+              "is_new": true,
+              "is_last": true
+            },
+            {
+              "item": "漂浮",
+              "star_lessons": [
+                1,
+                2
+              ],
+              "star_span": "1–2",
+              "is_new": true,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "模仿腿",
+              "star_lessons": [
+                1,
+                2
+              ],
+              "star_span": "1–2",
+              "is_new": true,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "呼吸",
+        "站立",
+        "漂浮",
+        "模仿腿"
+      ],
+      "star_items": [
+        "呼吸",
+        "站立",
+        "漂浮",
+        "模仿腿"
+      ],
+      "new_items": [
+        "呼吸",
+        "站立",
+        "漂浮",
+        "模仿腿"
+      ],
+      "review_items": [],
+      "standard": {
+        "text": "会憋气、换气，能把头放入水中。",
+        "verbatim": true,
+        "scope": "第 1 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": null,
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "熟悉水性",
+            "item": "呼吸"
+          },
+          {
+            "category": "熟悉水性",
+            "item": "站立"
+          },
+          {
+            "category": "熟悉水性",
+            "item": "漂浮"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "模仿腿"
+          }
+        ],
+        "row_count": 4
+      },
+      "notes": [
+        "本节 4 个 ★ 动作全部为首排（呼吸、站立、漂浮、模仿腿）。",
+        "「模仿腿」属陆上模仿，教材正文第一节熟悉水性只列水中行走／呼吸／漂浮／滑行；表中无「水中行走」行，见待确认 P-04、P-05。"
+      ]
+    },
+    {
+      "no": 2,
+      "title": "滑行与池边腿",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 1,
+      "task_type": "新授 + 复习",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "熟悉水性",
+          "items": [
+            {
+              "item": "呼吸",
+              "star_lessons": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "1–5",
+              "is_new": false,
+              "is_last": false
+            },
+            {
+              "item": "漂浮",
+              "star_lessons": [
+                1,
+                2
+              ],
+              "star_span": "1–2",
+              "is_new": false,
+              "is_last": true
+            },
+            {
+              "item": "滑行",
+              "star_lessons": [
+                2,
+                3
+              ],
+              "star_span": "2–3",
+              "is_new": true,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "模仿腿",
+              "star_lessons": [
+                1,
+                2
+              ],
+              "star_span": "1–2",
+              "is_new": false,
+              "is_last": true
+            },
+            {
+              "item": "池边腿",
+              "star_lessons": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "2–5",
+              "is_new": true,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "呼吸",
+        "漂浮",
+        "滑行",
+        "模仿腿",
+        "池边腿"
+      ],
+      "star_items": [
+        "呼吸",
+        "漂浮",
+        "滑行",
+        "模仿腿",
+        "池边腿"
+      ],
+      "new_items": [
+        "滑行",
+        "池边腿"
+      ],
+      "review_items": [
+        "呼吸",
+        "漂浮",
+        "模仿腿"
+      ],
+      "standard": {
+        "text": "正确的陆上模仿动作和池边蛙泳腿，漂浮及连续呼吸。",
+        "verbatim": true,
+        "scope": "第 2 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": null,
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "熟悉水性",
+            "item": "呼吸"
+          },
+          {
+            "category": "熟悉水性",
+            "item": "漂浮"
+          },
+          {
+            "category": "熟悉水性",
+            "item": "滑行"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "模仿腿"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "池边腿"
+          }
+        ],
+        "row_count": 5
+      },
+      "notes": [
+        "滑行、池边腿首次排入（均自本节起）。",
+        "第二次课标准已含「池边蛙泳腿」，与表中池边腿 ★2–5 一致。"
+      ]
+    },
+    {
+      "no": 3,
+      "title": "扶板蹬腿",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 2,
+      "task_type": "新授 + 复习",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "熟悉水性",
+          "items": [
+            {
+              "item": "呼吸",
+              "star_lessons": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "1–5",
+              "is_new": false,
+              "is_last": false
+            },
+            {
+              "item": "滑行",
+              "star_lessons": [
+                2,
+                3
+              ],
+              "star_span": "2–3",
+              "is_new": false,
+              "is_last": true
+            }
+          ]
+        },
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "池边腿",
+              "star_lessons": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "2–5",
+              "is_new": false,
+              "is_last": false
+            },
+            {
+              "item": "扶板腿",
+              "star_lessons": [
+                3
+              ],
+              "star_span": "3",
+              "is_new": true,
+              "is_last": true
+            }
+          ]
+        }
+      ],
+      "items": [
+        "呼吸",
+        "滑行",
+        "池边腿",
+        "扶板腿"
+      ],
+      "star_items": [
+        "呼吸",
+        "滑行",
+        "池边腿",
+        "扶板腿"
+      ],
+      "new_items": [
+        "扶板腿"
+      ],
+      "review_items": [
+        "呼吸",
+        "滑行",
+        "池边腿"
+      ],
+      "standard": {
+        "text": "连续蹬腿 25 m，总量 200~300 m。",
+        "verbatim": true,
+        "scope": "第 3 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "200~300 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "熟悉水性",
+            "item": "呼吸"
+          },
+          {
+            "category": "熟悉水性",
+            "item": "滑行"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "池边腿"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿"
+          }
+        ],
+        "row_count": 4
+      },
+      "notes": [
+        "「扶板腿」整表只有本节 1 节，已对照原图 p.193 确认，非 OCR 漏标（见待确认 P-06）。"
+      ]
+    },
+    {
+      "no": 4,
+      "title": "腿加呼吸",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 2,
+      "task_type": "新授 + 复习",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "熟悉水性",
+          "items": [
+            {
+              "item": "呼吸",
+              "star_lessons": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "1–5",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "池边腿",
+              "star_lessons": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "2–5",
+              "is_new": false,
+              "is_last": false
+            },
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": true,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "呼吸",
+        "池边腿",
+        "扶板腿加呼吸"
+      ],
+      "star_items": [
+        "呼吸",
+        "池边腿",
+        "扶板腿加呼吸"
+      ],
+      "new_items": [
+        "扶板腿加呼吸"
+      ],
+      "review_items": [
+        "呼吸",
+        "池边腿"
+      ],
+      "standard": {
+        "text": "一次腿一次呼吸，总量 400~500 m，呼吸动作熟练自如，池边腿摘漂□",
+        "verbatim": true,
+        "scope": "第 4 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "400~500 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": "□ 为原扫描件裁字/无法辨认，未擅自补字"
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "熟悉水性",
+            "item": "呼吸"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "池边腿"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          }
+        ],
+        "row_count": 3
+      },
+      "notes": [
+        "「扶板腿加呼吸」自本节起一直 ★ 到第 11 节（连续 8 节），是全表跨度最长的一项。",
+        "第 4 次课标准出现「池边腿摘漂□」，句末 1 字被扫描边缘裁切。"
+      ]
+    },
+    {
+      "no": 5,
+      "title": "呼吸关：腿与呼吸连起来",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 2,
+      "task_type": "复习巩固",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "熟悉水性",
+          "items": [
+            {
+              "item": "呼吸",
+              "star_lessons": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "1–5",
+              "is_new": false,
+              "is_last": true
+            }
+          ]
+        },
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "池边腿",
+              "star_lessons": [
+                2,
+                3,
+                4,
+                5
+              ],
+              "star_span": "2–5",
+              "is_new": false,
+              "is_last": true
+            },
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "呼吸",
+        "池边腿",
+        "扶板腿加呼吸"
+      ],
+      "star_items": [
+        "呼吸",
+        "池边腿",
+        "扶板腿加呼吸"
+      ],
+      "new_items": [],
+      "review_items": [
+        "呼吸",
+        "池边腿",
+        "扶板腿加呼吸"
+      ],
+      "standard": {
+        "text": "蛙泳腿与呼吸动作正确，连续蹬腿 50~100 m，总量 500~700 m。□生通过呼吸关。",
+        "verbatim": true,
+        "scope": "第 5 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "500~700 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": "□ 为原扫描件裁字/无法辨认，未擅自补字"
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "熟悉水性",
+            "item": "呼吸"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "池边腿"
+          },
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          }
+        ],
+        "row_count": 3
+      },
+      "notes": [
+        "本节无新排动作，全部为已有动作的收口：呼吸（止于 5）、池边腿（止于 5）、扶板腿加呼吸。",
+        "教材明写「□生通过呼吸关」（学生通过呼吸关），故本节是全表唯一被命名的关卡。"
+      ]
+    },
+    {
+      "no": 6,
+      "title": "划手入门·摘漂腿",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 3,
+      "task_type": "新授 + 复习",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳手",
+          "items": [
+            {
+              "item": "模仿（手）",
+              "star_lessons": [
+                6
+              ],
+              "star_span": "6",
+              "is_new": true,
+              "is_last": true
+            },
+            {
+              "item": "池边蛙泳手加呼吸",
+              "star_lessons": [
+                6,
+                7
+              ],
+              "star_span": "6–7",
+              "is_new": true,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "扶板腿加呼吸",
+        "模仿（手）",
+        "池边蛙泳手加呼吸"
+      ],
+      "star_items": [
+        "扶板腿加呼吸",
+        "模仿（手）",
+        "池边蛙泳手加呼吸"
+      ],
+      "new_items": [
+        "模仿（手）",
+        "池边蛙泳手加呼吸"
+      ],
+      "review_items": [
+        "扶板腿加呼吸"
+      ],
+      "standard": {
+        "text": "摘漂蛙泳腿 50~100 m。总量 600~800 m。",
+        "verbatim": true,
+        "scope": "第 6 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "600~800 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          },
+          {
+            "category": "蛙泳手",
+            "item": "模仿（手）"
+          },
+          {
+            "category": "蛙泳手",
+            "item": "池边蛙泳手加呼吸"
+          }
+        ],
+        "row_count": 3
+      },
+      "notes": [
+        "划手自本节开始（模仿、池边蛙泳手加呼吸），同时扶板腿加呼吸仍继续。",
+        "第 6 次课标准仍以腿为主（摘漂蛙泳腿 50~100 m），说明手是新增、腿仍是主线。"
+      ]
+    },
+    {
+      "no": 7,
+      "title": "配合起步：无呼吸到有呼吸",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 3,
+      "task_type": "新授 + 复习",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳手",
+          "items": [
+            {
+              "item": "池边蛙泳手加呼吸",
+              "star_lessons": [
+                6,
+                7
+              ],
+              "star_span": "6–7",
+              "is_new": false,
+              "is_last": true
+            }
+          ]
+        },
+        {
+          "category": "蛙泳配合",
+          "items": [
+            {
+              "item": "模仿（配合）",
+              "star_lessons": [
+                7
+              ],
+              "star_span": "7",
+              "is_new": true,
+              "is_last": true
+            },
+            {
+              "item": "无呼吸配合",
+              "star_lessons": [
+                7
+              ],
+              "star_span": "7",
+              "is_new": true,
+              "is_last": true
+            },
+            {
+              "item": "配合",
+              "star_lessons": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "star_span": "7–12",
+              "is_new": true,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "扶板腿加呼吸",
+        "池边蛙泳手加呼吸",
+        "模仿（配合）",
+        "无呼吸配合",
+        "配合"
+      ],
+      "star_items": [
+        "扶板腿加呼吸",
+        "池边蛙泳手加呼吸",
+        "模仿（配合）",
+        "无呼吸配合",
+        "配合"
+      ],
+      "new_items": [
+        "模仿（配合）",
+        "无呼吸配合",
+        "配合"
+      ],
+      "review_items": [
+        "扶板腿加呼吸",
+        "池边蛙泳手加呼吸"
+      ],
+      "standard": {
+        "text": "戴漂配合 10~25 m，总量 700~900 m。",
+        "verbatim": true,
+        "scope": "第 7 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "700~900 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          },
+          {
+            "category": "蛙泳手",
+            "item": "池边蛙泳手加呼吸"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "模仿（配合）"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "无呼吸配合"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "配合"
+          }
+        ],
+        "row_count": 5
+      },
+      "notes": [
+        "本节同时新排 3 项（配合模仿、无呼吸配合、配合），是全表新授密度最高的一节。",
+        "教材把「配合」★7–12 连排 6 节；第 7 次课标准为「戴漂配合 10~25 m」。"
+      ]
+    },
+    {
+      "no": 8,
+      "title": "完整配合·400 m",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 4,
+      "task_type": "复习巩固",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳配合",
+          "items": [
+            {
+              "item": "配合",
+              "star_lessons": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "star_span": "7–12",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "star_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "new_items": [],
+      "review_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "standard": {
+        "text": "总量蛙腿 400 m，蛙泳 400 m，配合动作正确。",
+        "verbatim": true,
+        "scope": "第 8 次课",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "蛙腿 400 m + 蛙泳 400 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "配合"
+          }
+        ],
+        "row_count": 2
+      },
+      "notes": [
+        "本节起无新排动作，进入配合巩固；第 8 次课标准给出总量口径（蛙腿 400 m + 蛙泳 400 m）。"
+      ]
+    },
+    {
+      "no": 9,
+      "title": "配合巩固（一）",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 4,
+      "task_type": "复习巩固",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳配合",
+          "items": [
+            {
+              "item": "配合",
+              "star_lessons": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "star_span": "7–12",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "star_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "new_items": [],
+      "review_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "standard": {
+        "text": "摘漂蛙泳 25 m，总量 800~1 000 m。",
+        "verbatim": true,
+        "scope": "第 9–12 次课合并一条（教材原文）",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "800~1 000 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "配合"
+          }
+        ],
+        "row_count": 2
+      },
+      "notes": [
+        "教材把第 9–12 次课合并为一条标准，未逐节区分（见待确认 P-08）。",
+        "教材提示：从第九次课开始逐渐增加摘漂游的距离和摘漂游的人数。"
+      ]
+    },
+    {
+      "no": 10,
+      "title": "配合巩固（二）",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 4,
+      "task_type": "复习巩固",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        },
+        {
+          "category": "蛙泳配合",
+          "items": [
+            {
+              "item": "配合",
+              "star_lessons": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "star_span": "7–12",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "star_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "new_items": [],
+      "review_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "standard": {
+        "text": "摘漂蛙泳 25 m，总量 800~1 000 m。",
+        "verbatim": true,
+        "scope": "第 9–12 次课合并一条（教材原文）",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "800~1 000 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "配合"
+          }
+        ],
+        "row_count": 2
+      },
+      "notes": [
+        "同上；本节教材未给独立标准，沿用「摘漂蛙泳 25 m，总量 800~1 000 m」。"
+      ]
+    },
+    {
+      "no": 11,
+      "title": "配合巩固（三）·考核前",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 4,
+      "task_type": "复习巩固",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "蛙泳腿",
+          "items": [
+            {
+              "item": "扶板腿加呼吸",
+              "star_lessons": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "star_span": "4–11",
+              "is_new": false,
+              "is_last": true
+            }
+          ]
+        },
+        {
+          "category": "蛙泳配合",
+          "items": [
+            {
+              "item": "配合",
+              "star_lessons": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "star_span": "7–12",
+              "is_new": false,
+              "is_last": false
+            }
+          ]
+        }
+      ],
+      "items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "star_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "new_items": [],
+      "review_items": [
+        "扶板腿加呼吸",
+        "配合"
+      ],
+      "standard": {
+        "text": "摘漂蛙泳 25 m，总量 800~1 000 m。",
+        "verbatim": true,
+        "scope": "第 9–12 次课合并一条（教材原文）",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "800~1 000 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "蛙泳腿",
+            "item": "扶板腿加呼吸"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "配合"
+          }
+        ],
+        "row_count": 2
+      },
+      "notes": [
+        "同上；本节是考核前最后一节完整配合课，教材未设专门的考前门（见待确认 P-08）。"
+      ]
+    },
+    {
+      "no": 12,
+      "title": "25 m 考核",
+      "title_type": "概括·非教材原文",
+      "title_note": "标题为概括本节主题所拟，教材只有课次序号、无课次标题。",
+      "stage_seq": 5,
+      "task_type": "考核",
+      "task_type_type": "派生·按表中 ★ 起始课次推算",
+      "duration": {
+        "text": "教材未按节拆分；总口径为「12 次课，每次 75~90 min」（p.193 教学时数）",
+        "minutes_min": 75,
+        "minutes_max": 90,
+        "per_lesson_split": null,
+        "origin": "教材原文（总时长）+ 未明示（分节时长）"
+      },
+      "groups": [
+        {
+          "category": "蛙泳配合",
+          "items": [
+            {
+              "item": "配合",
+              "star_lessons": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "star_span": "7–12",
+              "is_new": false,
+              "is_last": true
+            },
+            {
+              "item": "考核",
+              "star_lessons": [
+                12
+              ],
+              "star_span": "12",
+              "is_new": true,
+              "is_last": true
+            }
+          ]
+        }
+      ],
+      "items": [
+        "配合",
+        "考核"
+      ],
+      "star_items": [
+        "配合",
+        "考核"
+      ],
+      "new_items": [
+        "考核"
+      ],
+      "review_items": [
+        "配合"
+      ],
+      "standard": {
+        "text": "摘漂蛙泳 25 m，总量 800~1 000 m。",
+        "verbatim": true,
+        "scope": "第 9–12 次课合并一条（教材原文）",
+        "pass_rate_text": "每次课结束时 2/3 的学员应该达到以下标准（p.194 首句）",
+        "volume": "800~1 000 m",
+        "page": 194,
+        "scan": "018A",
+        "unclear_chars": null
+      },
+      "source": {
+        "table": "表 5-2-1　教学内容、时数分配与进度安排",
+        "page": 193,
+        "scan": "017B",
+        "rows": [
+          {
+            "category": "蛙泳配合",
+            "item": "配合"
+          },
+          {
+            "category": "蛙泳配合",
+            "item": "考核"
+          }
+        ],
+        "row_count": 2
+      },
+      "notes": [
+        "本节 ★ 项为「配合」与「考核」；教材 p.193：「最后一次课进行考核」「及格率达到 85% 以上」。",
+        "教材措施(1)：第 12 次课向家长现场汇报学习成绩。"
+      ]
+    }
+  ],
+  "parent_comm_nodes": [
+    {
+      "lesson_no": 3,
+      "action": "向家长介绍学习情况",
+      "origin": "教材原文 p.194（五）措施(1)"
+    },
+    {
+      "lesson_no": 9,
+      "action": "向家长介绍学习情况",
+      "origin": "教材原文 p.194（五）措施(1)"
+    },
+    {
+      "lesson_no": 12,
+      "action": "向家长现场汇报学习成绩",
+      "origin": "教材原文 p.194（五）措施(1)"
+    }
+  ],
+  "pending": [
+    {
+      "id": "P-01",
+      "level": "口径冲突",
+      "topic": "课次数：请求 15 节 vs 教材 12 课次",
+      "detail": "表 5-2-1 课次列为 1–12；p.193 标题「（1~12 次课）」、教学时数「12 次课，每次 75~90 min」。飞书页签核对结论写「15 行 × 14 列（含表头）」——15 是行数（14 个动作行 + 表头），14 是列数（内容、课目 + 12 课次）。未找到任何 15 课次的来源。",
+      "impact": "高：影响配置表课次主键与进度比对页的节次总数",
+      "owner": "教研 + 产品",
+      "status": "待确认"
+    },
+    {
+      "id": "P-02",
+      "level": "分类归属",
+      "topic": "「考核」挂在「蛙泳配合」分类下",
+      "detail": "表中考核行为 ★12，归在蛙泳配合组。但考核内容（25 m 全程，一个动作周期呼吸一次）覆盖熟悉水性／腿／手／配合四类，不只是配合。",
+      "impact": "中：配置表若按内容分类统计课时，考核会被计入配合",
+      "owner": "教研",
+      "status": "待确认"
+    },
+    {
+      "id": "P-03",
+      "level": "教学意图不明",
+      "topic": "「扶板腿加呼吸」★4–11 连续 8 节的性质",
+      "detail": "表只标课次，未说明第 4 节之后是同一要求的复习维持，还是逐节有递进要求（距离、组数、摘漂比例）。第 8–11 节该动作仍在 ★ 内，但第 9–12 次课标准已转向「摘漂蛙泳 25 m」。",
+      "impact": "中：影响每节课的练习量配置与课评比对基准",
+      "owner": "教研",
+      "status": "待确认"
+    },
+    {
+      "id": "P-04",
+      "level": "与正文冲突",
+      "topic": "「模仿腿」★1–2 与第一节正文内容不符",
+      "detail": "教材第一节「熟悉水性」的教学内容为水中行走、呼吸、漂浮、滑行（p.164），不含蛙泳腿模仿；表 5-2-1 却把「模仿腿」排到第 1–2 节。可能是表意为「第 1–2 节内安排」，也可能是表与正文编排不一致。",
+      "impact": "中：第 1 节是否真的含陆上蛙泳腿模仿，需教研确认后再进配置表",
+      "owner": "教研",
+      "status": "待确认"
+    },
+    {
+      "id": "P-05",
+      "level": "表中缺失",
+      "topic": "「水中行走」未在表中出现",
+      "detail": "正文把水中行走列为熟悉水性四大内容之一，表 5-2-1 无此行；表中的「站立」可能对应水中行走／扶池边站立，但教材未明示对应关系。",
+      "impact": "低：影响熟悉水性阶段的内容完整性",
+      "owner": "教研",
+      "status": "待确认"
+    },
+    {
+      "id": "P-06",
+      "level": "数据可信度",
+      "topic": "「扶板腿」整表只有 ★3 一节",
+      "detail": "已对照原图 p.193 与飞书页签，两处均为单节 ★3，非 OCR 漏标。但水中扶板腿通常需多节，教材把它压缩为一节、随后直接转「扶板腿加呼吸」。建议再核纸本，确认不是印刷缺陷。",
+      "impact": "中：若确为单节，第 4 节起即进入加呼吸，教学节奏偏快",
+      "owner": "游泳技术专家",
+      "status": "待确认"
+    },
+    {
+      "id": "P-07",
+      "level": "区间含义",
+      "topic": "「呼吸」★1–5 之后不再标",
+      "detail": "表意应为「呼吸作为独立教学内容到第 5 节结束」，不是「第 6 节起不再练呼吸」；配合阶段仍需呼吸。同样问题见「池边腿」★2–5。",
+      "impact": "低：属于解读口径，需在配置表注释中固定，避免被读成「之后不练」",
+      "owner": "游泳技术专家",
+      "status": "待确认"
+    },
+    {
+      "id": "P-08",
+      "level": "教材未明示",
+      "topic": "第 9–12 节共用一条标准、无逐节门",
+      "detail": "教材只给「第九次课至第十二次课：摘漂蛙泳 25 m，总量 800~1 000 m」一条，未区分第 9/10/11/12 节各自的达标线，也未设考前门。",
+      "impact": "中：阶段四的考前门是派生，不能当作教材要求对外表述",
+      "owner": "教研",
+      "status": "待确认"
+    },
+    {
+      "id": "P-09",
+      "level": "教材未明示",
+      "topic": "考核细则缺项",
+      "detail": "教材只写「25 m 蛙泳，一个动作周期内呼吸一次」「最后一次课进行考核」「及格率达到 85% 以上」，未写评分细则、是否计时、补考办法、未达标学员的处置。",
+      "impact": "中：考核门落表时不得自拟细则",
+      "owner": "教研",
+      "status": "待确认"
+    },
+    {
+      "id": "P-10",
+      "level": "非教材内容",
+      "topic": "页边手写批注的课时换算",
+      "detail": "p.193 页边有手写「90×12 / 60×18 / 45×24」等字样（按 90 min 折算 60 min、45 min 课次），非教材原文，是使用者批注；若确需 15 节，换算口径需教研正式给出。",
+      "impact": "低：不得作为课次重排依据直接使用",
+      "owner": "游泳技术专家",
+      "status": "待确认"
+    }
+  ],
+  "consumer_notes": {
+    "配置表": "课次主键用 lessons[].no（1–12）；每节的 items 是当节 ★ 项全集，new_items 才是当节新授；不要把 star_span 当作连续练习承诺（见 P-03、P-07）。",
+    "进度比对页": "title 是概括、不是教材原文，页面若需引用原文请用 standard.text 与 source；stage 门文案中标注「草案·教材未明示」的不得表述为教材要求。",
+    "禁止用途": "本文件是「教什么、第几节教」，不是「动作对不对」的判据；不得用于判错、阈值标定或对外宣称教材背书。"
+  },
+  "usage_limits": [
+    "仅团队内部学习使用，不可作为判罚依据或标定阈值。",
+    "标题、阶段名、阶段边界、task_type 均为派生，教材未明示。",
+    "教材原文引用一律标注页码与扫描位；□ 表示原扫描件裁字，未补字。"
+  ]
+}

@@ -2560,6 +2560,8 @@ body { padding-left: 0; }
   box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 30px rgba(16, 24, 40, .05);
 }
 .pg-canvas { position: relative; }
+/* 官方教案 JSON 加载中的占位（V0.387） */
+.pg-loading { margin: 0; padding: 44px 0; text-align: center; font-size: 13px; color: var(--ink-3); }
 /* 红轨 / 绿轨：分别在红圈、绿圈中心，贯穿整页 */
 .pg-canvas::before,
 .pg-canvas::after {
@@ -2710,7 +2712,7 @@ body { padding-left: 0; }
 .pg-gate-label { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; height: 100%; }
 .pg-gate-name, .pg-gate-text, .pg-gate-state { background: #fff; padding: 3px 10px; font-size: 12.5px; }
 .pg-gate-name { font-weight: 700; color: #9a6c00; }
-.pg-gate-text { color: #6b5a2a; }
+.pg-gate-text { color: #6b5a2a; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-gate-state { font-weight: 700; color: #9a6c00; font-style: normal; }
 .pg-gate.is-passed .pg-gate-state { color: #1c7a4d; }
 .pg-gate.is-passed .pg-gate-name { color: #1c7a4d; }

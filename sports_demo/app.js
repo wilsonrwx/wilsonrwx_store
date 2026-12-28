@@ -4238,12 +4238,21 @@
    * → 绿5 为阶段一考核（挂在黄色考核门，不占红圈，通过）→ 绿6→第二阶段第一课红4。
    * 整页只读：无角色切换、无标记通过、无添加进度；点气泡进入独立详情页。
    * 数据全部为示例数据，只存在内存，不写 IndexedDB，也不读写游泳 / 球类 / 判错数据。 */
-  var PG_STAGES = [
+  // V0.387：官方教案改为读取 assets/plans/official_breast.json（12 节 5 阶段，教材表 5-2-1）；
+  // 这里的阶段仅供 A/B 机构教案（8 节 3 阶段）与 JSON 加载失败时兜底使用。
+  var PG_STAGES_AB = [
     { name: '阶段一 · 熟悉水性', firstNo: 1, lastNo: 3, range: '第 1–3 节', gate: '考核门：水中呼气 10 次 + 浮板打腿 10 米' },
     { name: '阶段二 · 蛙泳配合', firstNo: 4, lastNo: 6, range: '第 4–6 节', gate: '考核门：蛙泳 25 米连续换气 3 次' },
     { name: '阶段三 · 耐力与自救', firstNo: 7, lastNo: 8, range: '第 7–8 节', gate: '考核门：蛙泳 50 米 + 仰漂 30 秒' }
   ];
-  // 三套教案（结构一致：8 节 + 3 个阶段考核）；下拉切换只换左栏教案内容，映射与学员记录不变
+  var PG_STAGES = PG_STAGES_AB;
+  /** 阶段随当前教案切换：官方（JSON 5 阶段）/ A、B（3 阶段） */
+  function pgUseStages() {
+    var s = (PG_SETS[pgPlanSet] || {}).stages;
+    PG_STAGES = (s && s.length) ? s : PG_STAGES_AB;
+  }
+  // 三套教案；官方教案的节次与阶段在 JSON 加载后覆盖（12 节 5 阶段），A/B 仍为 8 节 3 阶段
+  // 下拉切换只换左栏教案内容，映射与学员记录不变
   var PG_SETS = {
     official: {
       name: '官方教案进度',
@@ -4311,47 +4320,105 @@
   };
   var pgPlanSet = 'official';
   function pgLessons() { return (PG_SETS[pgPlanSet] || PG_SETS.official).lessons; }
+
+  /* V0.387：官方教案来自站点 JSON（assets/plans/official_breast.json，12 节 5 阶段）。
+   * 仅做字段归一化（节次 / 标题 / 本节动作 / 教材标准 / 阶段门），不改写原文内容；
+   * 读取失败时保留内置 8 节数据兜底，页面不空白。 */
+  var pgOfficialReady = false;
+  var pgOfficialLoading = false;
+  var pgOfficialFailed = false;
+
+  /** 阶段门原文较长，取分号前的主句，用于考核门条（详情页仍展示全文） */
+  function pgGateFirst(text) {
+    return String(text || '').split('；')[0];
+  }
+
+  /** 已结业示例：按教案节次 + 阶段门生成完整记录（全部通过，末条为阶段五考核） */
+  function pgBuildGraduated(stages, lessons) {
+    var gateByLast = {};
+    stages.forEach(function (st) { gateByLast[st.lastNo] = st; });
+    var recs = [];
+    var seq = 1;
+    var day = new Date(2026, 8, 5);   // 2026-09-05 起，每周一节
+    function fmt(dt) {
+      var m = dt.getMonth() + 1, d = dt.getDate();
+      return dt.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (d < 10 ? '0' + d : d);
+    }
+    function nextWeek() { day = new Date(day.getTime() + 7 * 86400000); }
+    lessons.forEach(function (L) {
+      recs.push({
+        id: 'c' + seq, seq: seq, kind: 'lesson', date: fmt(day), passed: true,
+        content: '第 ' + seq + ' 次课 · ' + L.title + '。本节内容：' + L.summary + '。'
+      });
+      seq++; nextWeek();
+      var st = gateByLast[L.no];
+      if (st) {
+        recs.push({
+          id: 'c' + seq, seq: seq, kind: 'exam', examStage: st.seq, date: fmt(day), passed: true,
+          content: st.name + ' 考核：' + pgGateFirst(st.gate) + '。'
+        });
+        seq++; nextWeek();
+      }
+    });
+    return recs;
+  }
+
+  /** 把 JSON 归一化成页面结构：stages（firstNo/lastNo/range/gate）+ lessons（no/title/summary/stage/duration/goals/drills） */
+  function pgApplyOfficial(d) {
+    var stages = (d.stages || []).map(function (st) {
+      return {
+        seq: st.seq,
+        name: st.name,
+        firstNo: st.first_no,
+        lastNo: st.last_no,
+        range: st.range_text,
+        gate: (st.gate && st.gate.content) || ''
+      };
+    });
+    var lessons = (d.lessons || []).map(function (L) {
+      var du = L.duration || {};
+      var dur = (du.minutes_min && du.minutes_max)
+        ? (du.minutes_min + '–' + du.minutes_max + ' 分钟')
+        : (du.text || '');
+      return {
+        no: L.no,
+        title: L.title,
+        summary: (L.items || []).join(' · '),
+        stage: L.stage_seq,
+        duration: dur,
+        goals: (L.standard && L.standard.text) || '',
+        drills: ((L.star_items && L.star_items.length) ? L.star_items : (L.items || [])).slice()
+      };
+    });
+    if (!stages.length || !lessons.length) return;
+    PG_SETS.official = {
+      name: '官方教案 · 蛙泳 ' + lessons.length + ' 节',
+      lessons: lessons,
+      stages: stages
+    };
+    pgRecordsGraduated = pgBuildGraduated(stages, lessons);
+    pgRecords = pgStatus === 'graduated' ? pgRecordsGraduated : pgRecordsActive;
+    pgOfficialReady = true;
+  }
   // 示例记录（整页只读）：两套示例状态，切换只换展示数据，不改判定与详情逻辑
-  // 在读：绿2→红2 未通过；绿3 仍→红2 且通过；绿4→红3；绿5 为阶段一考核（通过）；绿6→阶段二第一课红4
+  // 在读（12 节口径）：绿1→红1；绿2→红2 未通过；绿3 仍→红2 且通过；绿4 为阶段一考核（通过）；
+  // 绿5→红3；绿6→红4 未通过（当前）
   var pgRecordsActive = [
     { id: 'g1', seq: 1, kind: 'lesson', date: '2026-12-06', passed: true,
-      content: '第 1 次课：水中呼气 10 次，抱膝浮体 3 组，能主动把脸放进水里，不再抓池边。' },
+      content: '第 1 次课：呼吸、站立与漂浮，能把脸放进水里，抱膝浮体 3 组，不再抓池边。' },
     { id: 'g2', seq: 2, kind: 'lesson', date: '2026-12-13', passed: false,
-      content: '第 2 次课：扶板直腿打腿 10 米×4，换气时抬头过高，膝盖还是会弯，未达到本节要求。' },
+      content: '第 2 次课：滑行与池边蛙泳腿，膝盖还是会弯、滑行不足，未达到本节要求。' },
     { id: 'g3', seq: 3, kind: 'lesson', date: '2026-12-20', passed: true,
-      content: '第 3 次课：蛙泳腿收翻蹬夹 10 米×3，节奏稳定、打腿达到 10 米要求，教练判定通过。' },
-    { id: 'g4', seq: 4, kind: 'lesson', date: '2026-12-27', passed: true,
-      content: '第 4 次课：蛙泳腿 + 换气 15 米×2，连续换气 3 次，达到本节要求。' },
-    { id: 'g5', seq: 5, kind: 'exam', examStage: 1, date: '2026-12-28', passed: true,
-      content: '阶段一考核：水中呼气 10 次、浮板打腿 10 米均达标，准许进入阶段二。' },
-    { id: 'g6', seq: 6, kind: 'lesson', date: '2027-01-03', passed: false,
-      content: '第 6 次课：进入阶段二，划手抱水 + 换气 10 米×3，换气仍偏晚。' }
+      content: '第 3 次课：复训滑行与池边蛙泳腿，收翻蹬夹顺序清晰，教练判定通过。' },
+    { id: 'g4', seq: 4, kind: 'exam', examStage: 1, date: '2026-12-27', passed: true,
+      content: '阶段一考核：陆上模仿动作与池边蛙泳腿正确，漂浮与连续呼吸达标，准许进入下一阶段。' },
+    { id: 'g5', seq: 5, kind: 'lesson', date: '2027-01-03', passed: true,
+      content: '第 5 次课：扶板蹬腿 25 米×2，脚背压水，推进稳定。' },
+    { id: 'g6', seq: 6, kind: 'lesson', date: '2027-01-10', passed: false,
+      content: '第 6 次课：腿加呼吸 25 米×2，换气仍偏晚，未达到本节要求。' }
   ];
-  // 已结业：覆盖官方 8 节课 + 3 个阶段考核，共 11 节，全部通过，最后一节为阶段三考核
-  var pgRecordsGraduated = [
-    { id: 'c1', seq: 1, kind: 'lesson', date: '2026-09-05', passed: true,
-      content: '第 1 次课：水中呼气 10 次，抱膝浮体 3 组，适应水环境。' },
-    { id: 'c2', seq: 2, kind: 'lesson', date: '2026-09-12', passed: true,
-      content: '第 2 次课：扶板直腿打腿 10 米×4，脚背压水，推进稳定。' },
-    { id: 'c3', seq: 3, kind: 'lesson', date: '2026-09-19', passed: true,
-      content: '第 3 次课：收翻蹬夹 10 米×3，节奏清晰，有滑行。' },
-    { id: 'c4', seq: 4, kind: 'exam', examStage: 1, date: '2026-09-26', passed: true,
-      content: '阶段一考核：水中呼气 10 次 + 浮板打腿 10 米达标，准许进入阶段二。' },
-    { id: 'c5', seq: 5, kind: 'lesson', date: '2026-10-10', passed: true,
-      content: '第 5 次课：划手抱水 + 换气 15 米×2，换气时机明显改善。' },
-    { id: 'c6', seq: 6, kind: 'lesson', date: '2026-10-17', passed: true,
-      content: '第 6 次课：2:1:1 配合 15 米×3，手腿节奏稳定。' },
-    { id: 'c7', seq: 7, kind: 'lesson', date: '2026-10-24', passed: true,
-      content: '第 7 次课：完整配合 25 米×3，连续换气 3 次以上。' },
-    { id: 'c8', seq: 8, kind: 'exam', examStage: 2, date: '2026-10-31', passed: true,
-      content: '阶段二考核：蛙泳 25 米连续换气 3 次达标，准许进入阶段三。' },
-    { id: 'c9', seq: 9, kind: 'lesson', date: '2026-11-14', passed: true,
-      content: '第 9 次课：50 米分组游 ×2，节奏与呼吸控制稳定。' },
-    { id: 'c10', seq: 10, kind: 'lesson', date: '2026-11-21', passed: true,
-      content: '第 10 次课：转身与到边练习 10 次，仰漂 30 秒 ×2。' },
-    { id: 'c11', seq: 11, kind: 'exam', examStage: 3, date: '2026-11-28', passed: true,
-      content: '阶段三考核：蛙泳 50 米 + 仰漂 30 秒达标，通过结业考核，课程结束。' }
-  ];
+  // 已结业：按当前官方教案的节次与阶段门生成（12 节 + 5 门，全部通过，末条为阶段五考核）
+  var pgRecordsGraduated = pgBuildGraduated(PG_STAGES_AB, PG_SETS.official.lessons);
   var pgStatus = 'active';   // active 在读 / graduated 已结业（只读示例切换）
   var pgRecords = pgRecordsActive;
   var PG_TROPHY = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
@@ -4421,6 +4488,18 @@
   function renderProgress() {
     var board = document.getElementById('pgBoard');
     if (!board) return;
+    // V0.387：官方教案首次渲染前先读 JSON（12 节 5 阶段）；失败则用内置 8 节兜底，不阻断页面
+    if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
+      board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
+      pgOfficialLoading = true;
+      fetch('assets/plans/official_breast.json?v=0.387')
+        .then(function (r) { return r.json(); })
+        .then(pgApplyOfficial)
+        .catch(function () { pgOfficialFailed = true; })
+        .then(function () { pgOfficialLoading = false; renderProgress(); });
+      return;
+    }
+    pgUseStages();
     var mapped = pgMapped();
     var showAdd = pgStatus === 'active';
     var lastSeq = pgRecords.length;
@@ -4465,7 +4544,7 @@
             return '<div class="pg-unit">' + pgGreenDot(m) +
               '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
               '<span class="pg-mine-date">' + m.rec.date + '</span>' +
-              '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>本次课记录</i></span>' +
+              '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>' + (m.rec.kind === 'exam' ? '阶段考核记录' : '本次课记录') + '</i></span>' +
               '<span class="pg-b-text">' + m.rec.content + '</span>' +
               pgChip(m.rec.passed) +
               '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></button></div>';
@@ -4492,10 +4571,12 @@
           '<div class="pg-unit">' + pgGreenDot(m) +
           '<button class="pg-bubble exam" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
           '<span class="pg-mine-date">' + m.rec.date + '</span>' +
-          '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>阶段考核记录</i></span>' +
+          '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>' + (m.rec.kind === 'exam' ? '阶段考核记录' : '本次课记录') + '</i></span>' +
           '<span class="pg-b-text">' + m.rec.content + '</span>' +
           pgChip(m.rec.passed) +
-          '<span class="pg-b-more">考核门 · 不占红圈 · 查看详情 →</span></button></div>' +
+          '<span class="pg-b-more">' + (m.rec.kind === 'exam'
+            ? '考核门 · 不占红圈 · 查看详情 →'
+            : '对应官方第 ' + st.lastNo + ' 节 · 查看详情 →') + '</span></button></div>' +
           '</div></div>';
         if (showAdd && !addDone && m.rec.seq === lastSeq) {
           html += pgAddRow();
@@ -4504,8 +4585,8 @@
       });
       html += '<div class="pg-gate' + (passed ? ' is-passed' : '') + (isFinal ? ' is-final' : '') + '">' +
         '<div class="pg-gate-bar"><div class="pg-gate-label">' +
-        '<span class="pg-gate-name">' + st.name + ' · 阶段考核</span>' +
-        '<span class="pg-gate-text">' + st.gate + '</span>' +
+        '<span class="pg-gate-name">' + (st.name.indexOf('考核') >= 0 ? st.name : st.name + ' · 阶段考核') + '</span>' +
+        '<span class="pg-gate-text" title="' + st.gate + '">' + st.gate + '</span>' +
         '<em class="pg-gate-state">' + (isFinal ? '课程结束' : (passed ? '已通过 · 可进入下一阶段' : '待考核 · 通过后进入下一阶段')) + '</em>' +
         '</div></div>';
       html += '</div>';
@@ -4543,6 +4624,7 @@
   }
 
   function pgDetailHtml(kind, id) {
+    pgUseStages();
     if (kind === 'lesson') {
       var L = pgLessonOf(Number(id));
       if (!L) return '';
@@ -4600,6 +4682,7 @@
 
   /** 下一条记录会对应的官方课 / 考核门（按此前已通过节数定位） */
   function pgNextTarget() {
+    pgUseStages();
     var plan = pgPlan();
     var passed = 0;
     pgRecords.forEach(function (r) { if (r.passed) passed++; });
