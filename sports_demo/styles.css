@@ -2859,6 +2859,34 @@ body { padding-left: 0; }
 .pg-note { color: var(--ink-3); font-size: 12px; line-height: 1.7; }
 .pg-detail-text { margin: 0; font-size: 13.5px; line-height: 1.8; color: var(--ink-2); }
 
+/* V0.395：详情页小节标题行 + 删除视频按钮；气泡缩略图改为「进入详情」态 */
+.pg-detail-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.pg-detail-sec-head h3 { margin: 0; }
+.pg-del-btn {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: #b4483c;
+  background: #fdf2f1;
+  border: 1px solid #f0cdc8;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.pg-del-btn:hover { background: #fbe7e4; }
+.pg-thumb-hint {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--pg-cyan-d);
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(16, 24, 40, .10);
+}
+
 /* V0.393：详情页整宽视频区（在「阶段考核门 / 对应官方课」块内，考核标准之后、只读提示之前） */
 .pg-detail-media {
   position: relative;

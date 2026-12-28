@@ -2361,6 +2361,67 @@
    *  现在要求 |currentTime - t| ≤ SEEK_TOL，偏差过大重试一次，仍偏差则判该帧失败（标无点）。
    *  settle=true 时再等一次 rVFC 呈现回调，确保 drawImage 拿到的是新解码帧
    *  （真机上观察到开头连续 3 次 seek 画到同一张画面的问题）。 */
+  /** V0.395：单帧「人体检测 + 整身姿态」共有链路。
+   *  待判 / 溺水识别任务与进度比对详情播放器共用这一份：阈值、旋转复核、
+   *  133→81 裁剪、低分置零、平均置信度过滤全部一致，避免两处各写一套。 */
+  function poseFrameFromCanvas(canvas) {
+    var stats = { skips: 0, persons: 0 };
+    return detectPersons(detectInput(canvas)).then(function (list) {
+      // 常规阈值没检到人：放宽阈值再试一次（水下/逆光/远景）
+      if (list.length) return list;
+      return detectPersons(detectInput(canvas), DET_SCORE_FALLBACK);
+    }).then(function (list) {
+      // 主方向没检出或最高分偏低：旋转画面复核，取更可信的框
+      var best = 0;
+      for (var bi = 0; bi < list.length; bi++) {
+        if (list[bi].score > best) best = list[bi].score;
+      }
+      if (list.length && best >= DET_RECHECK_SCORE) return list;
+      return detectRotated(canvas).then(function (rot) {
+        if (!rot.length) return list;
+        return mergeDetBoxes(list, rot);
+      });
+    }).then(function (list) {
+      // 对每个框跑整身 133 点姿态（最多 POSE_MAX_PERSONS 人；顺序执行，避免并发占满 wasm 堆）
+      var maxPose = Math.min(list.length, POSE_MAX_PERSONS);
+      var klist = new Array(list.length);
+      var chain = Promise.resolve();
+      for (var pi = 0; pi < maxPose; pi++) {
+        (function (pIdx) {
+          chain = chain.then(function () {
+            var rect = cropRectFor(list[pIdx], canvas.width, canvas.height);
+            if (!rect) return;
+            return poseKeypoints(canvas, rect).then(function (full) {
+              if (!full) { stats.skips += 1; return; }
+              var pts = trimKpts(full);
+              var mean = bodyMean(pts);
+              if (mean < POSE_MIN_MEAN) { stats.skips += 1; return; }
+              for (var q = 0; q < KPT_TOTAL; q++) {
+                if (pts[q * 3 + 2] < KPT_SCORE_MIN) { pts[q * 3] = 0; pts[q * 3 + 1] = 0; }
+              }
+              klist[pIdx] = { k: pts, mean: mean };
+              stats.persons += 1;
+            }).catch(function () { stats.skips += 1; });
+          });
+        })(pi);
+      }
+      return chain.then(function () {
+        var out = list.map(function (b, bi) {
+          var o = {
+            x: b.x / canvas.width,
+            y: b.y / canvas.height,
+            w: b.w / canvas.width,
+            h: b.h / canvas.height,
+            s: Math.round(b.score * 1000) / 1000
+          };
+          if (klist[bi]) { o.k = klist[bi].k; o.km = Math.round(klist[bi].mean * 1000) / 1000; }
+          return o;
+        });
+        return { list: out, skips: stats.skips, persons: stats.persons };
+      });
+    });
+  }
+
   function seek(video, t, settle, tol) {
     var maxDrift = (typeof tol === 'number' && tol > 0) ? tol : SEEK_TOL;
     return new Promise(function (resolve, reject) {
@@ -2757,82 +2818,28 @@
                 }
                 item.duration = dur;
               }
-              return detectPersons(detectInput(canvas)).then(function (list) {
-                // 常规阈值没检到人：放宽阈值再试一次（水下/逆光/远景）
-                if (list.length) return list;
-                return detectPersons(detectInput(canvas), DET_SCORE_FALLBACK);
-              }).then(function (list) {
-                // 主方向没检出或最高分偏低：旋转画面复核，取更可信的框
-                var best = 0;
-                for (var bi = 0; bi < list.length; bi++) {
-                  if (list[bi].score > best) best = list[bi].score;
-                }
-                if (list.length && best >= DET_RECHECK_SCORE) return list;
-                return detectRotated(canvas).then(function (rot) {
-                  if (!rot.length) return list;
-                  return mergeDetBoxes(list, rot);
-                });
-              }).then(function (list) {
+              var tPose = performance.now();
+              // V0.395：与详情页播放器共用同一份识别链路
+              return poseFrameFromCanvas(canvas).then(function (fr) {
+                poseMs += performance.now() - tPose;
+                poseSkips += fr.skips;
+                if (fr.persons) { poseFrames += 1; kptPersons += fr.persons; }
+                var list = fr.list;
                 if (list.length) {
                   hits += 1;
                   if (list.length > maxPersons) maxPersons = list.length;
                   if (list.length >= 2) multiFrames += 1;
                 }
-                // V0.3：对每个框跑整身 133 点姿态（最多 4 人；顺序执行，避免并发占满 wasm 堆）
-                var maxPose = Math.min(list.length, POSE_MAX_PERSONS);
-                var klist = new Array(list.length);
-                var pchain = Promise.resolve();
-                var kptInFrame = 0;
-                for (var pi = 0; pi < maxPose; pi++) {
-                  (function (pIdx) {
-                    pchain = pchain.then(function () {
-                      var rect = cropRectFor(list[pIdx], canvas.width, canvas.height);
-                      if (!rect) return;
-                      var t1 = performance.now();
-                      return poseKeypoints(canvas, rect).then(function (full) {
-                        poseMs += performance.now() - t1;
-                        if (!full) { poseSkips += 1; return; }
-                        // V0.282：模型仍输出 133 点，入库前裁剪为 81 点（面部只留 16 点）
-                        var pts = trimKpts(full);
-                        var mean = bodyMean(pts);
-                        if (mean < POSE_MIN_MEAN) { poseSkips += 1; return; }
-                        // 关键点已是整幅画面归一化坐标，与框同坐标系，绘制时无需再换算
-                        for (var q = 0; q < KPT_TOTAL; q++) {
-                          if (pts[q * 3 + 2] < KPT_SCORE_MIN) { pts[q * 3] = 0; pts[q * 3 + 1] = 0; }
-                        }
-                        klist[pIdx] = { k: pts, mean: mean };
-                        kptInFrame += 1;
-                      }).catch(function (err) {
-                        poseMs += performance.now() - t1;
-                        poseSkips += 1;
-                        lastDetErr = lastDetErr || ('姿态：' + (err && err.message ? err.message : err));
-                      });
-                    });
-                  })(pi);
-                }
-                return pchain.then(function () {
-                  if (kptInFrame) { poseFrames += 1; kptPersons += kptInFrame; }
-                  // 归一化坐标：与播放区画布尺寸解耦，换分辨率也能正确落位
-                  boxFrames[idx] = list.map(function (b, bi) {
-                    var o = {
-                      x: b.x / canvas.width,
-                      y: b.y / canvas.height,
-                      w: b.w / canvas.width,
-                      h: b.h / canvas.height,
-                      s: Math.round(b.score * 1000) / 1000
-                    };
-                    if (klist[bi]) { o.k = klist[bi].k; o.km = Math.round(klist[bi].mean * 1000) / 1000; }
-                    return o;
+                // 归一化坐标：与播放区画布尺寸解耦，换分辨率也能正确落位
+                boxFrames[idx] = list;
+                if (DIAG) {
+                  diagCur.frames.push({
+                    i: idx, t: times[idx],
+                    boxes: list.map(function (b) {
+                      return { x: b.x, y: b.y, w: b.w, h: b.h, s: b.s, km: b.km || 0 };
+                    })
                   });
-                  if (DIAG) {
-                    diagCur.frames.push({
-                      i: idx, t: times[idx],
-                      boxes: boxFrames[idx].map(function (b) {
-                        return { x: b.x, y: b.y, w: b.w, h: b.h, s: b.s, km: b.km || 0 };
-                      })
-                    });
-                  }
-                });
+                }
               });
             }).catch(function (err) {
               // 单帧失败：该帧记为无框，绝不沿用前一帧
@@ -4820,8 +4827,8 @@
     var inner;
     if (m) {
       inner = (m.thumb ? '<img class="pg-thumb-img" src="' + m.thumb + '" alt="" />' : '') +
-        '<span class="pg-thumb-play" aria-hidden="true">▶</span>' +
         (tag ? '<span class="pg-media-tag">' + tag + '</span>' : '') +
+        '<span class="pg-thumb-hint">进入详情 ›</span>' +
         '<button class="pg-media-edit" type="button" ' + attrs + '>替换</button>';
     } else {
       inner = '<span class="pg-thumb-empty">' +
@@ -4829,7 +4836,7 @@
         '<button class="pg-media-add" type="button" ' + attrs + '>＋ 上传视频</button></span>';
     }
     return '<div class="pg-b-media' + (m ? ' has-video' : '') + '">' +
-      '<div class="pg-thumb"' + (m ? ' data-pg-play="' + key + '"' : '') + '>' + inner + '</div></div>';
+      '<div class="pg-thumb">' + inner + '</div></div>';
   }
 
   /** 如果在读 / 已结业分段切换（V0.389：底部与顶部同一控件结构，均带 data-pg-status，双向联动） */
@@ -4859,7 +4866,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.394')
+      fetch('assets/plans/official_breast.json?v=0.395')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -5015,6 +5022,82 @@
     }
   }
 
+  /* ---------- V0.395：详情页删除视频（本机 IndexedDB，二次确认） ---------- */
+  var pgDelKey = '';
+
+  function pgEnsureDelUi() {
+    if (document.getElementById('pgDelModal')) return;
+    var m = document.createElement('div');
+    m.id = 'pgDelModal';
+    m.className = 'pg-modal';
+    m.hidden = true;
+    m.innerHTML =
+      '<div class="pg-modal-mask" data-pg-del-close></div>' +
+      '<div class="pg-modal-card" role="dialog" aria-modal="true" aria-labelledby="pgDelTitle">' +
+      '<h2 class="pg-modal-title" id="pgDelTitle">删除这段视频？</h2>' +
+      '<p class="pg-modal-sub" id="pgDelSub"></p>' +
+      '<p class="pg-add-tip">只删除本机浏览器（IndexedDB）里的这段视频，不可恢复；视频区会回到「暂无视频」，气泡缩略图回到可上传状态，进度记录本身不变。</p>' +
+      '<div class="pg-modal-actions">' +
+      '<button class="btn btn-ghost" type="button" data-pg-del-close>取消</button>' +
+      '<button class="btn btn-primary pg-del-confirm" type="button" id="pgDelConfirm">删除视频</button>' +
+      '</div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('[data-pg-del-close]')) { pgCloseDel(); return; }
+      if (t.id === 'pgDelConfirm') pgDoDelete();
+    });
+  }
+
+  function pgCloseDel() {
+    var m = document.getElementById('pgDelModal');
+    if (m) m.hidden = true;
+    pgDelKey = '';
+  }
+
+  function pgAskDelete(key) {
+    pgEnsureDelUi();
+    pgDelKey = key;
+    var m = (pgMedia || {})[key];
+    var sub = key;
+    if (m) {
+      if (m.kind === 'official') {
+        sub = '官方视频 · 第 ' + m.lessonNo + ' 节 · ' + (m.name || '');
+      } else {
+        var rec = (pgRecords || []).filter(function (r) { return r.id === m.recId; })[0];
+        sub = '学员视频 · 第 ' + (rec ? rec.seq : '') + ' 节' + (m.tag ? ' · ' + m.tag : '') + ' · ' + (m.name || '');
+      }
+    }
+    document.getElementById('pgDelSub').textContent = sub;
+    document.getElementById('pgDelModal').hidden = false;
+  }
+
+  function pgDoDelete() {
+    var key = pgDelKey;
+    if (!key) return;
+    pgMediaDbOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('clips', 'readwrite');
+        var rq = tx.objectStore('clips').delete(key);
+        rq.onsuccess = function () { resolve(); };
+        rq.onerror = function () { reject(rq.error); };
+      });
+    }).then(function () {
+      if (pgMedia) delete pgMedia[key];
+      pgDpStop();   // 释放 video / blob URL / 逐帧结果
+      var host = document.querySelector('#pgDetailPage .pg-detail-media');
+      if (host) {
+        host.className = 'pg-detail-media is-empty';
+        host.removeAttribute('data-pg-dp-play');
+        host.innerHTML = '<span>暂无视频</span>';
+      }
+      var delBtn = document.querySelector('#pgDetailPage [data-pg-media-del]');
+      if (delBtn) delBtn.remove();
+      renderProgress();   // 气泡同步回到占位 + 上传按钮
+      pgCloseDel();
+    }).catch(function () { pgCloseDel(); });
+  }
+
   /** V0.393：详情页整宽视频区（只读，仅展示与播放，无上传入口） */
   function pgDetailMedia(kind, planId, no, recId) {
     var key = pgMediaKey(kind, planId, no, recId);
@@ -5103,43 +5186,8 @@
       var sctx = sc.getContext('2d', { willReadFrequently: true });
       return seek(video, t, true, SEEK_TOL).then(function (at) {
         sctx.drawImage(video, 0, 0, sc.width, sc.height);
-        return detectPersons(detectInput(sc)).then(function (list) {
-          if (list.length) return list;
-          return detectPersons(detectInput(sc), DET_SCORE_FALLBACK);
-        }).then(function (list) {
-          var boxes = list.slice(0, POSE_MAX_PERSONS);
-          var klist = [];
-          var chain = Promise.resolve();
-          boxes.forEach(function (b, i) {
-            chain = chain.then(function () {
-              var rect = cropRectFor(b, sc.width, sc.height);
-              if (!rect) return;
-              return poseKeypoints(sc, rect).then(function (full) {
-                if (!full) return;
-                var pts = trimKpts(full);
-                var mean = bodyMean(pts);
-                if (mean < POSE_MIN_MEAN) return;
-                for (var q = 0; q < KPT_TOTAL; q++) {
-                  if (pts[q * 3 + 2] < KPT_SCORE_MIN) { pts[q * 3] = 0; pts[q * 3 + 1] = 0; }
-                }
-                klist[i] = pts;
-              }).catch(function () {});
-            });
-          });
-          return chain.then(function () {
-            return {
-              t: at,
-              list: boxes.map(function (b, i) {
-                var o = {
-                  x: b.x / sc.width, y: b.y / sc.height,
-                  w: b.w / sc.width, h: b.h / sc.height,
-                  s: Math.round(b.score * 1000) / 1000
-                };
-                if (klist[i]) o.k = klist[i];
-                return o;
-              })
-            };
-          });
+        return poseFrameFromCanvas(sc).then(function (fr) {
+          return { t: at, list: fr.list };
         });
       });
     }
@@ -5337,7 +5385,12 @@
         '<div class="pg-detail-sec"><h3>本节目标</h3><p class="pg-detail-text">' + L.goals + '</p></div>' +
         '<div class="pg-detail-sec"><h3>训练内容</h3><ul>' +
         L.drills.map(function (x) { return '<li class="pg-li">' + x + '</li>'; }).join('') + '</ul></div>' +
-        '<div class="pg-detail-sec"><h3>阶段考核门</h3><p class="pg-detail-text">' + (st ? st.gate : '') + '</p>' +
+        '<div class="pg-detail-sec"><div class="pg-detail-sec-head"><h3>阶段考核门</h3>' +
+        (pgMediaGet('official', pgPlanSet, L.no)
+          ? '<button class="pg-del-btn" type="button" data-pg-media-del="' +
+            pgMediaKey('official', pgPlanSet, L.no) + '">删除视频</button>'
+          : '') +
+        '</div><p class="pg-detail-text">' + (st ? st.gate : '') + '</p>' +
         pgDetailMedia('official', pgPlanSet, L.no) +
         '<p class="pg-note">本页只读：官方教案不随学员进度变化。</p></div>' +
         '<div class="pg-detail-sec"><h3>我的记录（对应本节）</h3>' +
@@ -5364,8 +5417,12 @@
       '<h2 class="pg-detail-title">我的进度 · 第 ' + r.seq + ' 节' + (isExam ? '（阶段考核）' : '') + '</h2>' +
       '<p class="pg-detail-sub">上课日期 ' + r.date + ' · ' + (r.passed ? '已通过' : '未通过') + ' · 只读</p>' +
       '<div class="pg-detail-sec"><h3>本次课实际内容</h3><p class="pg-detail-text">' + r.content + '</p></div>' +
-      '<div class="pg-detail-sec"><h3>' + (isExam ? '对应考核门' : '对应官方课') + '</h3>' +
-      '<p class="pg-detail-text">' + targetName + '</p>' +
+      '<div class="pg-detail-sec"><div class="pg-detail-sec-head"><h3>' + (isExam ? '对应考核门' : '对应官方课') + '</h3>' +
+      (pgMediaGet('student', null, null, r.id)
+        ? '<button class="pg-del-btn" type="button" data-pg-media-del="' +
+          pgMediaKey('student', null, null, r.id) + '">删除视频</button>'
+        : '') +
+      '</div><p class="pg-detail-text">' + targetName + '</p>' +
       pgDetailMedia('student', null, null, r.id) +
       '<p class="pg-note">' + mapNote + '</p></div>' +
       '<div class="pg-detail-sec"><h3>通过状态</h3><p>' + pgChip(r.passed) + '</p>' +
@@ -5486,10 +5543,14 @@
         pgDpOpen(dpBtn.getAttribute('data-pg-dp-play'), dpBtn);
         return;
       }
+      var delBtn = t.closest ? t.closest('[data-pg-media-del]') : null;
+      if (delBtn) {
+        e.stopPropagation();
+        pgAskDelete(delBtn.getAttribute('data-pg-media-del'));
+        return;
+      }
       var upBtn = t.closest ? t.closest('[data-pg-up]') : null;
       if (upBtn) { e.stopPropagation(); pgOpenMedia(upBtn); return; }
-      var playBtn = t.closest ? t.closest('[data-pg-play]') : null;
-      if (playBtn) { e.stopPropagation(); pgPlayMedia(playBtn.getAttribute('data-pg-play')); return; }
       var addBtn = t.closest ? t.closest('[data-pg-add]') : null;
       if (addBtn) { pgOpenAdd(); return; }
       var closer = t.closest ? t.closest('[data-pg-close]') : null;
@@ -5544,6 +5605,8 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      var delModal = document.getElementById('pgDelModal');
+      if (delModal && !delModal.hidden) { pgCloseDel(); return; }
       var playModal = document.getElementById('pgPlayModal');
       if (playModal && !playModal.hidden) { pgClosePlay(); return; }
       var mediaModal = document.getElementById('pgMediaModal');
