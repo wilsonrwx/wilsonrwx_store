@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.384</title>
-<link rel="stylesheet" href="styles.css?v=0.384" />
+<title>救生员和裁判的 AI 助手 · 技术验证 DEMO · V0.385</title>
+<link rel="stylesheet" href="styles.css?v=0.385" />
 </head>
 <body>
   <!-- 顶部工具条：一级导航在左侧栏，顶部只保留品牌与大模型入口 -->
   <header class="toolbar" id="toolbar">
     <div class="brand">
       <span class="brand-name">救生员和裁判的 AI 助手</span>
-      <span class="brand-tag">V0.384 · 技术验证 DEMO</span>
+      <span class="brand-tag">V0.385 · 技术验证 DEMO</span>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-ghost ai-open" id="aiOpen" type="button">
@@ -114,7 +114,7 @@
         <div class="judge-controls">
           <label class="judge-pick-label" for="stdPick">比对标准</label>
           <select class="judge-pick" id="stdPick"></select>
-          <!-- V0.384：溺水页下拉读「防溺水 → 正确视频」同视角记录；列表为空时给同视角上传入口 -->
+          <!-- V0.385：溺水页下拉读「防溺水 → 正确视频」同视角记录；列表为空时给同视角上传入口 -->
           <button class="btn btn-ghost judge-ref-go" id="judgeGoCorrect" type="button" hidden>去上传正确视频（同视角）</button>
           <button class="btn btn-primary judge-run" id="judgeRun" type="button">开始辅助核查</button>
           <span class="judge-hint" id="judgeHint"></span>
@@ -320,7 +320,7 @@
     <ul class="video-list" id="ballList"></ul>
   </main>
 
-  <!-- 进度比对（V0.384 定稿口径）：中间红 / 绿双时间轴；红 = 官方教案第 N 节（固定），
+  <!-- 进度比对（V0.385 定稿口径）：中间红 / 绿双时间轴；红 = 官方教案第 N 节（固定），
        绿 = 学员进度第 N 条，按「此前已通过的记录数」映射到官方课；未达到要求时不推进红圈。
        阶段末黄色虚线为考核门，考核记录同样占一个绿圈、挂在门上，不对应红圈。
        整页只读：点任意气泡进入该课 / 该条记录的独立详情页（视图级切换），可返回。
@@ -336,7 +336,7 @@
             <button class="pg-status-btn" type="button" data-pg-status="graduated" aria-pressed="false">已结业</button>
           </div>
         </div>
-        <span class="pg-readonly">只读 · 点击气泡查看详情</span>
+        <span class="pg-readonly">点击气泡查看详情</span>
       </header>
 
       <section class="pg-legend" aria-label="图例">
@@ -348,6 +348,26 @@
     </div>
 
     <section class="pg-detail-page" id="pgDetailPage" hidden aria-live="polite"></section>
+
+    <!-- 添加进度抽屉（只在读状态可用；保存后按现有映射追加一条未通过记录） -->
+    <div class="pg-modal" id="pgAddModal" hidden>
+      <div class="pg-modal-mask" data-pg-close></div>
+      <div class="pg-modal-card" role="dialog" aria-modal="true" aria-labelledby="pgAddTitle">
+        <h2 class="pg-modal-title" id="pgAddTitle">添加进度</h2>
+        <p class="pg-modal-sub">记录本次课实际内容；对应官方课由此前已通过的节数决定。</p>
+        <label class="pg-field"><span>日期</span>
+          <input class="pg-input" id="pgAddDate" type="date" />
+        </label>
+        <label class="pg-field"><span>本次课内容（必填）</span>
+          <textarea class="pg-textarea" id="pgAddText" maxlength="200" placeholder="例如：蛙泳腿 10 米×3，节奏稳定，换气仍偏晚。"></textarea>
+        </label>
+        <p class="pg-add-tip" id="pgAddTip"></p>
+        <div class="pg-modal-actions">
+          <button class="btn btn-ghost" type="button" data-pg-close>取消</button>
+          <button class="btn btn-primary" id="pgAddSave" type="button">保存进度</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- 摄像头入口：同一页内第 4 个 tab。iframe 懒加载——首次切到该 tab 才写入 src，
@@ -412,10 +432,10 @@
   <input type="file" id="fileInput" accept="video/*" hidden />
 
   <script src="assets/ort/ort.min.js"></script>
-  <script src="spec-tables.js?v=0.384"></script>
-  <script src="coach-lib.js?v=0.384"></script>
-  <script src="coach-ai.config.js?v=0.384"></script>
-  <script src="coach-ai.js?v=0.384"></script>
-  <script src="app.js?v=0.384"></script>
+  <script src="spec-tables.js?v=0.385"></script>
+  <script src="coach-lib.js?v=0.385"></script>
+  <script src="coach-ai.config.js?v=0.385"></script>
+  <script src="coach-ai.js?v=0.385"></script>
+  <script src="app.js?v=0.385"></script>
 </body>
 </html>

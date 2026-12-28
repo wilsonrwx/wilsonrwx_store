@@ -4404,10 +4404,23 @@
       (isLast ? PG_TROPHY : m.rec.seq) + '</span>';
   }
 
+  /** 绿轨尽头的「添加进度」按钮：只在读状态出现，与气泡列对齐 */
+  function pgAddRow() {
+    return '<div class="pg-step pg-add-row">' +
+      '<div class="pg-half left"></div><div class="pg-half right"><div class="pg-unit">' +
+      '<span class="pg-dot-spacer" aria-hidden="true"></span>' +
+      '<button class="pg-add-btn" type="button" data-pg-add>' +
+      '<span class="pg-add-plus" aria-hidden="true">+</span>添加进度</button>' +
+      '</div></div></div>';
+  }
+
   function renderProgress() {
     var board = document.getElementById('pgBoard');
     if (!board) return;
     var mapped = pgMapped();
+    var showAdd = pgStatus === 'active';
+    var lastSeq = pgRecords.length;
+    var addDone = false;
     var set = PG_SETS[pgPlanSet] || PG_SETS.official;
     var html = '<div class="pg-canvas">' +
       '<div class="pg-col-heads">' +
@@ -4447,6 +4460,10 @@
               '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></button></div>';
           }).join('') + '</div>' : '') +
           '</div></div>';
+        if (showAdd && !addDone && rel.some(function (m) { return m.rec.seq === lastSeq; })) {
+          html += pgAddRow();
+          addDone = true;
+        }
       }
       var isFinal = st === PG_STAGES[PG_STAGES.length - 1];
       // 官方教案红轨终点：最后一节之后放格子旗 + 总节数
@@ -4469,6 +4486,10 @@
           pgChip(m.rec.passed) +
           '<span class="pg-b-more">考核门 · 不占红圈 · 查看详情 →</span></button></div>' +
           '</div></div>';
+        if (showAdd && !addDone && m.rec.seq === lastSeq) {
+          html += pgAddRow();
+          addDone = true;
+        }
       });
       html += '<div class="pg-gate' + (passed ? ' is-passed' : '') + (isFinal ? ' is-final' : '') + '">' +
         '<div class="pg-gate-bar"><div class="pg-gate-label">' +
@@ -4560,6 +4581,67 @@
         : '本节记录未通过，后续记录会继续对应同一个官方课 / 考核门。') + '</p></div></div>';
   }
 
+  function pgToday() {
+    var d = new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+  }
+
+  /** 下一条记录会对应的官方课 / 考核门（按此前已通过节数定位） */
+  function pgNextTarget() {
+    var plan = pgPlan();
+    var passed = 0;
+    pgRecords.forEach(function (r) { if (r.passed) passed++; });
+    var item = plan[Math.min(passed, plan.length - 1)];
+    return item.kind === 'lesson'
+      ? '官方第 ' + item.no + ' 节'
+      : item.stage.name + ' · 阶段考核门';
+  }
+
+  function pgOpenAdd() {
+    if (pgStatus !== 'active') return;
+    var modal = document.getElementById('pgAddModal');
+    if (!modal) return;
+    document.getElementById('pgAddDate').value = pgToday();
+    document.getElementById('pgAddText').value = '';
+    var tip = document.getElementById('pgAddTip');
+    tip.classList.remove('is-error');
+    tip.textContent = '将记为第 ' + (pgRecords.length + 1) + ' 节，对应' + pgNextTarget() + '；保存后默认未通过。';
+    modal.hidden = false;
+    setTimeout(function () {
+      var t = document.getElementById('pgAddText');
+      if (t) t.focus();
+    }, 30);
+  }
+  function pgCloseAdd() {
+    var modal = document.getElementById('pgAddModal');
+    if (modal) modal.hidden = true;
+  }
+  function pgSaveAdd() {
+    if (pgStatus !== 'active') return;
+    var textEl = document.getElementById('pgAddText');
+    var tip = document.getElementById('pgAddTip');
+    var content = (textEl.value || '').trim();
+    if (!content) {
+      tip.textContent = '请填写本次课内容后再保存。';
+      tip.classList.add('is-error');
+      textEl.focus();
+      return;
+    }
+    var seq = pgRecords.length + 1;
+    var date = document.getElementById('pgAddDate').value || pgToday();
+    pgRecords.push({
+      id: 'u' + Date.now() + '_' + seq,
+      seq: seq,
+      kind: 'lesson',
+      date: date,
+      passed: false,
+      content: content
+    });
+    pgCloseAdd();
+    renderProgress();
+  }
+
   function pgShowDetail(kind, id) {
     var page = document.getElementById('pgDetailPage');
     var main = document.getElementById('pgMain');
@@ -4598,8 +4680,14 @@
     pgInited = true;
     var view = document.getElementById('progressView');
     if (!view) return;
+    var saveBtn = document.getElementById('pgAddSave');
+    if (saveBtn) saveBtn.addEventListener('click', pgSaveAdd);
     view.addEventListener('click', function (e) {
       var t = e.target;
+      var addBtn = t.closest ? t.closest('[data-pg-add]') : null;
+      if (addBtn) { pgOpenAdd(); return; }
+      var closer = t.closest ? t.closest('[data-pg-close]') : null;
+      if (closer) { pgCloseAdd(); return; }
       var stBtn = t.closest ? t.closest('[data-pg-status]') : null;
       if (stBtn) {
         var sk = stBtn.getAttribute('data-pg-status');
@@ -4650,6 +4738,8 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      var modal = document.getElementById('pgAddModal');
+      if (modal && !modal.hidden) { pgCloseAdd(); return; }
       var menu = document.getElementById('pgPlanMenu');
       if (menu && !menu.hidden) {
         menu.hidden = true;
