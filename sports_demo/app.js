@@ -36,7 +36,8 @@
   var COCO_EDGE_SIDE = ['M', 'M', 'M', 'M', 'M', 'L', 'L', 'R', 'R', 'L', 'R', 'M', 'L', 'L', 'R', 'R'];
   // V0.374：绘制专用门槛（不改推理与入库口径，判定阈值仍是 KPT_SCORE_MIN）。
   // 低于该分或落在人体框外的点不画，避免低分点、背景误检在人体外闪烁。
-  var DRAW_KPT_MIN = 0.5;
+  // V0.397：0.5 → 0.3，与入库门槛对齐；水下低置信度的手/脚点因此可以画出来。
+  var DRAW_KPT_MIN = 0.3;
   var DRAW_BOX_PAD = 0.12;  // 关键点允许超出人体框的比例（手/脚自然外伸）
 
   /** 关键点所属侧：0 鼻/1-4 头部点与面部点中性；5/7/9/11/13/15 与足 17-19、左手 39-59 为左；
@@ -4859,7 +4860,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.396')
+      fetch('assets/plans/official_breast.json?v=0.397')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
