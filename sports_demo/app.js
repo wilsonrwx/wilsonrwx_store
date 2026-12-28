@@ -166,7 +166,10 @@
   var lastDetCount = 0;    // 最近一次人体检测的候选数（NMS 后），仅用于多人提示
 
   // ---- V0.4 状态
-  var standards = [];      // 标准动作（用户上传并标注）
+  var standards = [];      // 标准动作（用户上传并标注）——培训 → 标准动作库
+  // V0.398：裁判辅助 → 正确动作 的独立集合。两者只有识别与绘制共用，
+  // 视频内容、列表与删除互不影响；历史记录全部留在 standards，这里从空开始。
+  var refStandards = [];
   var curTab = 'judge';    // judge | std
   var activeStdId = null;  // 标准编辑器当前打开的标准
   var stdEdit = null;      // { phases: {entry:{s,e},...}, viewMode }
@@ -3008,9 +3011,10 @@
 
   // ---------------------------------------------------------------- 本地持久化
   var DB_NAME = 'lifeguard-demo';
-  var DB_VERSION = 4;
+  var DB_VERSION = 5;
   var DB_STORE = 'videos';
   var DB_STORE_STD = 'standards';
+  var DB_STORE_STD_REF = 'refstandards';   // V0.398：裁判辅助 → 正确动作 独立集合
   var DB_STORE_TRACE = 'traces';
   var DB_STORE_BALL = 'ballvideos';
   var dbPromise = null;
@@ -3028,6 +3032,9 @@
         if (!db.objectStoreNames.contains(DB_STORE_TRACE)) db.createObjectStore(DB_STORE_TRACE, { keyPath: 'id' });
         // V0.352：球类项目单独一个 store，游泳的 videos / standards 结构与数据都不动
         if (!db.objectStoreNames.contains(DB_STORE_BALL)) db.createObjectStore(DB_STORE_BALL, { keyPath: 'id' });
+        // V0.398：裁判辅助 → 正确动作 单独一个 store。升级时只新建空集合，
+        // 不迁移、不复制 standards 的既有记录（那些留在 培训 → 标准动作库）。
+        if (!db.objectStoreNames.contains(DB_STORE_STD_REF)) db.createObjectStore(DB_STORE_STD_REF, { keyPath: 'id' });
       };
       req.onsuccess = function () { resolve(req.result); };
       req.onerror = function () { resolve(null); };
@@ -3055,7 +3062,8 @@
     return openDB().then(function (db) {
       if (!db) return fail('IndexedDB 不可用', '当前浏览器不支持或已禁用');
       if (!item.file) return { ok: true };
-      var storeName = item.sport ? DB_STORE_BALL : (item.kind === 'std' ? DB_STORE_STD : DB_STORE);
+      var storeName = item.sport ? DB_STORE_BALL
+        : (item.kind === 'std' ? (item.lib === 'ref' ? DB_STORE_STD_REF : DB_STORE_STD) : DB_STORE);
       return new Promise(function (resolve) {
         var tx;
         try {
@@ -3136,11 +3144,13 @@
     });
   }
 
-  function removePersisted(id, kind) {
+  function removePersisted(id, kind, lib) {
     return openDB().then(function (db) {
       if (!db) return;
       try {
-        var storeName = kind === 'std' ? DB_STORE_STD : (kind === 'ball' ? DB_STORE_BALL : DB_STORE);
+        var storeName = kind === 'std'
+          ? (lib === 'ref' ? DB_STORE_STD_REF : DB_STORE_STD)
+          : (kind === 'ball' ? DB_STORE_BALL : DB_STORE);
         db.transaction(storeName, 'readwrite').objectStore(storeName).delete(id);
       } catch (e) { /* noop */ }
     });
@@ -3226,13 +3236,21 @@
     });
   }
 
-  /** 标准动作库恢复：与视频同一套结果结构，额外带四段标注与标定统计 */
+  /** 标准动作库恢复：与视频同一套结果结构，额外带四段标注与标定统计。
+   *  V0.398：两个集合各自恢复——train 读 standards，ref 读 refstandards。
+   *  行结构与解析完全一致，用同一个还原函数，避免出现第二套实现。 */
   function restoreStandards() {
+    return restoreStdStore(DB_STORE_STD, 'train')
+      .then(function () { return restoreStdStore(DB_STORE_STD_REF, 'ref'); });
+  }
+
+  function restoreStdStore(storeName, lib) {
+    var target = stdArrFor(lib);
     return openDB().then(function (db) {
       if (!db) return;
       return new Promise(function (resolve) {
         try {
-          var req = db.transaction(DB_STORE_STD, 'readonly').objectStore(DB_STORE_STD).getAll();
+          var req = db.transaction(storeName, 'readonly').objectStore(storeName).getAll();
           req.onsuccess = function () {
             var rows = req.result || [];
             rows.sort(function (a, b) { return b.createdAt - a.createdAt; });
@@ -3241,9 +3259,10 @@
                 if (!row || !row.blob) return;
                 var v3 = row.version === 3 && row.boxes instanceof Array;
                 var ready = row.status === 'ready' && v3;
-                standards.push({
+                target.push({
                   id: row.id,
                   kind: 'std',
+                  lib: lib,
                   name: row.name,
                   size: row.size,
                   duration: row.duration,
@@ -3676,11 +3695,12 @@
     curJudgeView = defaultJudgeView(curEntry);
   }
 
-  /** 某个入口（泳姿 / 溺水）在各视角下的条目数：只用于导航节点角标，不参与判定 */
-  function navCounts(kind, entryKey) {
+  /** 某个入口（泳姿 / 溺水）在各视角下的条目数：只用于导航节点角标，不参与判定。
+   *  V0.398：标准动作按入口取集合（培训 → standards / 裁判辅助 → refStandards）。 */
+  function navCounts(kind, entryKey, src) {
     var counts = {}, unknownN = 0;
     if (kind === 'std') {
-      standards.forEach(function (s) {
+      stdArrFor(src === 'ref' ? 'ref' : 'train').forEach(function (s) {
         if (entryOf(s) !== entryKey) return;
         var k = viewKeyOf(s);
         counts[k] = (counts[k] || 0) + 1;
@@ -3756,7 +3776,7 @@
 
   /** 视角节点行（标准动作库 / 待判视频共用）；mediaFilter 用于防溺水的水上 / 水下分组 */
   function navViewRows(kind, entryKey, activeKey, mediaFilter, src) {
-    var c = navCounts(kind, entryKey);
+    var c = navCounts(kind, entryKey, src);
     var html = '';
     VIEWS.forEach(function (v) {
       if (mediaFilter && v.medium !== mediaFilter) return;
@@ -3777,7 +3797,7 @@
   /** V0.372：裁判辅助 → 犯规动作下的 8 视角行（顺序与项目现有 8 视角一致）。
    *  只借用现有待判视频的数据与上传入口，不新建库；计数按传入泳姿取。 */
   function refViewRows(kind, entryKey, activeKey) {
-    var c = navCounts(kind, entryKey);
+    var c = navCounts(kind, entryKey, 'ref');
     var html = '';
     VIEWS.forEach(function (v) {
       html += navNode(navRow({
@@ -3789,8 +3809,16 @@
   }
 
   // V0.367：标准动作库 / 待判视频有两个入口——「培训」与「裁判辅助」。
-  // 页面与数据完全相同，用这个入口标记只区分导航当前态，不影响任何数据或判定。
+  // V0.398：入口标记不再只是导航当前态——「标准动作库」与「正确动作」的视频内容
+  // 按入口分开存（standards / refStandards 两个集合），上传与删除只作用于本处；
+  // 识别（analyzeVideo）与绘制（drawPersonBones）仍是同一条链路，不复制实现。
   var navSrc = 'train';
+
+  /** 标准动作集合：lib = 'train'（培训 → 标准动作库）| 'ref'（裁判辅助 → 正确动作） */
+  function stdArrFor(lib) { return lib === 'ref' ? refStandards : standards; }
+  /** 当前所在入口的标准动作集合 */
+  function curStdLib() { return navSrc === 'ref' ? 'ref' : 'train'; }
+  function curStdArr() { return stdArrFor(curStdLib()); }
 
   /** 左侧思维导图树：中心主题 → 游泳 → 各入口；是否渲染子层由展开状态决定 */
   function renderNav() {
@@ -4218,9 +4246,12 @@
     }
 
     // V0.367：记录页面入口（培训 / 裁判辅助），只影响导航当前态，不改变任何数据
+    // V0.398：标准动作库按入口分集合，切换入口时先退出上一处打开的标注编辑器
     var navSrcAttr = label.getAttribute('data-nav-src') || '';
+    var prevSrc = navSrc;
     if (navSrcAttr) navSrc = navSrcAttr;
     else if (tab === 'std' || tab === 'judge') navSrc = 'train';
+    if (navSrc !== prevSrc && curTab === 'std' && activeStdId) closeStdEditor();
 
     if (tab && tab !== curTab) setTab(tab);
     if (entry === 'drown' && curEntry !== 'drown') switchStroke('drown');
@@ -4860,7 +4891,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.397')
+      fetch('assets/plans/official_breast.json?v=0.398')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -5836,7 +5867,8 @@
     var sm = entryMeta(curEntry);
     var isDrown = sm.key === 'drown';
     renderNav();
-    var list = standards.filter(function (s) {
+    // V0.398：只列当前入口自己的集合（培训 → 标准动作库 / 裁判辅助 → 正确动作）
+    var list = curStdArr().filter(function (s) {
       if (entryOf(s) !== curEntry) return false;
       return viewKeyOf(s) === stdViewSel;
     });
@@ -5903,6 +5935,7 @@
 
   function findStd(id) {
     for (var i = 0; i < standards.length; i++) if (standards[i].id === id) return standards[i];
+    for (var j = 0; j < refStandards.length; j++) if (refStandards[j].id === id) return refStandards[j];
     return null;
   }
 
@@ -16348,6 +16381,8 @@
       // V0.371：分类入库标记，只给「正确/错误视频 × 水上/水下视角」下的待判视频打标
       drownCat: (!isStd && curEntry === 'drown') ? pendingDrownCat : '',
       drownMedium: (!isStd && curEntry === 'drown') ? pendingDrownMedium : '',
+      // V0.398：标准动作按当前入口入库（培训 → 标准动作库 / 裁判辅助 → 正确动作）
+      lib: isStd ? curStdLib() : '',
       legacyStroke: false,
       thumb: '',
       duration: 0,
@@ -16365,7 +16400,7 @@
       stdCalib: null,
       judge: null
     };
-    if (isStd) standards.unshift(item); else items.unshift(item);
+    if (isStd) stdArrFor(item.lib).unshift(item); else items.unshift(item);
     render();
     if (!isVideo) {
       item.status = 'failed';
@@ -16389,12 +16424,14 @@
   }
 
   function deleteStd(id) {
-    var idx = standards.findIndex(function (v) { return v.id === id; });
+    // V0.398：只在条目所属的那个集合里删，另一个入口的同名/同视角视频不受影响
+    var arr = stdArrFor((findStd(id) || {}).lib);
+    var idx = arr.findIndex(function (v) { return v.id === id; });
     if (idx < 0) return;
-    var std = standards[idx];
-    standards.splice(idx, 1);
+    var std = arr[idx];
+    arr.splice(idx, 1);
     try { URL.revokeObjectURL(std.url); } catch (e) { /* noop */ }
-    removePersisted(id, 'std');
+    removePersisted(id, 'std', std.lib);
     removeTracePersisted(id);
     if (activeStdId === id) closeStdEditor();
     render();
@@ -16471,6 +16508,7 @@
     window.__v04 = {
       items: items,
       standards: standards,
+      refStandards: refStandards,
       judgeVideo: judgeVideo,
       judgeFlyVideo: judgeFlyVideo,
       judgeSixVideo: judgeSixVideo,
