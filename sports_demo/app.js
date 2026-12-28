@@ -3903,6 +3903,16 @@
   function curStdLib() { return navSrc === 'ref' ? 'ref' : 'train'; }
   function curStdArr() { return stdArrFor(curStdLib()); }
 
+  // V0.400：判错时选标准的参照按入口取——「犯规动作」只读裁判侧「正确动作」（refStandards），
+  // 「待判视频」（含防溺水）仍读培训侧「标准动作库」（standards）；两侧不回退、不合并。
+  // 只影响参照来源，不动规则、阈值、识别与绘制链路。
+  function judgeStdPool() { return navSrc === 'ref' ? refStandards : standards; }
+  function judgeStdPoolName() { return navSrc === 'ref' ? '裁判辅助 → 正确动作' : '标准动作库'; }
+  function pickFromPool(pool, id) {
+    for (var i = 0; i < pool.length; i++) if (pool[i].id === id) return pool[i];
+    return null;
+  }
+
   // V0.399：待判视频同理——「待判视频」与「犯规动作」按入口分开存
   // （items / refItems 两个集合 + videos / refvideos 两个 store），
   // 识别（analyzeVideo）与绘制（drawPersonBones）仍是同一条链路。
@@ -4995,7 +5005,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.399')
+      fetch('assets/plans/official_breast.json?v=0.400')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -9962,10 +9972,11 @@
 
   function fmtT(t) { return Number(t || 0).toFixed(2) + 's'; }
 
-  /** 同泳姿标准盘点：区分“没有标准 / 都在别的视角 / 未完成标注 / 识别未完成”，用于把灰按钮原因写清楚 */
+  /** 同泳姿标准盘点：区分“没有标准 / 都在别的视角 / 未完成标注 / 识别未完成”，用于把灰按钮原因写清楚。
+   *  V0.400：按当前入口取集合——犯规动作只盘点裁判侧「正确动作」，不读培训侧。 */
   function judgeStdCensus(stKey, autoKey) {
     var c = { total: 0, otherView: 0, unannotated: 0, unready: 0, otherViews: {} };
-    standards.forEach(function (s) {
+    judgeStdPool().forEach(function (s) {
       if (isDrownRec(s) || strokeOf(s) !== stKey) return;
       c.total++;
       if (!s.annotated) { c.unannotated++; return; }
@@ -10001,13 +10012,22 @@
     judgeNotice.hidden = false;
   }
 
-  /** 从判定提示直接跳到标准库同泳姿同视角的上传入口 */
+  /** 从判定提示直接跳到标准库同泳姿同视角的上传入口。
+   *  V0.400：犯规动作侧落到「裁判辅助 → 正确动作」，待判 / 防溺水侧仍落到「标准动作库」。 */
   function gotoStdUpload(strokeKey, viewKey) {
     if (isEntryKey(strokeKey)) { curEntry = strokeKey; saveEntry(strokeKey); }
     if (viewMeta(viewKey)) {
       stdViewSel = viewKey;
       stdViewByStroke[curEntry] = viewKey;
       saveStdViewMap(stdViewByStroke);
+    }
+    if (navSrc === 'ref') {
+      navSetOpen('ref', true);
+      navSetOpen('ref:ok', true);
+      navSetOpen('ref:ok:' + curEntry, true);
+    } else {
+      navSetOpen('std', true);
+      navSetOpen('std:' + curEntry, true);
     }
     setTab('std');
     render();
@@ -10119,7 +10139,8 @@
     var stKey = strokeOf(item);
     var sm = strokeMeta(stKey);
     // 溺水标准不是泳姿标准，不能进入泳姿判错的可选列表
-    var annotated = standards.filter(function (s) {
+    // V0.400：参照只取当前入口自己的标准集合（犯规动作 → refStandards，待判 → standards）
+    var annotated = judgeStdPool().filter(function (s) {
       return s.annotated && s.status === 'ready' && !isDrownRec(s) && strokeOf(s) === stKey;
     });
     judgeCoverage.textContent = sm.key === 'fly' ? FLY_COVERAGE : (sm.key === 'breast' ? COVERAGE_TEXT : '');
@@ -10177,10 +10198,13 @@
     // 只列同一视角的标准；该视角多条时由用户在下拉里选，不自动代选
     var viewStds = annotated.filter(function (s) { return viewKeyOf(s) === autoKey; });
     if (!viewStds.length) {
-      stdPick.innerHTML = '<option value="">（该视角暂无标准）</option>';
+      var poolName = judgeStdPoolName();
+      stdPick.innerHTML = '<option value="">（' +
+        (navSrc === 'ref' ? '正确动作侧暂无该视角标准' : '该视角暂无标准') + '）</option>';
       stdPick.disabled = true;
       judgeRunBtn.disabled = true;
-      judgeHint.textContent = '该视角（' + viewName(autoKey) + '）暂无标准动作，请先到「标准动作库」该视角页签下上传并标注。';
+      judgeHint.textContent = '该视角（' + viewName(autoKey) + '）暂无标准动作，请先到「' + poolName +
+        '」该视角页签下上传并标注。';
       judgeBadge.textContent = '缺同视角标准';
       judgeBadge.className = 'judge-badge';
       judgeMeta.textContent = '';
@@ -10188,7 +10212,7 @@
       var cen = judgeStdCensus(stKey, autoKey);
       var det = '该视频自动识别为「' + viewName(autoKey) + '」（置信度 ' + Math.round(avAuto.conf * 100) + '%）。';
       if (!cen.total) {
-        det += '标准库里还没有' + sm.name + '标准，请到「标准动作库 → ' + sm.name + ' → ' +
+        det += '「' + poolName + '」里还没有' + sm.name + '标准，请到「' + poolName + ' → ' + sm.name + ' → ' +
           viewName(autoKey) + '」上传并完成四段标注。';
       } else {
         var bits = [];
@@ -10198,8 +10222,8 @@
         }
         if (cen.unannotated) bits.push(cen.unannotated + ' 条未完成四段标注');
         if (cen.unready) bits.push(cen.unready + ' 条识别未完成');
-        det += '同泳姿标准共 ' + cen.total + ' 条：' + bits.join('，') +
-          '；没有「' + viewName(autoKey) + '」视角可用的标准。请到「标准动作库 → ' + sm.name + ' → ' +
+        det += '「' + poolName + '」同泳姿标准共 ' + cen.total + ' 条：' + bits.join('，') +
+          '；没有「' + viewName(autoKey) + '」视角可用的标准。请到「' + poolName + ' → ' + sm.name + ' → ' +
           viewName(autoKey) + '」上传并完成四段标注。';
       }
       setJudgeNotice('缺「' + sm.name + ' · ' + viewName(autoKey) + '」标准动作', det,
@@ -10222,8 +10246,10 @@
       html += '<option value="' + s.id + '">' + escapeHtml(s.name) + '（' + viewName(viewKeyOf(s)) + '）</option>';
     });
     stdPick.innerHTML = html;
+    // V0.400：回显只认当前入口集合里的标准，不把对侧的标准带回来
     var prev = item && item.judge ? item.judge.stdId : null;
-    if (prev && findStd(prev) && strokeOf(findStd(prev)) === stKey && viewKeyOf(findStd(prev)) === autoKey) {
+    var prevStd = prev ? pickFromPool(viewStds, prev) : null;
+    if (prevStd && strokeOf(prevStd) === stKey && viewKeyOf(prevStd) === autoKey) {
       stdPick.value = prev;
     } else if (viewStds.length === 1) {
       stdPick.value = viewStds[0].id;
@@ -10423,7 +10449,8 @@
       judgeHint.textContent = '无法判断视角：该视频不参与判错。';
       return;
     }
-    var std = findStd(stdPick.value);
+    // V0.400：参照只从当前入口的标准集合里取（犯规动作 → 正确动作；待判 → 标准动作库）
+    var std = pickFromPool(judgeStdPool(), stdPick.value);
     if (!std || !std.annotated) {
       judgeHint.textContent = '请先选择一条已完成四段标注的标准动作。';
       return;
