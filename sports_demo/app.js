@@ -4396,10 +4396,14 @@
     return passed ? '<span class="pg-chip">已通过</span>' : '<span class="pg-chip wait">未通过</span>';
   }
 
-  /** 绿圈：已结业最后一条把编号换成奖杯（同尺寸同位置，不裁切） */
+  /** 绿圈：V0.386 起按「已通过 / 当前 / 已结业」加深描边；已结业最后一条把编号换成奖杯 */
   function pgGreenDot(m) {
     var isLast = pgStatus === 'graduated' && m.rec.seq === pgRecords.length;
-    return '<span class="pg-dot green' + (isLast ? ' is-trophy' : '') + '"' +
+    var isNow = pgStatus === 'active' && m.rec.seq === pgRecords.length;
+    return '<span class="pg-dot green' +
+      (m.rec.passed ? ' is-done' : '') +
+      (isNow ? ' is-now' : '') +
+      (isLast ? ' is-trophy' : '') + '"' +
       (isLast ? ' title="已结业" aria-label="已结业"' : '') + '>' +
       (isLast ? PG_TROPHY : m.rec.seq) + '</span>';
   }
@@ -4421,6 +4425,13 @@
     var showAdd = pgStatus === 'active';
     var lastSeq = pgRecords.length;
     var addDone = false;
+    // V0.386：已到达/当前的红轨教学位（已通过 + 当前所在节），描边加深
+    var pgReach = {};
+    var pgLastItem = mapped.length ? mapped[mapped.length - 1].item : null;
+    mapped.forEach(function (m) {
+      if (m.rec.passed && m.item.kind === 'lesson') pgReach[m.item.no] = true;
+    });
+    if (pgLastItem && pgLastItem.kind === 'lesson') pgReach[pgLastItem.no] = true;
     var set = PG_SETS[pgPlanSet] || PG_SETS.official;
     var html = '<div class="pg-canvas">' +
       '<div class="pg-col-heads">' +
@@ -4447,7 +4458,7 @@
           '<span class="pg-b-top"><b>第 ' + no + ' 节</b><i>' + L.title + '</i></span>' +
           '<span class="pg-b-text">' + L.summary + '</span>' +
           '<span class="pg-b-more">查看教案 →</span></button>' +
-          '<span class="pg-dot red">' + no + '</span>' +
+          '<span class="pg-dot red' + (pgReach[no] ? ' is-reach' : '') + '">' + no + '</span>' +
           '</div></div>' +
           '<div class="pg-half right">' +
           (rel.length ? '<div class="pg-stack">' + rel.map(function (m) {
