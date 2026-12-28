@@ -2566,7 +2566,7 @@ body { padding-left: 0; }
   content: "";
   position: absolute;
   top: var(--pg-rail-top, 10px);   /* V0.380：从第一个圆点开始，圆点以上无线段 */
-  bottom: 10px;
+  bottom: var(--pg-rail-bottom, 10px);   /* V0.383：红轨止于终点旗、绿轨止于最后一条记录 */
   width: 2px;
   border-radius: 2px;
   z-index: 0;
@@ -2574,10 +2574,12 @@ body { padding-left: 0; }
 .pg-canvas::before {
   left: calc(25% + min(221px, 25% - 33.5px));
   background: linear-gradient(180deg, #f6d7d7, var(--pg-red) 2%, var(--pg-red) 98%, #f6d7d7);
+  bottom: var(--pg-red-rail-bottom, var(--pg-rail-bottom, 10px));
 }
 .pg-canvas::after {
   left: calc(75% - min(221px, 25% - 33.5px));
   background: linear-gradient(180deg, #cdeedd, var(--pg-green) 2%, var(--pg-green) 98%, #cdeedd);
+  bottom: var(--pg-green-rail-bottom, var(--pg-rail-bottom, 10px));
 }
 
 /* 阶段标题 */
@@ -2866,3 +2868,32 @@ body { padding-left: 0; }
   margin-right: -1px;
   border-right: 9px solid #fffdf6;
 }
+
+/* V0.383：官方教案终点（格子旗 + 总节数）与「课程结束」实线 */
+.pg-end { padding: 2px 0 4px; }
+.pg-end .pg-unit { align-items: center; justify-content: flex-end; }
+.pg-end-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #9d2f2f;
+  background: #fff8f7;
+  border: 1px solid #f1cdcb;
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.pg-flag { flex: 0 0 27px; width: 27px; height: 27px; display: flex; align-items: center; justify-content: center; }
+.pg-flag i {
+  display: block;
+  width: 20px;
+  height: 15px;
+  border: 1px solid #94a3b8;
+  border-radius: 2px;
+  background-image: conic-gradient(#1f2937 25%, #ffffff 0 50%, #1f2937 0 75%, #ffffff 0);
+  background-size: 10px 7.5px;
+  box-shadow: 0 0 0 3px #fff;
+}
+.pg-gate.is-final { margin-bottom: 6px; }
+.pg-gate.is-final .pg-gate-bar::before { border-top: 2px solid #c3ccd6; }
+.pg-gate.is-final .pg-gate-state { color: #475467; }
+.pg-gate.is-final .pg-gate-name { color: #475467; }

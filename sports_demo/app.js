@@ -4411,14 +4411,17 @@
           }).join('') + '</div>' : '') +
           '</div></div>';
       }
+      var isFinal = st === PG_STAGES[PG_STAGES.length - 1];
+      // 官方教案红轨终点：最后一节之后放格子旗 + 总节数
+      if (isFinal) {
+        html += '<div class="pg-step pg-end"><div class="pg-half left"><div class="pg-unit">' +
+          '<span class="pg-end-label">共 ' + st.lastNo + ' 节</span>' +
+          '<span class="pg-flag" title="官方教案结束"><i></i></span>' +
+          '</div></div><div class="pg-half right"></div></div>';
+      }
       var passed = pgGatePassed(st);
       var exams = mapped.filter(function (m) { return m.item.kind === 'exam' && m.item.stage === st; });
-      html += '<div class="pg-gate' + (passed ? ' is-passed' : '') + '">' +
-        '<div class="pg-gate-bar"><div class="pg-gate-label">' +
-        '<span class="pg-gate-name">' + st.name + ' · 阶段考核</span>' +
-        '<span class="pg-gate-text">' + st.gate + '</span>' +
-        '<em class="pg-gate-state">' + (passed ? '已通过 · 可进入下一阶段' : '待考核 · 通过后进入下一阶段') + '</em>' +
-        '</div></div>';
+      // V0.383：考核记录移到考核门线之上——门线画在考核之后，作为通过后进入下一阶段的分界
       exams.forEach(function (m) {
         html += '<div class="pg-step"><div class="pg-half left"></div><div class="pg-half right">' +
           '<div class="pg-unit"><span class="pg-dot green">' + m.rec.seq + '</span>' +
@@ -4430,6 +4433,12 @@
           '<span class="pg-b-more">考核门 · 不占红圈 · 查看详情 →</span></button></div>' +
           '</div></div>';
       });
+      html += '<div class="pg-gate' + (passed ? ' is-passed' : '') + (isFinal ? ' is-final' : '') + '">' +
+        '<div class="pg-gate-bar"><div class="pg-gate-label">' +
+        '<span class="pg-gate-name">' + st.name + ' · 阶段考核</span>' +
+        '<span class="pg-gate-text">' + st.gate + '</span>' +
+        '<em class="pg-gate-state">' + (isFinal ? '课程结束' : (passed ? '已通过 · 可进入下一阶段' : '待考核 · 通过后进入下一阶段')) + '</em>' +
+        '</div></div>';
       html += '</div>';
     });
     html += '</div>';
@@ -4437,7 +4446,7 @@
     pgSyncRailTop();
   }
 
-  /** 轨道从第一个圆点开始向下延伸：把红轨道起点对齐到红 1 圆点中心 */
+  /** 轨道起止：从第一个圆点开始；红轨止于终点旗，绿轨止于最后一条记录（自然结束） */
   function pgSyncRailTop() {
     var cvs = document.querySelector('#pgBoard .pg-canvas');
     var d0 = cvs && cvs.querySelector('.pg-dot.red');
@@ -4445,6 +4454,16 @@
     var cr = cvs.getBoundingClientRect();
     var dr = d0.getBoundingClientRect();
     cvs.style.setProperty('--pg-rail-top', Math.round(dr.top + dr.height / 2 - cr.top) + 'px');
+    var flag = cvs.querySelector('.pg-flag');
+    if (flag) {
+      var fr = flag.getBoundingClientRect();
+      cvs.style.setProperty('--pg-red-rail-bottom', Math.round(cr.bottom - (fr.top + fr.height / 2)) + 'px');
+    }
+    var greens = cvs.querySelectorAll('.pg-dot.green');
+    if (greens.length) {
+      var gl = greens[greens.length - 1].getBoundingClientRect();
+      cvs.style.setProperty('--pg-green-rail-bottom', Math.round(cr.bottom - (gl.top + gl.height / 2)) + 'px');
+    }
   }
 
   function pgDetailHtml(kind, id) {
