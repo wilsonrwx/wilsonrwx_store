@@ -2897,3 +2897,33 @@ body { padding-left: 0; }
 .pg-gate.is-final .pg-gate-bar::before { border-top: 2px solid #c3ccd6; }
 .pg-gate.is-final .pg-gate-state { color: #475467; }
 .pg-gate.is-final .pg-gate-name { color: #475467; }
+
+/* V0.384：页头「在读 / 已结业」只读示例切换 + 结业奖杯 */
+.pg-status {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: #eef4f5;
+  border: 1px solid #d8e6e7;
+  border-radius: 999px;
+}
+.pg-status-btn {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #52676a;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 13px;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease, box-shadow .14s ease;
+}
+.pg-status-btn:hover { color: var(--pg-cyan-d); }
+.pg-status-btn.is-on {
+  background: #fff;
+  color: var(--pg-cyan-d);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .14);
+}
+.pg-dot.is-trophy { overflow: visible; }
+.pg-dot.is-trophy svg { display: block; }

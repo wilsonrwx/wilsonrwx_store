@@ -4311,9 +4311,9 @@
   };
   var pgPlanSet = 'official';
   function pgLessons() { return (PG_SETS[pgPlanSet] || PG_SETS.official).lessons; }
-  // 示例记录（整页只读）：绿2 对应红2 未通过；绿3 仍对应红2 且通过；绿4→红3；
-  // 绿5 为阶段一考核（挂在考核门，通过）；绿6→阶段二第一课红4。
-  var pgRecords = [
+  // 示例记录（整页只读）：两套示例状态，切换只换展示数据，不改判定与详情逻辑
+  // 在读：绿2→红2 未通过；绿3 仍→红2 且通过；绿4→红3；绿5 为阶段一考核（通过）；绿6→阶段二第一课红4
+  var pgRecordsActive = [
     { id: 'g1', seq: 1, kind: 'lesson', date: '2026-12-06', passed: true,
       content: '第 1 次课：水中呼气 10 次，抱膝浮体 3 组，能主动把脸放进水里，不再抓池边。' },
     { id: 'g2', seq: 2, kind: 'lesson', date: '2026-12-13', passed: false,
@@ -4327,6 +4327,35 @@
     { id: 'g6', seq: 6, kind: 'lesson', date: '2027-01-03', passed: false,
       content: '第 6 次课：进入阶段二，划手抱水 + 换气 10 米×3，换气仍偏晚。' }
   ];
+  // 已结业：覆盖官方 8 节课 + 3 个阶段考核，共 11 节，全部通过，最后一节为阶段三考核
+  var pgRecordsGraduated = [
+    { id: 'c1', seq: 1, kind: 'lesson', date: '2026-09-05', passed: true,
+      content: '第 1 次课：水中呼气 10 次，抱膝浮体 3 组，适应水环境。' },
+    { id: 'c2', seq: 2, kind: 'lesson', date: '2026-09-12', passed: true,
+      content: '第 2 次课：扶板直腿打腿 10 米×4，脚背压水，推进稳定。' },
+    { id: 'c3', seq: 3, kind: 'lesson', date: '2026-09-19', passed: true,
+      content: '第 3 次课：收翻蹬夹 10 米×3，节奏清晰，有滑行。' },
+    { id: 'c4', seq: 4, kind: 'exam', examStage: 1, date: '2026-09-26', passed: true,
+      content: '阶段一考核：水中呼气 10 次 + 浮板打腿 10 米达标，准许进入阶段二。' },
+    { id: 'c5', seq: 5, kind: 'lesson', date: '2026-10-10', passed: true,
+      content: '第 5 次课：划手抱水 + 换气 15 米×2，换气时机明显改善。' },
+    { id: 'c6', seq: 6, kind: 'lesson', date: '2026-10-17', passed: true,
+      content: '第 6 次课：2:1:1 配合 15 米×3，手腿节奏稳定。' },
+    { id: 'c7', seq: 7, kind: 'lesson', date: '2026-10-24', passed: true,
+      content: '第 7 次课：完整配合 25 米×3，连续换气 3 次以上。' },
+    { id: 'c8', seq: 8, kind: 'exam', examStage: 2, date: '2026-10-31', passed: true,
+      content: '阶段二考核：蛙泳 25 米连续换气 3 次达标，准许进入阶段三。' },
+    { id: 'c9', seq: 9, kind: 'lesson', date: '2026-11-14', passed: true,
+      content: '第 9 次课：50 米分组游 ×2，节奏与呼吸控制稳定。' },
+    { id: 'c10', seq: 10, kind: 'lesson', date: '2026-11-21', passed: true,
+      content: '第 10 次课：转身与到边练习 10 次，仰漂 30 秒 ×2。' },
+    { id: 'c11', seq: 11, kind: 'exam', examStage: 3, date: '2026-11-28', passed: true,
+      content: '阶段三考核：蛙泳 50 米 + 仰漂 30 秒达标，通过结业考核，课程结束。' }
+  ];
+  var pgStatus = 'active';   // active 在读 / graduated 已结业（只读示例切换）
+  var pgRecords = pgRecordsActive;
+  var PG_TROPHY = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
+    '<path fill="#FFD54A" d="M7 4h10v2h3v3a6 6 0 0 1-5.2 5.9A5 5 0 0 1 13 17.9V20h3v2H8v-2h3v-2.1a5 5 0 0 1-1.8-2A6 6 0 0 1 4 9V6h3V4zm0 4H6v1a4 4 0 0 0 3 3.9V8H7zm10 0v4.9A4 4 0 0 0 20 9V8h-3z"/></svg>';
   var pgInited = false;
   var pgDetailOpen = false;
   var pgScrollY = 0;
@@ -4367,6 +4396,14 @@
     return passed ? '<span class="pg-chip">已通过</span>' : '<span class="pg-chip wait">未通过</span>';
   }
 
+  /** 绿圈：已结业最后一条把编号换成奖杯（同尺寸同位置，不裁切） */
+  function pgGreenDot(m) {
+    var isLast = pgStatus === 'graduated' && m.rec.seq === pgRecords.length;
+    return '<span class="pg-dot green' + (isLast ? ' is-trophy' : '') + '"' +
+      (isLast ? ' title="已结业" aria-label="已结业"' : '') + '>' +
+      (isLast ? PG_TROPHY : m.rec.seq) + '</span>';
+  }
+
   function renderProgress() {
     var board = document.getElementById('pgBoard');
     if (!board) return;
@@ -4401,7 +4438,7 @@
           '</div></div>' +
           '<div class="pg-half right">' +
           (rel.length ? '<div class="pg-stack">' + rel.map(function (m) {
-            return '<div class="pg-unit"><span class="pg-dot green">' + m.rec.seq + '</span>' +
+            return '<div class="pg-unit">' + pgGreenDot(m) +
               '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
               '<span class="pg-mine-date">' + m.rec.date + '</span>' +
               '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>本次课记录</i></span>' +
@@ -4424,7 +4461,7 @@
       // V0.383：考核记录移到考核门线之上——门线画在考核之后，作为通过后进入下一阶段的分界
       exams.forEach(function (m) {
         html += '<div class="pg-step"><div class="pg-half left"></div><div class="pg-half right">' +
-          '<div class="pg-unit"><span class="pg-dot green">' + m.rec.seq + '</span>' +
+          '<div class="pg-unit">' + pgGreenDot(m) +
           '<button class="pg-bubble exam" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
           '<span class="pg-mine-date">' + m.rec.date + '</span>' +
           '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>阶段考核记录</i></span>' +
@@ -4458,6 +4495,13 @@
     if (flag) {
       var fr = flag.getBoundingClientRect();
       cvs.style.setProperty('--pg-red-rail-bottom', Math.round(cr.bottom - (fr.top + fr.height / 2)) + 'px');
+    }
+    var finalBar = cvs.querySelector('.pg-gate.is-final .pg-gate-bar');
+    if (pgStatus === 'graduated' && finalBar) {
+      // 已结业：绿轨一直延伸到「课程结束」实线
+      var fb = finalBar.getBoundingClientRect();
+      cvs.style.setProperty('--pg-green-rail-bottom', Math.round(cr.bottom - (fb.top + fb.height / 2)) + 'px');
+      return;
     }
     var greens = cvs.querySelectorAll('.pg-dot.green');
     if (greens.length) {
@@ -4539,6 +4583,16 @@
     window.scrollTo(0, pgScrollY || 0);
   }
 
+  /** 同步「在读 / 已结业」按钮的选中态（只读展示切换） */
+  function pgSyncStatusBtns() {
+    var btns = document.querySelectorAll('[data-pg-status]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-pg-status') === pgStatus;
+      btns[i].classList.toggle('is-on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
   function initProgress() {
     if (pgInited) return;
     pgInited = true;
@@ -4546,6 +4600,17 @@
     if (!view) return;
     view.addEventListener('click', function (e) {
       var t = e.target;
+      var stBtn = t.closest ? t.closest('[data-pg-status]') : null;
+      if (stBtn) {
+        var sk = stBtn.getAttribute('data-pg-status');
+        if (sk && sk !== pgStatus) {
+          pgStatus = sk;
+          pgRecords = sk === 'graduated' ? pgRecordsGraduated : pgRecordsActive;
+          renderProgress();
+          pgSyncStatusBtns();
+        }
+        return;
+      }
       var pick = t.closest ? t.closest('#pgPlanBtn') : null;
       if (pick) {
         var menu = document.getElementById('pgPlanMenu');
