@@ -4384,7 +4384,7 @@
           (k === pgPlanSet ? ' class="is-on"' : '') + '>' + it.name + '</button>';
       }).join('') +
       '</div></div></div>' +
-      '<div class="pg-half right"><div class="pg-col-head"><span class="pg-col-title fixed">我的进度（每上一节一条）</span></div></div>' +
+      '<div class="pg-half right"><div class="pg-col-head"><span class="pg-col-title fixed">我的进度（每上一节记一次）</span></div></div>' +
       '</div>';
     PG_STAGES.forEach(function (st) {
       html += '<div class="pg-stage"><div class="pg-stage-title"><i></i><b>' + st.name + '</b><em>' + st.range + '</em></div></div>';
@@ -4404,7 +4404,7 @@
             return '<div class="pg-unit"><span class="pg-dot green">' + m.rec.seq + '</span>' +
               '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
               '<span class="pg-mine-date">' + m.rec.date + '</span>' +
-              '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 条</b><i>本次课记录</i></span>' +
+              '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>本次课记录</i></span>' +
               '<span class="pg-b-text">' + m.rec.content + '</span>' +
               pgChip(m.rec.passed) +
               '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></button></div>';
@@ -4424,7 +4424,7 @@
           '<div class="pg-unit"><span class="pg-dot green">' + m.rec.seq + '</span>' +
           '<button class="pg-bubble exam" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
           '<span class="pg-mine-date">' + m.rec.date + '</span>' +
-          '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 条</b><i>阶段考核记录</i></span>' +
+          '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 节</b><i>阶段考核记录</i></span>' +
           '<span class="pg-b-text">' + m.rec.content + '</span>' +
           pgChip(m.rec.passed) +
           '<span class="pg-b-more">考核门 · 不占红圈 · 查看详情 →</span></button></div>' +
@@ -4467,7 +4467,7 @@
         '<p class="pg-note">本页只读：官方教案不随学员进度变化。</p></div>' +
         '<div class="pg-detail-sec"><h3>我的记录（对应本节）</h3>' +
         (rel.length ? rel.map(function (m) {
-          return '<p class="pg-kv"><b>第 ' + m.rec.seq + ' 条</b><span>' + m.rec.date + '</span>' + pgChip(m.rec.passed) + '</p>';
+          return '<p class="pg-kv"><b>第 ' + m.rec.seq + ' 节</b><span>' + m.rec.date + '</span>' + pgChip(m.rec.passed) + '</p>';
         }).join('') : '<p class="pg-note">暂无对应记录。</p>') +
         '</div></div>';
     }
@@ -4479,22 +4479,22 @@
       ? (m.item.stage ? m.item.stage.name + ' · 阶段考核门' : '阶段考核门')
       : ('第 ' + m.item.no + ' 节 · ' + (pgLessonOf(m.item.no) || {}).title);
     var mapNote = isExam
-      ? '映射按「此前已通过的记录数」计算：此前已通过 ' + m.passedBefore + ' 条，官方教案此时到达阶段考核。'
+      ? '映射按「此前已通过的记录数」计算：此前已通过 ' + m.passedBefore + ' 节，官方教案此时到达阶段考核。'
         + '考核记录占一个绿圈、挂在黄色考核门上，不对应红圈。'
-      : '映射按「此前已通过的记录数」计算：此前已通过 ' + m.passedBefore + ' 条，因此对应官方第 ' + m.item.no + ' 节。'
+      : '映射按「此前已通过的记录数」计算：此前已通过 ' + m.passedBefore + ' 节，因此对应官方第 ' + m.item.no + ' 节。'
         + '未达到要求时，后续记录会继续对应同一节，红圈不推进。';
     return '<div class="pg-detail-card">' +
       '<div class="pg-detail-top"><button class="pg-back" type="button" data-pg-back>← 返回进度比对</button>' +
       '<span class="pg-sample">示例数据，未接真实数据</span></div>' +
-      '<h2 class="pg-detail-title">我的进度 · 第 ' + r.seq + ' 条' + (isExam ? '（阶段考核）' : '') + '</h2>' +
+      '<h2 class="pg-detail-title">我的进度 · 第 ' + r.seq + ' 节' + (isExam ? '（阶段考核）' : '') + '</h2>' +
       '<p class="pg-detail-sub">上课日期 ' + r.date + ' · ' + (r.passed ? '已通过' : '未通过') + ' · 只读</p>' +
       '<div class="pg-detail-sec"><h3>本次课实际内容</h3><p class="pg-detail-text">' + r.content + '</p></div>' +
       '<div class="pg-detail-sec"><h3>' + (isExam ? '对应考核门' : '对应官方课') + '</h3>' +
       '<p class="pg-detail-text">' + targetName + '</p><p class="pg-note">' + mapNote + '</p></div>' +
       '<div class="pg-detail-sec"><h3>通过状态</h3><p>' + pgChip(r.passed) + '</p>' +
       '<p class="pg-note">' + (r.passed
-        ? '这条记录已通过，后续新增记录才会推进到下一个官方课 / 考核门。'
-        : '这条记录未通过，后续记录会继续对应同一个官方课 / 考核门。') + '</p></div></div>';
+        ? '本节记录已通过，后续新增记录才会推进到下一个官方课 / 考核门。'
+        : '本节记录未通过，后续记录会继续对应同一个官方课 / 考核门。') + '</p></div></div>';
   }
 
   function pgShowDetail(kind, id) {
