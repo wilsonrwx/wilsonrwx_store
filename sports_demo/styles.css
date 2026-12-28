@@ -2559,7 +2559,7 @@ body { padding-left: 0; }
   padding: 8px 26px 20px;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 30px rgba(16, 24, 40, .05);
 }
-.pg-canvas { position: relative; }
+.pg-canvas { position: relative; max-width: 960px; margin: 0 auto; }   /* V0.392：画板内容封顶，双轨轴距恒定 42px */
 /* 官方教案 JSON 加载中的占位（V0.387） */
 .pg-loading { margin: 0; padding: 44px 0; text-align: center; font-size: 13px; color: var(--ink-3); }
 /* 红轨 / 绿轨：分别在红圈、绿圈中心，贯穿整页 */
@@ -2576,12 +2576,12 @@ body { padding-left: 0; }
 }
 /* V0.388：双轨各用自己的淡色底；间距收到约 44px，位置由 pgSyncRailTop 按圆点实测写入 */
 .pg-canvas::before {
-  left: var(--pg-red-rail-left, calc(50% - 26px));
+  left: var(--pg-red-rail-left, calc(50% - 25px));
   bottom: var(--pg-red-rail-bottom, var(--pg-rail-bottom, 10px));
   background: #f7dcdc;
 }
 .pg-canvas::after {
-  left: var(--pg-green-rail-left, calc(50% + 18px));
+  left: var(--pg-green-rail-left, calc(50% + 17px));
   bottom: var(--pg-green-rail-bottom, var(--pg-rail-bottom, 10px));
   background: #dff1e6;
 }
@@ -2615,10 +2615,10 @@ body { padding-left: 0; }
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  max-width: min(var(--pg-unit-max), calc(100% - 16px));   /* V0.388：左右半区间隙 40→16，双轨间距约 44px */
+  max-width: calc(100% - 14px);   /* V0.392：半区间隙 14，双轨轴距恒定 42px */
   min-width: 0;
 }
-.pg-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: min(var(--pg-unit-max), calc(100% - 16px)); min-width: 0; }
+.pg-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: calc(100% - 14px); min-width: 0; }
 .pg-stack > .pg-unit { max-width: none; }
 
 /* 节点（红 / 绿）：白底圆 + 粗描边，压在浅灰轨道上 */
@@ -2827,7 +2827,6 @@ body { padding-left: 0; }
 .pg-gate-state { font-weight: 700; color: #9a6c00; font-style: normal; }
 .pg-gate.is-passed .pg-gate-state { color: #1c7a4d; }
 .pg-gate.is-passed .pg-gate-name { color: #1c7a4d; }
-.pg-gate.is-passed .pg-gate-bar::before { border-top-color: #9fdcc0; }
 
 /* ---------- 独立详情页（视图级切换；只读，V0.378 起） ---------- */
 .pg-detail-page { max-width: 860px; margin: 0 auto; }
@@ -2868,7 +2867,7 @@ body { padding-left: 0; }
   display: flex;
   justify-content: center;
   width: 100%;
-  max-width: min(var(--pg-unit-max), calc(100% - 16px));
+  max-width: calc(100% - 14px);
   min-width: 0;
 }
 .pg-col-title {
@@ -3018,7 +3017,9 @@ body { padding-left: 0; }
   box-shadow: 0 0 0 3px #fff;
 }
 .pg-gate.is-final { margin-bottom: 6px; }
-.pg-gate.is-final .pg-gate-bar::before { border-top: 2px solid #c3ccd6; }
+/* V0.392：课程结束线按状态——在读黄色虚线、已结业绿色虚线（其余阶段门保持黄色虚线） */
+.pg-gate.is-final .pg-gate-bar::before { border-top: 2px dashed #e0b34a; }
+.pg-gate.is-final.is-passed .pg-gate-bar::before { border-top: 2px dashed #3aa673; }
 .pg-gate.is-final .pg-gate-state { color: #475467; }
 .pg-gate.is-final .pg-gate-name { color: #475467; }
 
