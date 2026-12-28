@@ -4475,6 +4475,16 @@
       (isLast ? PG_TROPHY : m.rec.seq) + '</span>';
   }
 
+  /** 如果在读 / 已结业分段切换（V0.389：底部与顶部同一控件结构，均带 data-pg-status，双向联动） */
+  function pgStatusToggle(extraClass) {
+    var onActive = pgStatus === 'active';
+    var onGrad = pgStatus === 'graduated';
+    return '<div class="pg-status' + (extraClass ? ' ' + extraClass : '') + '" role="group" aria-label="示例状态（只读展示，不修改数据）">' +
+      '<button class="pg-status-btn' + (onActive ? ' is-on' : '') + '" type="button" data-pg-status="active" aria-pressed="' + onActive + '">在读</button>' +
+      '<button class="pg-status-btn' + (onGrad ? ' is-on' : '') + '" type="button" data-pg-status="graduated" aria-pressed="' + onGrad + '">已结业</button>' +
+      '</div>';
+  }
+
   /** 绿轨尽头的「添加进度」按钮：只在读状态出现，与气泡列对齐 */
   function pgAddRow() {
     return '<div class="pg-step pg-add-row">' +
@@ -4492,7 +4502,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.388')
+      fetch('assets/plans/official_breast.json?v=0.389')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -4556,12 +4566,15 @@
         }
       }
       var isFinal = st === PG_STAGES[PG_STAGES.length - 1];
-      // 官方教案红轨终点：最后一节之后放格子旗 + 总节数
+      // 官方教案红轨终点：最后一节之后放格子旗 + 总节数；同一行右侧复制一份状态切换（V0.389）
       if (isFinal) {
         html += '<div class="pg-step pg-end"><div class="pg-half left"><div class="pg-unit">' +
           '<span class="pg-end-label">共 ' + st.lastNo + ' 节</span>' +
           '<span class="pg-flag" title="官方教案结束"><i></i></span>' +
-          '</div></div><div class="pg-half right"></div></div>';
+          '</div></div><div class="pg-half right"><div class="pg-unit pg-end-status">' +
+          '<span class="pg-dot-spacer" aria-hidden="true"></span>' +
+          pgStatusToggle('pg-status-bottom') +
+          '</div></div></div>';
       }
       var passed = pgGatePassed(st);
       var exams = mapped.filter(function (m) { return m.item.kind === 'exam' && m.item.stage === st; });

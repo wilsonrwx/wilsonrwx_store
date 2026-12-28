@@ -2885,8 +2885,11 @@ body { padding-left: 0; }
 }
 
 /* V0.383：官方教案终点（格子旗 + 总节数）与「课程结束」实线 */
-.pg-end { padding: 2px 0 4px; }
+.pg-end { padding: 2px 0 4px; align-items: center; }
 .pg-end .pg-unit { align-items: center; justify-content: flex-end; }
+/* V0.389：终点行右侧的状态切换，与旗子同一行、垂直居中、靠绿轨一侧 */
+.pg-end .pg-half { align-items: center; }
+.pg-end .pg-unit.pg-end-status { justify-content: flex-start; }
 .pg-end-label {
   font-size: 12px;
   font-weight: 700;
