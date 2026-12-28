@@ -1,0 +1,29 @@
+{
+  "stageBar": {
+    "text": "阶段配置：已生效 5/5 · 蛙泳 V0.283 · 蝶泳 V0.291 · 自由泳 V0.304 · 仰泳 V0.304 · 溺水 V0.285 · 读取于 14:31:31",
+    "has5of5": true,
+    "navTabs": [
+      "judge",
+      "std",
+      "judge",
+      "progress",
+      "camera",
+      "spec"
+    ]
+  },
+  "spec": {
+    "counts": [
+      "共 85 张",
+      "5 张",
+      "共\n90\n张",
+      "5 张",
+      "17 张",
+      "17 张"
+    ],
+    "xlsxItems": 0,
+    "sample": [],
+    "has90": true,
+    "hasManifest": false
+  },
+  "consoleErrors": []
+}
