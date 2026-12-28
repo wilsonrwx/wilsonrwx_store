@@ -4232,10 +4232,11 @@
 
   if (navTree) navTree.addEventListener('click', onNavClick);
 
-  // ---------------------------------------------------------------- 进度比对（V0.377 重做）
-  /* 红绿双时间轴：红 = 官方教案（配置后固定），绿 = 学员记录（每上一节一条）。
-   * 映射按「通过事件」：每条记录新增时记下当时的对应官方课（= 前缀连续通过条数 + 1），
-   * 之后不随通过状态回溯改写；教练未判定通过时会停在当前官方课，绿圈继续加、红圈不动。
+  // ---------------------------------------------------------------- 进度比对（V0.378 定稿口径・只读）
+  /* 红 = 官方教案（固定）；绿 = 学员进度，每条按「此前已通过的记录数」映射到官方课或考核门。
+   * 映射链示例：绿2→红2（未通过）→ 绿3 仍→红2（通过）→ 绿4→红3
+   * → 绿5 为阶段一考核（挂在黄色考核门，不占红圈，通过）→ 绿6→第二阶段第一课红4。
+   * 整页只读：无角色切换、无标记通过、无添加进度；点气泡进入独立详情页。
    * 数据全部为示例数据，只存在内存，不写 IndexedDB，也不读写游泳 / 球类 / 判错数据。 */
   var PG_STAGES = [
     { name: '阶段一 · 熟悉水性', firstNo: 1, lastNo: 3, range: '第 1–3 节', gate: '考核门：水中呼气 10 次 + 浮板打腿 10 米' },
@@ -4260,27 +4261,46 @@
     { no: 8, title: '仰漂与自救', summary: '仰漂 30 秒、水中转身与呼救。', stage: 3, duration: '60 分钟',
       goals: '具备基础自救与呼救能力。', drills: ['仰漂 30 秒 ×3', '水中转身 10 次', '呼救与岸上脱离演练'] }
   ];
-  // 示例记录：绿 2、绿 3 都映射到官方第 2 节（第 2 条未通过 → 卡住）；教练标记通过后，新记录才对应第 3 节
+  // 示例记录（整页只读）：绿2 对应红2 未通过；绿3 仍对应红2 且通过；绿4→红3；
+  // 绿5 为阶段一考核（挂在考核门，通过）；绿6→阶段二第一课红4。
   var pgRecords = [
-    { id: 'r1', seq: 1, officialNo: 1, date: '2026-12-06', passed: true,
+    { id: 'g1', seq: 1, kind: 'lesson', date: '2026-12-06', passed: true,
       content: '第 1 次课：水中呼气 10 次，抱膝浮体 3 组，能主动把脸放进水里，不再抓池边。' },
-    { id: 'r2', seq: 2, officialNo: 2, date: '2026-12-13', passed: false,
-      content: '第 2 次课：扶板直腿打腿 10 米×4，换气时抬头过高，膝盖还是会弯。' },
-    { id: 'r3', seq: 3, officialNo: 2, date: '2026-12-20', passed: false,
-      content: '第 3 次课：蛙泳腿收翻蹬夹 10 米×3，节奏比上次稳，但习惯憋气、不敢连续换气。' }
+    { id: 'g2', seq: 2, kind: 'lesson', date: '2026-12-13', passed: false,
+      content: '第 2 次课：扶板直腿打腿 10 米×4，换气时抬头过高，膝盖还是会弯，未达到本节要求。' },
+    { id: 'g3', seq: 3, kind: 'lesson', date: '2026-12-20', passed: true,
+      content: '第 3 次课：蛙泳腿收翻蹬夹 10 米×3，节奏稳定、打腿达到 10 米要求，教练判定通过。' },
+    { id: 'g4', seq: 4, kind: 'lesson', date: '2026-12-27', passed: true,
+      content: '第 4 次课：蛙泳腿 + 换气 15 米×2，连续换气 3 次，达到本节要求。' },
+    { id: 'g5', seq: 5, kind: 'exam', examStage: 1, date: '2026-12-28', passed: true,
+      content: '阶段一考核：水中呼气 10 次、浮板打腿 10 米均达标，准许进入阶段二。' },
+    { id: 'g6', seq: 6, kind: 'lesson', date: '2027-01-03', passed: false,
+      content: '第 6 次课：进入阶段二，划手抱水 + 换气 10 米×3，换气仍偏晚。' }
   ];
-  var pgRole = 'student';
   var pgInited = false;
-  var pgToastTimer = null;
+  var pgDetailOpen = false;
+  var pgScrollY = 0;
 
-  function pgLeadingPassed() {
-    var n = 0;
-    for (var i = 0; i < pgRecords.length; i++) {
-      if (pgRecords[i].passed) n++; else break;
-    }
-    return n;
+  /** 官方教案顺序（含阶段考核门）：课程与考核都占一个进度位，考核位不画红圈 */
+  function pgPlan() {
+    var plan = [];
+    PG_STAGES.forEach(function (st) {
+      for (var no = st.firstNo; no <= st.lastNo; no++) plan.push({ kind: 'lesson', no: no });
+      plan.push({ kind: 'exam', stage: st });
+    });
+    return plan;
   }
-  function pgNextOfficialNo() { return Math.min(PG_LESSONS.length, pgLeadingPassed() + 1); }
+  /** 按「此前已通过的记录数」逐条映射；返回 [{rec, item, passedBefore}] */
+  function pgMapped() {
+    var plan = pgPlan();
+    var passed = 0;
+    return pgRecords.map(function (r) {
+      var item = plan[Math.min(passed, plan.length - 1)];
+      var out = { rec: r, item: item, passedBefore: passed };
+      if (r.passed) passed++;
+      return out;
+    });
+  }
   function pgLessonOf(no) { return PG_LESSONS[no - 1] || null; }
   function pgStageOf(no) {
     for (var i = 0; i < PG_STAGES.length; i++) {
@@ -4289,31 +4309,18 @@
     return null;
   }
   function pgGatePassed(st) {
-    return pgRecords.some(function (r) { return r.passed && r.officialNo >= st.lastNo; });
+    return pgMapped().some(function (m) {
+      return m.item.kind === 'exam' && m.item.stage === st && m.rec.passed;
+    });
   }
-  function pgToast(text) {
-    var el = document.getElementById('pgToast');
-    if (!el) return;
-    el.textContent = text;
-    el.hidden = false;
-    clearTimeout(pgToastTimer);
-    pgToastTimer = setTimeout(function () { el.hidden = true; }, 2200);
+  function pgChip(passed) {
+    return passed ? '<span class="pg-chip">已通过</span>' : '<span class="pg-chip wait">未通过</span>';
   }
 
   function renderProgress() {
     var board = document.getElementById('pgBoard');
     if (!board) return;
-    var rHint = document.getElementById('pgRoleHint');
-    var fTip = document.getElementById('pgFootTip');
-    if (rHint) {
-      rHint.textContent = pgRole === 'coach'
-        ? '教练视角：可添加进度、标记通过；学员端即时可见。'
-        : '学员视角：可添加本次课进度；不能标记通过。';
-    }
-    if (fTip) {
-      fTip.textContent = '下一条进度将对应官方第 ' + pgNextOfficialNo() + ' 节「' +
-        (pgLessonOf(pgNextOfficialNo()) || {}).title + '」（按已通过记录计算）。';
-    }
+    var mapped = pgMapped();
     var html = '';
     PG_STAGES.forEach(function (st) {
       html += '<div class="pg-stage-title"><i></i><b>' + st.name + '</b><em>' + st.range + '</em></div>';
@@ -4321,123 +4328,128 @@
         var L = pgLessonOf(no);
         html += '<div class="pg-row">' +
           '<div class="pg-cell pg-cell-left">' +
-          '<button class="pg-bubble official" type="button" data-pg-open="lesson" data-pg-id="' + L.no + '">' +
-          '<span class="pg-b-top"><b>第 ' + L.no + ' 节</b><i>' + L.title + '</i></span>' +
+          '<button class="pg-bubble official" type="button" data-pg-open="lesson" data-pg-id="' + no + '">' +
+          '<span class="pg-b-top"><b>第 ' + no + ' 节</b><i>' + L.title + '</i></span>' +
           '<span class="pg-b-text">' + L.summary + '</span>' +
           '<span class="pg-b-more">查看教案 →</span></button></div>' +
-          '<div class="pg-col pg-col-red"><span class="pg-dot red">' + L.no + '</span></div>' +
+          '<div class="pg-col pg-col-red"><span class="pg-dot red">' + no + '</span></div>' +
           '<div class="pg-col pg-col-green"></div>' +
           '<div class="pg-cell pg-cell-right"></div></div>';
-        pgRecords.filter(function (r) { return r.officialNo === L.no; }).forEach(function (r) {
-          var chip = r.passed
-            ? '<span class="pg-chip">教练已通过</span>'
-            : '<span class="pg-chip wait">待教练判定</span>';
+        mapped.filter(function (m) {
+          return m.item.kind === 'lesson' && m.item.no === no;
+        }).forEach(function (m) {
           html += '<div class="pg-row is-mine">' +
             '<div class="pg-cell pg-cell-left"></div>' +
             '<div class="pg-col pg-col-red"></div>' +
-            '<div class="pg-col pg-col-green"><span class="pg-dot green">' + r.seq + '</span></div>' +
+            '<div class="pg-col pg-col-green"><span class="pg-dot green">' + m.rec.seq + '</span></div>' +
             '<div class="pg-cell pg-cell-right">' +
-            (pgRole === 'coach' && !r.passed
-              ? '<div class="pg-mine-head"><span class="pg-mine-date">' + r.date + '</span>' +
-                '<button class="pg-pass" type="button" data-pg-pass="' + r.id + '">标记通过</button></div>'
-              : '<div class="pg-mine-head"><span class="pg-mine-date">' + r.date + '</span></div>') +
-            '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + r.id + '">' +
-            '<span class="pg-b-top"><b>第 ' + r.seq + ' 条</b><i>本次课记录</i></span>' +
-            '<span class="pg-b-text">' + r.content + '</span>' +
-            chip +
-            '<span class="pg-b-more">对应官方第 ' + r.officialNo + ' 节 · 查看详情 →</span></button>' +
+            '<div class="pg-mine-date">' + m.rec.date + '</div>' +
+            '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+            '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 条</b><i>本次课记录</i></span>' +
+            '<span class="pg-b-text">' + m.rec.content + '</span>' +
+            pgChip(m.rec.passed) +
+            '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></button>' +
             '</div></div>';
         });
       }
       var passed = pgGatePassed(st);
-      html += '<div class="pg-gate' + (passed ? ' is-passed' : '') + '"><div class="pg-gate-label">' +
+      var exams = mapped.filter(function (m) { return m.item.kind === 'exam' && m.item.stage === st; });
+      html += '<div class="pg-gate' + (passed ? ' is-passed' : '') + '">' +
+        '<div class="pg-gate-bar"><div class="pg-gate-label">' +
         '<span class="pg-gate-name">' + st.name + ' · 阶段考核</span>' +
         '<span class="pg-gate-text">' + st.gate + '</span>' +
         '<em class="pg-gate-state">' + (passed ? '已通过 · 可进入下一阶段' : '待考核 · 通过后进入下一阶段') + '</em>' +
         '</div></div>';
+      exams.forEach(function (m) {
+        html += '<div class="pg-row is-exam">' +
+          '<div class="pg-cell pg-cell-left"></div>' +
+          '<div class="pg-col pg-col-red"></div>' +
+          '<div class="pg-col pg-col-green"><span class="pg-dot green">' + m.rec.seq + '</span></div>' +
+          '<div class="pg-cell pg-cell-right">' +
+          '<div class="pg-mine-date">' + m.rec.date + '</div>' +
+          '<button class="pg-bubble exam" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+          '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 条</b><i>阶段考核记录</i></span>' +
+          '<span class="pg-b-text">' + m.rec.content + '</span>' +
+          pgChip(m.rec.passed) +
+          '<span class="pg-b-more">考核门 · 不占红圈 · 查看详情 →</span></button>' +
+          '</div></div>';
+      });
+      html += '</div>';
     });
     board.innerHTML = html;
   }
 
-  function pgCloseDrawer() {
-    var d = document.getElementById('pgDrawer');
-    if (d) d.hidden = true;
-  }
-  function pgOpenDrawer(kind, id) {
-    var d = document.getElementById('pgDrawer');
-    var title = document.getElementById('pgDrawerTitle');
-    var body = document.getElementById('pgDrawerBody');
-    if (!d || !title || !body) return;
+  function pgDetailHtml(kind, id) {
     if (kind === 'lesson') {
       var L = pgLessonOf(Number(id));
-      if (!L) return;
+      if (!L) return '';
       var st = pgStageOf(L.no);
-      title.textContent = '官方教案 · 第 ' + L.no + ' 节';
-      body.innerHTML = '<div class="pg-detail-sec"><h3>' + L.title + '</h3>' +
-        '<div class="pg-kv"><b>所属阶段</b><span>' + (st ? st.name : '') + '</span></div>' +
-        '<div class="pg-kv"><b>建议课时</b><span>' + L.duration + '</span></div>' +
-        '<div class="pg-kv"><b>本节目标</b><span>' + L.goals + '</span></div></div>' +
+      var rel = pgMapped().filter(function (m) {
+        return m.item.kind === 'lesson' && m.item.no === L.no;
+      });
+      return '<div class="pg-detail-card">' +
+        '<div class="pg-detail-top"><button class="pg-back" type="button" data-pg-back>← 返回进度比对</button>' +
+        '<span class="pg-sample">示例数据，未接真实数据</span></div>' +
+        '<h2 class="pg-detail-title">官方教案 · 第 ' + L.no + ' 节</h2>' +
+        '<p class="pg-detail-sub">' + (st ? st.name : '') + ' · 建议课时 ' + L.duration + ' · 配置后固定不变</p>' +
+        '<div class="pg-detail-sec"><h3>本节目标</h3><p class="pg-detail-text">' + L.goals + '</p></div>' +
         '<div class="pg-detail-sec"><h3>训练内容</h3><ul>' +
         L.drills.map(function (x) { return '<li class="pg-li">' + x + '</li>'; }).join('') + '</ul></div>' +
-        '<div class="pg-detail-sec"><h3>阶段考核门</h3><p>' + (st ? st.gate : '') + '</p>' +
-        '<p class="pg-note">官方教案配置后固定不变；我的进度只有教练判定通过后才推进到下一节。</p></div>';
-    } else if (kind === 'record') {
-      var r = pgRecords.filter(function (x) { return x.id === id; })[0];
-      if (!r) return;
-      var OL = pgLessonOf(r.officialNo);
-      title.textContent = '我的进度 · 第 ' + r.seq + ' 条';
-      body.innerHTML = '<div class="pg-detail-sec"><h3>本次课实际内容</h3><p>' + r.content + '</p>' +
-        '<div class="pg-kv"><b>上课日期</b><span>' + r.date + '</span></div></div>' +
-        '<div class="pg-detail-sec"><h3>对应官方课</h3>' +
-        '<div class="pg-kv"><b>第 ' + r.officialNo + ' 节</b><span>' + (OL ? OL.title : '') + '</span></div>' +
-        '<p class="pg-note">按「通过事件」映射：新增该记录时，已连续通过 ' + (r.officialNo - 1) + ' 条，因此对应官方第 ' + r.officialNo + ' 节。</p></div>' +
-        '<div class="pg-detail-sec"><h3>通过状态</h3>' +
-        (r.passed ? '<p><span class="pg-chip">教练已通过</span> 下一条进度将对应官方第 ' + Math.min(PG_LESSONS.length, r.officialNo + 1) + ' 节。</p>'
-          : '<p><span class="pg-chip wait">待教练判定</span> 未通过前，新增记录会继续对应官方第 ' + r.officialNo + ' 节。</p>') +
-        (pgRole === 'coach' && !r.passed
-          ? '<div class="pg-drawer-actions"><button class="btn btn-primary" type="button" data-pg-pass="' + r.id + '">标记通过</button></div>'
-          : '') +
-        '</div>';
-    } else if (kind === 'add') {
-      var no = pgNextOfficialNo();
-      var NL = pgLessonOf(no);
-      title.textContent = '添加进度';
-      body.innerHTML = '<div class="pg-detail-sec"><p>将记为第 <b>' + (pgRecords.length + 1) + '</b> 条进度，对应官方第 <b>' + no + '</b> 节「' +
-        (NL ? NL.title : '') + '」。</p>' +
-        '<p class="pg-note">对应关系按「已通过的记录数」计算；若教练还没判定通过，新记录会继续停在同一节官方课。</p></div>' +
-        '<div class="pg-form"><label class="pg-kv" for="pgNewText"><b>本次课内容</b></label>' +
-        '<textarea id="pgNewText" maxlength="200" placeholder="例如：扶板打腿 10 米×4，换气抬头过高，下次注意低头呼气。"></textarea>' +
-        '<div class="pg-drawer-actions"><button class="btn btn-ghost" type="button" data-pg-close>取消</button>' +
-        '<button class="btn btn-primary" type="button" data-pg-save>保存进度</button></div></div>';
+        '<div class="pg-detail-sec"><h3>阶段考核门</h3><p class="pg-detail-text">' + (st ? st.gate : '') + '</p>' +
+        '<p class="pg-note">本页只读：官方教案不随学员进度变化。</p></div>' +
+        '<div class="pg-detail-sec"><h3>我的记录（对应本节）</h3>' +
+        (rel.length ? rel.map(function (m) {
+          return '<p class="pg-kv"><b>第 ' + m.rec.seq + ' 条</b><span>' + m.rec.date + '</span>' + pgChip(m.rec.passed) + '</p>';
+        }).join('') : '<p class="pg-note">暂无对应记录。</p>') +
+        '</div></div>';
     }
-    d.hidden = false;
-  }
-
-  function pgPassRecord(id) {
     var r = pgRecords.filter(function (x) { return x.id === id; })[0];
-    if (!r || r.passed) return;
-    r.passed = true;
-    renderProgress();
-    pgOpenDrawer('record', id);
-    var next = pgNextOfficialNo();
-    pgToast(pgLeadingPassed() >= PG_LESSONS.length
-      ? '已标记通过：官方教案已全部完成'
-      : '已标记通过：下一条进度将对应官方第 ' + next + ' 节');
+    if (!r) return '';
+    var m = pgMapped().filter(function (x) { return x.rec.id === id; })[0];
+    var isExam = r.kind === 'exam';
+    var targetName = isExam
+      ? (m.item.stage ? m.item.stage.name + ' · 阶段考核门' : '阶段考核门')
+      : ('第 ' + m.item.no + ' 节 · ' + (pgLessonOf(m.item.no) || {}).title);
+    var mapNote = isExam
+      ? '映射按「此前已通过的记录数」计算：此前已通过 ' + m.passedBefore + ' 条，官方教案此时到达阶段考核。'
+        + '考核记录占一个绿圈、挂在黄色考核门上，不对应红圈。'
+      : '映射按「此前已通过的记录数」计算：此前已通过 ' + m.passedBefore + ' 条，因此对应官方第 ' + m.item.no + ' 节。'
+        + '未达到要求时，后续记录会继续对应同一节，红圈不推进。';
+    return '<div class="pg-detail-card">' +
+      '<div class="pg-detail-top"><button class="pg-back" type="button" data-pg-back>← 返回进度比对</button>' +
+      '<span class="pg-sample">示例数据，未接真实数据</span></div>' +
+      '<h2 class="pg-detail-title">我的进度 · 第 ' + r.seq + ' 条' + (isExam ? '（阶段考核）' : '') + '</h2>' +
+      '<p class="pg-detail-sub">上课日期 ' + r.date + ' · ' + (r.passed ? '已通过' : '未通过') + ' · 只读</p>' +
+      '<div class="pg-detail-sec"><h3>本次课实际内容</h3><p class="pg-detail-text">' + r.content + '</p></div>' +
+      '<div class="pg-detail-sec"><h3>' + (isExam ? '对应考核门' : '对应官方课') + '</h3>' +
+      '<p class="pg-detail-text">' + targetName + '</p><p class="pg-note">' + mapNote + '</p></div>' +
+      '<div class="pg-detail-sec"><h3>通过状态</h3><p>' + pgChip(r.passed) + '</p>' +
+      '<p class="pg-note">' + (r.passed
+        ? '这条记录已通过，后续新增记录才会推进到下一个官方课 / 考核门。'
+        : '这条记录未通过，后续记录会继续对应同一个官方课 / 考核门。') + '</p></div></div>';
   }
 
-  function pgSaveNew() {
-    var ta = document.getElementById('pgNewText');
-    var txt = ta && ta.value ? ta.value.trim() : '';
-    if (!txt) { if (ta) ta.focus(); return; }
-    var no = pgNextOfficialNo();
-    var seq = pgRecords.length + 1;
-    pgRecords.push({
-      id: 'r' + Date.now(), seq: seq, officialNo: no,
-      date: new Date().toLocaleDateString('zh-CN'), passed: false, content: txt
-    });
-    pgCloseDrawer();
-    renderProgress();
-    pgToast('已添加第 ' + seq + ' 条进度，对应官方第 ' + no + ' 节');
+  function pgShowDetail(kind, id) {
+    var page = document.getElementById('pgDetailPage');
+    var main = document.getElementById('pgMain');
+    if (!page || !main) return;
+    var html = pgDetailHtml(kind, id);
+    if (!html) return;
+    page.innerHTML = html;
+    pgScrollY = window.scrollY || 0;
+    main.hidden = true;
+    page.hidden = false;
+    pgDetailOpen = true;
+    window.scrollTo(0, 0);
+  }
+  function pgBackToBoard() {
+    var page = document.getElementById('pgDetailPage');
+    var main = document.getElementById('pgMain');
+    if (!page || !main) return;
+    page.hidden = true;
+    main.hidden = false;
+    pgDetailOpen = false;
+    window.scrollTo(0, pgScrollY || 0);
   }
 
   function initProgress() {
@@ -4446,29 +4458,15 @@
     var view = document.getElementById('progressView');
     if (!view) return;
     view.addEventListener('click', function (e) {
-      var roleBtn = e.target.closest ? e.target.closest('[data-pg-role]') : null;
-      if (roleBtn) {
-        pgRole = roleBtn.getAttribute('data-pg-role') === 'coach' ? 'coach' : 'student';
-        Array.prototype.forEach.call(view.querySelectorAll('[data-pg-role]'), function (b) {
-          b.classList.toggle('is-on', b === roleBtn);
-        });
-        renderProgress();
-        return;
+      var back = e.target.closest ? e.target.closest('[data-pg-back]') : null;
+      if (back) { pgBackToBoard(); return; }
+      var open = e.target.closest ? e.target.closest('[data-pg-open]') : null;
+      if (open) {
+        pgShowDetail(open.getAttribute('data-pg-open'), open.getAttribute('data-pg-id'));
       }
-      var passBtn = e.target.closest ? e.target.closest('[data-pg-pass]') : null;
-      if (passBtn) { pgPassRecord(passBtn.getAttribute('data-pg-pass')); return; }
-      var openBtn = e.target.closest ? e.target.closest('[data-pg-open]') : null;
-      if (openBtn) {
-        pgOpenDrawer(openBtn.getAttribute('data-pg-open'), openBtn.getAttribute('data-pg-id'));
-        return;
-      }
-      if (e.target.closest && e.target.closest('#pgAdd')) { pgOpenDrawer('add'); return; }
-      var saveBtn = e.target.closest ? e.target.closest('[data-pg-save]') : null;
-      if (saveBtn) { pgSaveNew(); return; }
-      if (e.target.closest && e.target.closest('[data-pg-close]')) { pgCloseDrawer(); return; }
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') pgCloseDrawer();
+      if (e.key === 'Escape' && pgDetailOpen) pgBackToBoard();
     });
   }
 
