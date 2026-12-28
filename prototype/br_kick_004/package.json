@@ -1,0 +1,10 @@
+{
+  "name": "br-kick-004-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BR-KICK-004 蛙泳腿后附加蝶泳腿：2D 关键点检测原型（纯 JS，无依赖）",
+  "scripts": {
+    "test": "node test/run-tests.mjs"
+  }
+}
