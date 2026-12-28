@@ -4321,36 +4321,31 @@
     var board = document.getElementById('pgBoard');
     if (!board) return;
     var mapped = pgMapped();
-    var html = '';
+    var html = '<div class="pg-canvas">';
     PG_STAGES.forEach(function (st) {
-      html += '<div class="pg-stage-title"><i></i><b>' + st.name + '</b><em>' + st.range + '</em></div>';
+      html += '<div class="pg-stage"><div class="pg-stage-title"><i></i><b>' + st.name + '</b><em>' + st.range + '</em></div></div>';
       for (var no = st.firstNo; no <= st.lastNo; no++) {
         var L = pgLessonOf(no);
-        html += '<div class="pg-row">' +
-          '<div class="pg-cell pg-cell-left">' +
+        var rel = mapped.filter(function (m) { return m.item.kind === 'lesson' && m.item.no === no; });
+        html += '<div class="pg-step">' +
+          '<div class="pg-half left"><div class="pg-unit">' +
           '<button class="pg-bubble official" type="button" data-pg-open="lesson" data-pg-id="' + no + '">' +
           '<span class="pg-b-top"><b>第 ' + no + ' 节</b><i>' + L.title + '</i></span>' +
           '<span class="pg-b-text">' + L.summary + '</span>' +
-          '<span class="pg-b-more">查看教案 →</span></button></div>' +
-          '<div class="pg-col pg-col-red"><span class="pg-dot red">' + no + '</span></div>' +
-          '<div class="pg-col pg-col-green"></div>' +
-          '<div class="pg-cell pg-cell-right"></div></div>';
-        mapped.filter(function (m) {
-          return m.item.kind === 'lesson' && m.item.no === no;
-        }).forEach(function (m) {
-          html += '<div class="pg-row is-mine">' +
-            '<div class="pg-cell pg-cell-left"></div>' +
-            '<div class="pg-col pg-col-red"></div>' +
-            '<div class="pg-col pg-col-green"><span class="pg-dot green">' + m.rec.seq + '</span></div>' +
-            '<div class="pg-cell pg-cell-right">' +
-            '<div class="pg-mine-date">' + m.rec.date + '</div>' +
-            '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
-            '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 条</b><i>本次课记录</i></span>' +
-            '<span class="pg-b-text">' + m.rec.content + '</span>' +
-            pgChip(m.rec.passed) +
-            '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></button>' +
-            '</div></div>';
-        });
+          '<span class="pg-b-more">查看教案 →</span></button>' +
+          '<span class="pg-dot red">' + no + '</span>' +
+          '</div></div>' +
+          '<div class="pg-half right">' +
+          (rel.length ? '<div class="pg-stack">' + rel.map(function (m) {
+            return '<div class="pg-unit"><span class="pg-dot green">' + m.rec.seq + '</span>' +
+              '<button class="pg-bubble mine" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+              '<span class="pg-mine-date">' + m.rec.date + '</span>' +
+              '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 条</b><i>本次课记录</i></span>' +
+              '<span class="pg-b-text">' + m.rec.content + '</span>' +
+              pgChip(m.rec.passed) +
+              '<span class="pg-b-more">对应官方第 ' + no + ' 节 · 查看详情 →</span></button></div>';
+          }).join('') + '</div>' : '') +
+          '</div></div>';
       }
       var passed = pgGatePassed(st);
       var exams = mapped.filter(function (m) { return m.item.kind === 'exam' && m.item.stage === st; });
@@ -4361,21 +4356,19 @@
         '<em class="pg-gate-state">' + (passed ? '已通过 · 可进入下一阶段' : '待考核 · 通过后进入下一阶段') + '</em>' +
         '</div></div>';
       exams.forEach(function (m) {
-        html += '<div class="pg-row is-exam">' +
-          '<div class="pg-cell pg-cell-left"></div>' +
-          '<div class="pg-col pg-col-red"></div>' +
-          '<div class="pg-col pg-col-green"><span class="pg-dot green">' + m.rec.seq + '</span></div>' +
-          '<div class="pg-cell pg-cell-right">' +
-          '<div class="pg-mine-date">' + m.rec.date + '</div>' +
+        html += '<div class="pg-step"><div class="pg-half left"></div><div class="pg-half right">' +
+          '<div class="pg-unit"><span class="pg-dot green">' + m.rec.seq + '</span>' +
           '<button class="pg-bubble exam" type="button" data-pg-open="record" data-pg-id="' + m.rec.id + '">' +
+          '<span class="pg-mine-date">' + m.rec.date + '</span>' +
           '<span class="pg-b-top"><b>第 ' + m.rec.seq + ' 条</b><i>阶段考核记录</i></span>' +
           '<span class="pg-b-text">' + m.rec.content + '</span>' +
           pgChip(m.rec.passed) +
-          '<span class="pg-b-more">考核门 · 不占红圈 · 查看详情 →</span></button>' +
+          '<span class="pg-b-more">考核门 · 不占红圈 · 查看详情 →</span></button></div>' +
           '</div></div>';
       });
       html += '</div>';
     });
+    html += '</div>';
     board.innerHTML = html;
   }
 

@@ -2481,10 +2481,10 @@ body { padding-left: 0; }
   background: var(--bg);
 }
 
-/* ---------- 进度比对（V0.378 定稿口径）：青色品牌 + 红绿双时间轴 + 阶段考核虚线 + 只读详情页 ----------
- * 版式：中间两条竖轨（左红 = 官方教案，右绿 = 我的进度），左右各一列气泡；
- * 绿记录按「此前已通过的记录数」映射；考核记录挂在黄色虚线考核门处，不占红圈。
- * 桌面端：内容区最大 1180，左右列留白充足，气泡最宽 430，不压缩。 */
+/* ---------- 进度比对（V0.379 排版调整）：左右半区各自居中 + 红绿双轨 ----------
+ * 左半区：官方「气泡 + 红圈」整体居中；右半区：我的「绿圈 + 气泡」整体居中。
+ * 同一官方课的多条绿记录在右半区纵向堆叠，行高随内容自适应；
+ * 红轨在红圈中心、绿轨在绿圈中心，贯穿整页；阶段虚线横跨两栏。 */
 .progress-view {
   --pg-cyan: #0f8f96;
   --pg-cyan-d: #0a6d73;
@@ -2494,6 +2494,7 @@ body { padding-left: 0; }
   --pg-green: #2fa56b;
   --pg-green-l: #effaf3;
   --pg-gold: #e3b23c;
+  --pg-unit-max: 469px;   /* 圆点 27 + 间距 12 + 气泡 430 */
   max-width: 1360px;
   padding: 26px 28px 56px;
 }
@@ -2555,17 +2556,38 @@ body { padding-left: 0; }
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 18px;
-  padding: 10px 22px 18px;
+  padding: 8px 26px 20px;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 30px rgba(16, 24, 40, .05);
+}
+.pg-canvas { position: relative; }
+/* 红轨 / 绿轨：分别在红圈、绿圈中心，贯穿整页 */
+.pg-canvas::before,
+.pg-canvas::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  z-index: 0;
+}
+.pg-canvas::before {
+  left: calc(25% + min(221px, 25% - 33.5px));
+  background: linear-gradient(180deg, #f6d7d7, var(--pg-red) 2%, var(--pg-red) 98%, #f6d7d7);
+}
+.pg-canvas::after {
+  left: calc(75% - min(221px, 25% - 33.5px));
+  background: linear-gradient(180deg, #cdeedd, var(--pg-green) 2%, var(--pg-green) 98%, #cdeedd);
 }
 
 /* 阶段标题 */
+.pg-stage { position: relative; z-index: 1; padding: 16px 0 2px; }
 .pg-stage-title {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin: 18px 0 6px;
-  padding-left: 2px;
+  padding: 4px 10px 4px 0;
+  background: #fff;
   font-size: 13px;
   color: var(--pg-cyan-d);
 }
@@ -2573,35 +2595,32 @@ body { padding-left: 0; }
 .pg-stage-title i { flex: 0 0 3px; height: 14px; border-radius: 2px; background: var(--pg-cyan); }
 .pg-stage-title em { font-style: normal; color: var(--ink-3); font-size: 12px; }
 
-/* 行：左气泡 | 红轨 | 绿轨 | 右气泡 */
-.pg-row {
+/* 一行 = 左半区官方单元 + 右半区我的记录堆叠 */
+.pg-step {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px 34px minmax(0, 1fr);
+  grid-template-columns: 1fr 1fr;
   align-items: start;
 }
-.pg-cell { display: flex; min-width: 0; }
-.pg-cell-left { justify-content: flex-end; padding: 10px 16px 10px 0; }
-.pg-cell-right { justify-content: flex-start; padding: 10px 0 10px 16px; }
-.pg-col { position: relative; align-self: stretch; }
-.pg-col::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  transform: translateX(-50%);
-  border-radius: 2px;
+.pg-half { display: flex; justify-content: center; align-items: flex-start; padding: 11px 0; min-width: 0; }
+.pg-unit {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: min(var(--pg-unit-max), calc(100% - 40px));
+  min-width: 0;
 }
-.pg-col-red::before { background: linear-gradient(180deg, #f3c9c9, var(--pg-red) 8%, var(--pg-red) 92%, #f3c9c9); }
-.pg-col-green::before { background: linear-gradient(180deg, #c7ebd8, var(--pg-green) 8%, var(--pg-green) 92%, #c7ebd8); }
+.pg-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: min(var(--pg-unit-max), calc(100% - 40px)); min-width: 0; }
+.pg-stack > .pg-unit { max-width: none; }
+
+/* 圆点（红 / 绿） */
 .pg-dot {
-  position: absolute;
-  left: 50%;
-  top: 12px;
-  transform: translateX(-50%);
+  flex: 0 0 27px;
   width: 27px;
   height: 27px;
+  margin-top: 11px;
   border-radius: 50%;
   color: #fff;
   font-size: 12.5px;
@@ -2610,14 +2629,16 @@ body { padding-left: 0; }
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 0 4px #fff;
-  z-index: 1;
+  position: relative;
+  z-index: 2;
 }
 .pg-dot.red { background: var(--pg-red); }
 .pg-dot.green { background: var(--pg-green); }
 
 /* 气泡（官方 / 我的 / 考核） */
 .pg-bubble {
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   max-width: 430px;
   text-align: left;
   font: inherit;
@@ -2649,6 +2670,7 @@ body { padding-left: 0; }
   color: #5b6b6e;
 }
 .pg-b-more { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--pg-cyan); }
+.pg-mine-date { display: block; margin: 0 0 5px; font-size: 11.5px; color: var(--ink-3); }
 .pg-chip {
   display: inline-block;
   margin-top: 8px;
@@ -2662,20 +2684,19 @@ body { padding-left: 0; }
   color: #1c7a4d;
 }
 .pg-chip.wait { border-color: #f0d9a4; background: #fff8e8; color: #8a5a00; }
-.pg-mine-date { font-size: 11.5px; color: var(--ink-3); margin: 0 0 6px; text-align: right; }
 
-/* 阶段分界 + 考核门（黄色横虚线），考核记录挂在门上 */
-.pg-gate { margin: 18px 0 10px; }
-.pg-gate-bar { position: relative; height: 28px; }
+/* 阶段分界 + 考核门（黄色横虚线，横跨两栏） */
+.pg-gate { position: relative; z-index: 1; margin: 8px 0 4px; }
+.pg-gate-bar { position: relative; height: 30px; }
 .pg-gate-bar::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
+  left: -26px;
+  right: -26px;
   top: 50%;
   border-top: 2px dashed var(--pg-gold);
 }
-.pg-gate-label { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.pg-gate-label { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; height: 100%; }
 .pg-gate-name, .pg-gate-text, .pg-gate-state { background: #fff; padding: 3px 10px; font-size: 12.5px; }
 .pg-gate-name { font-weight: 700; color: #9a6c00; }
 .pg-gate-text { color: #6b5a2a; }
@@ -2684,7 +2705,7 @@ body { padding-left: 0; }
 .pg-gate.is-passed .pg-gate-name { color: #1c7a4d; }
 .pg-gate.is-passed .pg-gate-bar::before { border-top-color: #9fdcc0; }
 
-/* ---------- 独立详情页（视图级切换，替代抽屉；只读） ---------- */
+/* ---------- 独立详情页（视图级切换；只读，V0.378 起） ---------- */
 .pg-detail-page { max-width: 860px; margin: 0 auto; }
 .pg-detail-card {
   background: #fff;
