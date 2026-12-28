@@ -13,24 +13,35 @@ import { VIEW_KEYS } from './keypoints.mjs';
 import {
   resolveThresholds,
   thresholdsForView,
-  viewCapability,
+  viewGrade,
+  provenanceOf,
   THRESHOLD_VERSION
 } from './thresholds.mjs';
 import { buildFeatureSeries, legSyncOver, rangeOver, medianOver } from './features.mjs';
 
 export const RULE_ID = 'BR-KICK-004';
 export const RULE_NAME = '蛙泳腿后附加蝶泳腿';
-export const RULE_VERSION = 'V0.1';
+export const RULE_VERSION = 'V0.2';
+
+/** 规则定义表里三条记录的名称带 context 后缀 */
+const RULE_NAME_BY_CONTEXT = {
+  swim: '蛙泳腿后附加蝶泳腿（游程内）',
+  start: '蛙泳腿后附加蝶泳腿（出发窗口）',
+  turn: '蛙泳腿后附加蝶泳腿（转身窗口）'
+};
 
 const CONTEXT_LABEL = { swim: '途中游', start: '出发', turn: '转身' };
 const CONTEXT_ALLOWED = ['swim', 'start', 'turn'];
+const EVENT_TYPES = ['start', 'turn', 'finish'];
 
 const PHASE_ALIASES = {
   entry: 'entry', 入水: 'entry', 入水与前伸: 'entry',
   out: 'out', pull: 'out', push: 'out', catch: 'out', 抱水: 'out', 推水: 'out', 抱水与推水: 'out',
   in: 'in', 收手: 'in', 收腿: 'in', 收手收腿: 'in',
   kick: 'kick', 蹬腿: 'kick', 蹬夹: 'kick', 蹬夹与滑行: 'kick',
-  glide: 'glide', 滑行: 'glide'
+  glide: 'glide', 滑行: 'glide',
+  // 规则定义表 V0.1「阶段枚举登记」新增：事件层水下段（草案，未生效）
+  underwater: 'underwater', 水下段: 'underwater'
 };
 
 function clamp(v, lo, hi) {
@@ -193,8 +204,9 @@ function buildWindows(segments, times, totalFrames, th, warnings) {
   const windows = [];
   const glides = segments.filter(function (s) { return s.phase === 'glide'; });
   const kicks = segments.filter(function (s) { return s.phase === 'kick'; });
+  const underwaters = segments.filter(function (s) { return s.phase === 'underwater'; });
 
-  function pushWindow(startFrame, endFrame, source) {
+  function pushWindow(startFrame, endFrame, source, relation, extra) {
     const a = clamp(startFrame, 0, totalFrames - 1);
     const b = clamp(endFrame, 0, totalFrames - 1);
     if (b <= a) {
@@ -202,7 +214,7 @@ function buildWindows(segments, times, totalFrames, th, warnings) {
       return;
     }
     if (b - a < minFrames) {
-      warnings.push('滑行窗口过短（' + (b - a + 1) + ' 帧），已跳过：来源 ' + source);
+      warnings.push('窗口过短（' + (b - a + 1) + ' 帧），已跳过：来源 ' + source);
       return;
     }
     const kickBefore = kicks.some(function (k) { return k.endFrame <= a + margin; });
@@ -212,10 +224,22 @@ function buildWindows(segments, times, totalFrames, th, warnings) {
       startT: times[a],
       endT: times[b],
       source,
-      relation: kickBefore ? 'after-kick' : 'before-first-kick',
-      hadKickBefore: kickBefore
+      relation: relation || (kickBefore ? 'after-kick' : 'before-first-kick'),
+      hadKickBefore: kickBefore,
+      hasKickAfter: !!(extra && extra.hasKickAfter)
     });
   }
+
+  // 规则卡 2.2：start / turn 的判定单元是「事件窗口」= 入水/离壁 → 第一次蹬夹结束。
+  // 阶段序列里给了 underwater 段就用它；没有则退回蹬夹前的 glide 段（近似，需在告警里说明）。
+  underwaters.forEach(function (u) {
+    const kick = kicks.filter(function (k) { return k.startFrame >= u.startFrame; })[0];
+    const endFrame = kick ? kick.endFrame : u.endFrame;
+    if (!kick) {
+      warnings.push('underwater 段之后未见 kick 段：按规则卡 2.2 应记 na（window_truncated）');
+    }
+    pushWindow(u.startFrame, endFrame, 'phase-underwater', 'event-window', { hasKickAfter: !!kick });
+  });
 
   if (glides.length) {
     glides.forEach(function (g) { pushWindow(g.startFrame, g.endFrame, 'phase-glide'); });
@@ -226,16 +250,23 @@ function buildWindows(segments, times, totalFrames, th, warnings) {
       const endFrame = next ? next.startFrame : totalFrames - 1;
       pushWindow(startFrame, endFrame, 'kick-tail');
     });
-  } else {
-    warnings.push('阶段序列里既没有 glide 也没有 kick，无法定位滑行段');
+  } else if (!underwaters.length) {
+    warnings.push('阶段序列里既没有 glide / kick，也没有 underwater，无法定位判定窗口');
   }
 
-  // 窗口去重（保留更长的）
-  windows.sort(function (x, y) { return x.startFrame - y.startFrame; });
+  // 窗口去重：事件窗（underwater）优先，完全落在事件窗内的 glide 窗被丢弃
+  const events = windows.filter(function (w) { return w.relation === 'event-window'; });
+  const rest = windows.filter(function (w) {
+    if (w.relation === 'event-window') return false;
+    return !events.some(function (e) { return w.startFrame >= e.startFrame && w.endFrame <= e.endFrame; });
+  });
+  const merged = events.concat(rest);
+  merged.sort(function (x, y) { return x.startFrame - y.startFrame; });
+
   const dedup = [];
-  for (const w of windows) {
+  for (const w of merged) {
     const last = dedup[dedup.length - 1];
-    if (last && w.startFrame <= last.endFrame) {
+    if (last && w.startFrame <= last.endFrame && last.relation === w.relation) {
       if (w.endFrame > last.endFrame) {
         last.endFrame = w.endFrame;
         last.endT = times[w.endFrame];
@@ -278,7 +309,7 @@ function overlapRatio(a, b) {
   return minLen > 0 ? inter / minLen : 0;
 }
 
-function detectPulses(series, i0, i1, th, viewTh, cap) {
+function detectPulses(series, i0, i1, th, viewTh, cap, ctx) {
   const vals = series.anklePerpS;
   const validIdx = [];
   for (let i = i0; i <= i1; i++) if (Number.isFinite(vals[i])) validIdx.push(i);
@@ -290,6 +321,10 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
   const pulses = [];
   const rejected = [];
   const maxPulses = P.maxPulsesPerWindow;
+  // 配置表把最短相位拆成 swim / window 两列；规则卡 4.5 当前都记 0.20 s
+  const minPhaseSec = ctx === 'swim'
+    ? th.kick004.swim.minPhaseSec
+    : th.kick004.window.minPhaseSec;
 
   // 基线 = 「腿伸直」帧的踝法向位移中位数。直接用全窗口中位数会被连续打腿带偏
   // （两个脉冲就可能占窗口一半以上）；腿伸直帧才是滑行态的参考位。
@@ -320,8 +355,8 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
     return { pulses: [], rejected: [{ code: 'no-oscillation-peak' }] };
   }
 
-  // 按时间做非极大值抑制：相距小于 0.8×最短脉冲时长的两个峰视为同一次打腿
-  const minSep = Math.max(0.08, P.minDurationSec * 0.8);
+  // 按时间做非极大值抑制：相距小于 0.8×最短相位时长的两个峰视为同一次打腿
+  const minSep = Math.max(0.08, minPhaseSec * 0.8);
   const keptPeaks = [];
   for (const p of peaks) {
     const last = keptPeaks[keptPeaks.length - 1];
@@ -362,10 +397,10 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
       continue;
     }
     if (amp < P.minAnkleTransverseAmp) {
-      rejected.push({ ...base, code: 'amplitude-too-small', amplitude: round(amp, 3) });
+      rejected.push({ ...base, code: 'amplitude-too-small', dk_down_amp: round(amp, 3) });
       continue;
     }
-    if (dur < P.minDurationSec || dur > P.maxDurationSec) {
+    if (dur < minPhaseSec || dur > P.maxDurationSec) {
       rejected.push({ ...base, code: 'duration-out-of-range', duration: round(dur, 3) });
       continue;
     }
@@ -375,8 +410,15 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
       rejected.push({ ...base, code: 'no-knee-angle' });
       continue;
     }
+    // 规则卡 4.2（swim 成立条件）：膝角未回收至 <90°。低于该值更像蛙泳收腿，
+    // 该次相位记 uncertain、不计入 dk_count；start/turn 窗口不设此条件。
+    const kneeMin = minOver(series.kneeAngleS, a, b);
+    if (ctx === 'swim' && kneeMin != null && kneeMin < th.kick004.swim.kneeRecoveryMaxDeg) {
+      rejected.push({ ...base, code: 'knee-recovered', knee_min_deg: round(kneeMin, 1) });
+      continue;
+    }
     if (kneeSwing < P.minKneeAngleSwingDeg) {
-      rejected.push({ ...base, code: 'knee-swing-too-small', kneeSwingDeg: round(kneeSwing, 1) });
+      rejected.push({ ...base, code: 'knee-swing-too-small', knee_angle_swing_deg: round(kneeSwing, 1) });
       continue;
     }
 
@@ -386,7 +428,7 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
       continue;
     }
     if (abduction > P.maxKneeAbduction) {
-      rejected.push({ ...base, code: 'knee-abduction-too-large', kneeAbduction: round(abduction, 3) });
+      rejected.push({ ...base, code: 'knee-abduction-too-large', knee_abduction: round(abduction, 3) });
       continue;
     }
 
@@ -396,7 +438,7 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
       continue;
     }
     if (sync < P.minLegSync) {
-      rejected.push({ ...base, code: 'leg-sync-too-low', legSync: round(sync, 3) });
+      rejected.push({ ...base, code: 'leg-sync-too-low', leg_sync: round(sync, 3) });
       continue;
     }
 
@@ -407,7 +449,7 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
     }
     const axialShare = axialRange / (amp + axialRange + 1e-9);
     if (axialShare > P.maxAxialShare) {
-      rejected.push({ ...base, code: 'axial-dominant', axialShare: round(axialShare, 3) });
+      rejected.push({ ...base, code: 'axial-dominant', axial_share: round(axialShare, 3) });
       continue;
     }
 
@@ -446,12 +488,13 @@ function detectPulses(series, i0, i1, th, viewTh, cap) {
       startTimecode: formatTimecode(series.times[a]),
       peakTimecode: formatTimecode(series.times[p]),
       endTimecode: formatTimecode(series.times[b]),
-      amplitude: round(amp, 3),
+      dk_down_amp: round(amp, 3),
       durationSec: round(dur, 3),
-      kneeAngleSwingDeg: round(kneeSwing, 1),
-      kneeAbduction: round(abduction, 3),
-      legSync: round(sync, 3),
-      axialShare: round(axialShare, 3),
+      knee_min_deg: round(kneeMin, 1),
+      knee_angle_swing_deg: round(kneeSwing, 1),
+      knee_abduction: round(abduction, 3),
+      leg_sync: round(sync, 3),
+      axial_share: round(axialShare, 3),
       validFrameRatio: round(validRatio, 3),
       meanPointScore: round(meanScore, 3),
       confidence: round(conf, 3)
@@ -484,6 +527,64 @@ function windowView(series, i0, i1) {
   return { view: best, distinct: counts.size };
 }
 
+function computeVisibility(validRatio, meanScore, th) {
+  if (validRatio >= th.visibility.clearMinValidRatio && meanScore >= th.visibility.clearMinScore) return 'clear';
+  if (validRatio >= th.visibility.partialMinValidRatio) return 'partial';
+  return 'occluded';
+}
+
+/** 相位输出：帧字段用规则卡 dk_phases[] 的 start/end/peak 口径 */
+function phaseOut(p) {
+  return {
+    start: p.startFrame,
+    end: p.endFrame,
+    peak: p.peakFrame,
+    start_t: round(p.startT, 3),
+    peak_t: round(p.peakT, 3),
+    end_t: round(p.endT, 3),
+    dk_down_amp: p.dk_down_amp,
+    knee_min_deg: p.knee_min_deg,
+    knee_angle_swing_deg: p.knee_angle_swing_deg,
+    knee_abduction: p.knee_abduction,
+    leg_sync: p.leg_sync,
+    axial_share: p.axial_share,
+    confidence: p.confidence
+  };
+}
+
+function thresholdSnapshot(th, ctx) {
+  const used = ctx === 'swim' ? th.kick004.swim : th.kick004.window;
+  const keys = ctx === 'swim'
+    ? ['kick004.swim.kneeRecoveryMaxDeg', 'kick004.swim.minPhaseSec', 'kick004.swim.minViolationCount']
+    : ['kick004.window.minPhaseSec', 'kick004.window.minViolationCount'];
+  const provenance = {};
+  keys.forEach(function (k) { provenance[k] = provenanceOf(k); });
+  ['pulse.minAnkleTransverseAmp', 'pulse.minKneeAngleSwingDeg', 'pulse.maxKneeAbduction',
+    'pulse.minLegSync', 'pulse.maxAxialShare', 'pulse.straightKneeMinDeg', 'pulse.maxDurationSec'
+  ].forEach(function (k) { provenance[k] = provenanceOf(k); });
+  return {
+    version: th._meta.version,
+    label: th._meta.label,
+    calibrated: th._meta.calibrated,
+    configTable: th._meta.configTable,
+    values: {
+      kick004: {
+        kneeRecoveryMaxDeg: ctx === 'swim' ? used.kneeRecoveryMaxDeg : null,
+        minPhaseSec: used.minPhaseSec,
+        minViolationCount: used.minViolationCount
+      },
+      pulse: {
+        minAnkleTransverseAmp: th.pulse.minAnkleTransverseAmp,
+        minKneeAngleSwingDeg: th.pulse.minKneeAngleSwingDeg,
+        maxKneeAbduction: th.pulse.maxKneeAbduction,
+        minLegSync: th.pulse.minLegSync,
+        maxAxialShare: th.pulse.maxAxialShare
+      }
+    },
+    provenance
+  };
+}
+
 function analyzeWindows(series, input, th, warnings) {
   const totalFrames = series.n;
   const segments = normalizeSegments(input.phases, series.times, totalFrames, warnings);
@@ -499,12 +600,17 @@ function analyzeWindows(series, input, th, warnings) {
 
   windows.forEach(function (win, index) {
     const ctx = contextForWindow(win, contextWindows, globalContext);
+    // 规则卡 2.2：start/turn 只覆盖「入水/离壁 → 第一次蹬夹结束」；蹬夹之后的窗口
+    // 回到游程内口径（1 次即成立），否则出发片段后半段会漏判。
+    const ec = (ctx !== 'swim' && win.hadKickBefore) ? 'swim' : ctx;
     const wv = windowView(series, win.startFrame, win.endFrame);
-    const cap = viewCapability(th, wv.view);
+    const graded = viewGrade(th, wv.view, ec);
+    const cap = graded.cap;
+    const grade = graded.grade; // judge / partial / aux / na
     const viewTh = thresholdsForView(th, cap.key);
     const diag = [];
     if (wv.distinct > 1) {
-      warnings.push('滑行窗口 #' + index + ' 内出现多个视角键，按出现最多的 «' + wv.view + '» 处理');
+      warnings.push('窗口 #' + index + ' 内出现多个视角键，按出现最多的 «' + wv.view + '» 处理');
     }
 
     let vCount = 0;
@@ -516,57 +622,83 @@ function analyzeWindows(series, input, th, warnings) {
     }
     const validRatio = vCount / (win.endFrame - win.startFrame + 1);
     const meanScore = sCount ? sSum / sCount : 0;
+    const visibility = computeVisibility(validRatio, meanScore, th);
 
+    let naReason = null;
+    if (win.source === 'phase-underwater' && !win.hasKickAfter) {
+      naReason = 'window_truncated';
+      diag.push({ code: 'window-truncated', detail: 'underwater 窗口内未见第一次蛙泳蹬夹结束帧' });
+    }
     if (validRatio < th.minValidFrameRatio) {
+      naReason = naReason || 'low_conf';
       diag.push({ code: 'low-valid-ratio', detail: '有效帧占比 ' + round(validRatio, 3) + ' 低于下限 ' + th.minValidFrameRatio });
     }
-    if (!cap.supported) {
-      diag.push({ code: 'view-unsupported', detail: cap.note });
+    if (visibility === 'occluded') {
+      naReason = naReason || 'low_conf';
+      diag.push({ code: 'visibility-occluded', detail: 'visibility=occluded（规则卡 7.4 V17：不得有 errors[]）' });
+    }
+    if (grade === 'na') {
+      naReason = naReason || 'low_conf';
+      diag.push({ code: 'view-not-judgeable', detail: cap.note });
     }
 
     let pulses = [];
     let rejected = [];
-    if (!diag.length) {
-      const r = detectPulses(series, win.startFrame, win.endFrame, th, viewTh, cap);
+    if (!naReason && grade !== 'na') {
+      const r = detectPulses(series, win.startFrame, win.endFrame, th, viewTh, cap, ec);
       pulses = r.pulses;
       rejected = r.rejected;
     }
 
-    const allowed = win.hadKickBefore ? 0 : (th.allowedDk[ctx] != null ? th.allowedDk[ctx] : 0);
+    // 规则定义表：swim 阈值 1 次；start/turn 结构值 2 次。
+    const minViolationCount = ec === 'swim'
+      ? th.kick004.swim.minViolationCount
+      : th.kick004.window.minViolationCount;
+    const allowed = Math.max(0, minViolationCount - 1);
     const dkCount = pulses.length;
-    const violated = !diag.length && dkCount > allowed;
+    const triggered = grade === 'judge' && !naReason && dkCount >= minViolationCount;
 
     const winOut = {
       index,
-      startFrame: win.startFrame,
-      endFrame: win.endFrame,
+      window_start: win.startFrame,
+      window_end: win.endFrame,
       startT: round(win.startT, 3),
       endT: round(win.endT, 3),
       timecode: formatTimecode(win.startT) + ' - ' + formatTimecode(win.endT),
       source: win.source,
       relation: win.relation,
-      context: ctx,
-      allowedDk: allowed,
-      dkCount,
+      context: ec,
+      session_context: ctx,
+      judgement_unit: ec === 'swim' ? 'cycle' : 'event',
       view: cap.key,
       viewKnown: cap.known,
+      view_grade: grade,
+      judgeable: grade === 'judge',
+      allowed_dk: allowed,
+      min_violation_count: minViolationCount,
+      dk_count: dkCount,
+      visibility,
+      na_reason: naReason,
       validFrameRatio: round(validRatio, 3),
       meanPointScore: round(meanScore, 3),
-      pulses,
+      dk_phases: pulses.map(phaseOut),
       rejectedCount: rejected.length,
       rejectedSamples: rejected.slice(0, 3),
-      emitted: violated,
+      emitted: triggered,
       diagnostics: diag
     };
     results.push(winOut);
 
-    if (!violated) return;
+    if (!triggered) return;
 
     const counted = pulses;
     const first = counted[0];
     const last = counted[counted.length - 1];
-    const confList = counted.map(function (p) { return p.confidence; });
-    const conf = Math.max.apply(null, confList);
+    const conf = Math.max.apply(null, counted.map(function (p) { return p.confidence; }));
+    const maxAmp = Math.max.apply(null, counted.map(function (p) { return p.dk_down_amp; }));
+
+    const dkPhases = counted.map(phaseOut);
+
     const evidence = counted.slice(0, th.maxEvidenceFrames).map(function (p) {
       return {
         frame: p.peakFrame,
@@ -577,61 +709,68 @@ function analyzeWindows(series, input, th, warnings) {
       };
     });
 
-    const reasonParts = [
-      (CONTEXT_LABEL[ctx] || ctx) + '滑行段（第 ' + first.startFrame + '-' + last.endFrame + ' 帧）检出 ' +
-      dkCount + ' 次蝶泳腿，本 context 允许 ' + allowed + ' 次',
-      '踝相对髋垂直位移峰峰值 ' + Math.max.apply(null, counted.map(function (p) { return p.amplitude; })) + ' 躯干长',
-      '膝角摆幅 ' + Math.max.apply(null, counted.map(function (p) { return p.kneeAngleSwingDeg; })) + '°',
-      '膝外展 ' + Math.min.apply(null, counted.map(function (p) { return p.kneeAbduction; })) + ' 躯干长',
-      '双腿同步性 ' + Math.max.apply(null, counted.map(function (p) { return p.legSync; }))
+    const noteParts = [
+      '疑似：' + (CONTEXT_LABEL[ec] || ec) + '窗口（第 ' + win.startFrame + '-' + win.endFrame + ' 帧）检出 ' +
+      dkCount + ' 次完整下行相位，成立门槛 ' + minViolationCount + ' 次',
+      'dk_down_amp ' + round(maxAmp, 3) + ' 躯干长',
+      '膝角摆幅 ' + Math.max.apply(null, counted.map(function (p) { return p.knee_angle_swing_deg; })) + '°',
+      '膝外展 ' + Math.min.apply(null, counted.map(function (p) { return p.knee_abduction; })) + ' 躯干长',
+      '双腿同步性 ' + Math.max.apply(null, counted.map(function (p) { return p.leg_sync; }))
     ];
+    if (ec === 'swim') {
+      noteParts.push('swim 成立条件：膝角未回收至 <' + th.kick004.swim.kneeRecoveryMaxDeg + '°');
+    }
 
     events.push({
-      ruleId: RULE_ID,
-      ruleName: RULE_NAME,
-      ruleVersion: RULE_VERSION,
-      context: ctx,
-      startFrame: first.startFrame,
-      endFrame: last.endFrame,
+      error_id: RULE_ID,
+      rule_name: RULE_NAME_BY_CONTEXT[ec],
+      rule_version: RULE_VERSION,
+      rule_family: '蹬腿',
+      context: ec,
+      session_context: ctx,
+      judgement_unit: ec === 'swim' ? 'cycle' : 'event',
+      event_type: ec === 'swim' ? null : ec,
+      event_id: null,
+      window_start: win.startFrame,
+      window_end: win.endFrame,
+      frame_start: first.startFrame,
+      frame_end: last.endFrame,
+      peak_frame: first.peakFrame,
       startT: round(first.startT, 3),
       endT: round(last.endT, 3),
+      peakT: round(first.peakT, 3),
       timecode: formatTimecode(first.startT) + ' - ' + formatTimecode(last.endT),
       dk_count: dkCount,
+      dk_phases: dkPhases,
+      dk_down_amp: round(maxAmp, 3),
       allowed_dk: allowed,
+      min_violation_count: minViolationCount,
+      metrics: ['dk_phase_count', 'dk_down_amp'],
+      measured: { dk_phase_count: dkCount, dk_down_amp: round(maxAmp, 3) },
+      metrics_unavailable: [{ name: 'hip_knee_phase', reason: 'D-03 登记中；2D 髋膝相位差本原型未实现' }],
       confidence: round(conf, 3),
       confidenceNote: '启发式打分，未经真实数据校准，不是概率；仅用于排序与人工复核优先级',
       lowConfidence: conf < th.confidence.min,
-      evidenceFrames: evidence.map(function (e) { return e.frame; }),
+      severity: 'info',
+      rule_status: 'draft',
+      can_conclude: false,
+      external: false,
+      visibility,
+      na_reason: null,
+      feet_break_surface: null,
+      dk_after_feet_out: null,
+      unavailable_fields: ['feet_break_surface', 'dk_after_feet_out'],
+      evidence_frames: evidence.map(function (e) { return e.frame; }),
       evidence,
-      reason: reasonParts.join('；'),
+      note: noteParts.join('；'),
       view: cap.key,
-      features: {
-        ankleTransverseAmp: round(Math.max.apply(null, counted.map(function (p) { return p.amplitude; })), 3),
-        kneeAngleSwingDeg: round(Math.max.apply(null, counted.map(function (p) { return p.kneeAngleSwingDeg; })), 1),
-        kneeAbduction: round(Math.min.apply(null, counted.map(function (p) { return p.kneeAbduction; })), 3),
-        legSync: round(Math.max.apply(null, counted.map(function (p) { return p.legSync; })), 3),
-        axialShare: round(counted.reduce(function (a, p) { return a + p.axialShare; }, 0) / counted.length, 3),
-        validFrameRatio: round(validRatio, 3),
-        meanPointScore: round(meanScore, 3)
-      },
       window: {
         index,
-        startFrame: win.startFrame,
-        endFrame: win.endFrame,
+        start: win.startFrame,
+        end: win.endFrame,
         relation: win.relation
       },
-      pulses: counted,
-      thresholds: {
-        version: th._meta.version,
-        status: th._meta.status,
-        label: th._meta.label,
-        calibrated: th._meta.calibrated,
-        pulse: viewTh.pulse,
-        allowedDk: th.allowedDk,
-        minValidFrameRatio: th.minValidFrameRatio,
-        minPointScore: th.minPointScore
-      },
-      thresholdMeta: th._meta,
+      thresholds: thresholdSnapshot(th, ec),
       unverified: th._meta.calibrated !== true
     });
   });
@@ -667,6 +806,16 @@ export function analyzeBRKICK004(input) {
   const resolved = resolveThresholds(input.thresholds);
   const th = resolved.thresholds;
   const warnings = resolved.warnings.slice();
+
+  // 规则卡 4.4 第 7 条：混合泳不判，记 na(im_scope)
+  if (input.stroke && input.stroke !== 'breast' && input.stroke !== 'breaststroke') {
+    return {
+      events: [],
+      windows: [],
+      warnings: warnings.concat(['stroke=' + input.stroke + '：规则卡 4.4 规定混合泳/非蛙泳不判，na_reason=im_scope']),
+      meta: Object.assign(buildMeta(th, input.frames.length, null), { na_reason: 'im_scope' })
+    };
+  }
 
   if (!input.frames.length) {
     return {
@@ -711,19 +860,28 @@ export function analyzeBRKICK004(input) {
 function buildMeta(th, frameCount, series, views) {
   const s = series ? series.stats : null;
   return {
-    ruleId: RULE_ID,
-    ruleName: RULE_NAME,
-    ruleVersion: RULE_VERSION,
-    thresholdVersion: THRESHOLD_VERSION,
-    thresholdStatus: th._meta.status,
-    thresholdLabel: th._meta.label,
+    rule_id: RULE_ID,
+    rule_name: RULE_NAME,
+    rule_family: '蹬腿',
+    rule_version: RULE_VERSION,
+    rule_status: 'draft',
+    can_conclude: false,
+    external: false,
+    judgement_unit: 'cycle | event',
+    context_domain: CONTEXT_ALLOWED,
+    event_type_domain: EVENT_TYPES,
+    threshold_version: THRESHOLD_VERSION,
+    threshold_status: th._meta.status,
+    threshold_label: th._meta.label,
     calibrated: th._meta.calibrated === true,
+    config_table: th._meta.configTable,
     frameCount,
     validFrameCount: s ? s.validCount : 0,
     validFrameRatio: s ? round(s.validRatio, 3) : 0,
     meanPointScore: s ? round(s.meanScore, 3) : 0,
     views: views || [],
-    viewKeysSupported: VIEW_KEYS,
+    view_keys: VIEW_KEYS,
+    view_grades: th.views,
     unverified: th._meta.calibrated !== true
   };
 }

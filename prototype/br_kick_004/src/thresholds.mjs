@@ -1,15 +1,15 @@
 /**
- * BR-KICK-004 阈值表（V0.1）
+ * BR-KICK-004 阈值表（V0.2，对齐规则定义表 V0.1 / 阶段配置表 V0.376-草案）
  *
- * 重要：本表所有数值均为「建议初值、未经真实数据验证」。
- * 它们来自本原型对动作形态的经验拆分，不是规则口径，也不得对外引用。
- * 调用方必须通过 input.thresholds 注入经标定的数值后才能用于真实判定。
- *
- * 参数化范围包含规则语义（每个 context 允许的蝶泳腿次数），便于规则侧调整口径，
- * 而不需要改代码。
+ * 对齐原则（只对齐命名与语义，不改判罚口径）：
+ *   1) 规则卡/配置表已定义的参数，沿用配置表列名语义，集中在 kick004.swim / kick004.window；
+ *   2) 配置表没有对应列、由本原型自拟的检测参数，统一放在 pulse.*，并标注「原型自拟，配置表无对应列」；
+ *   3) 配置表 4 个 BR-KICK-004 新增阈值列当前值均为「未标定」，所以本表默认值全部 calibrated=false；
+ *   4) 配置表缺失/未标定时的回退口径按「阈值字段说明」页：不出判定、记 na(uncalibrated)。
+ *      原型为了可跑通仍给出数值，但每个事件都带 threshold_provenance 与 unverified，不得当作判罚阈值。
  */
 
-export const THRESHOLD_VERSION = 'V0.1';
+export const THRESHOLD_VERSION = 'V0.2';
 
 export const THRESHOLD_META = Object.freeze({
   version: THRESHOLD_VERSION,
@@ -17,105 +17,223 @@ export const THRESHOLD_META = Object.freeze({
   label: '建议初值、未经真实数据验证',
   calibrated: false,
   dataBasis: 'none',
+  configTable: '蛙泳阶段配置表_V0.376_20261228_草案.xlsx',
+  ruleTable: '蛙泳规则定义表_V0.1_20261228_草案.xlsx',
   note:
-    '本表为本原型自拟的经验初值，未用真实比赛/训练数据标定；' +
-    '不得写入规则口径、验收指标或对外材料。所有数值需按视角、机型、人群重新标定。'
+    '配置表 4 个 BR-KICK-004 新增阈值列均为「未标定」；本表数值要么来自规则卡条款的结构门槛，' +
+    '要么是本原型自拟的检测参数（配置表无对应列）。不得写入规则口径、验收指标或对外材料。'
+});
+
+/**
+ * 参数 → 配置表列 / 来源 的对照。configColumn 为 null 表示配置表没有这一列。
+ * 事件与 meta 里会带上对应条目，便于规则侧核对。
+ */
+export const THRESHOLD_PROVENANCE = Object.freeze({
+  'kick004.swim.kneeRecoveryMaxDeg': {
+    configColumn: '阈值_BR-KICK-004_swim_膝角回收上限',
+    unit: '°',
+    source: '规则卡 4.2「膝角未回收至 <90°」',
+    status: 'uncalibrated',
+    direction: '越大越严'
+  },
+  'kick004.swim.minPhaseSec': {
+    configColumn: '阈值_BR-KICK-004_swim_最短相位_秒',
+    unit: 's',
+    source: '规则卡 4.5「单次相位 ≥0.20 s（30 fps 6 帧）」',
+    status: 'uncalibrated',
+    direction: '越大越严'
+  },
+  'kick004.window.minViolationCount': {
+    configColumn: '阈值_BR-KICK-004_window_最少下打次数',
+    unit: '次',
+    source: 'SW 7.1 / 规则卡 4.2 结构值：窗口内 ≥2 次',
+    status: 'uncalibrated',
+    direction: '越小越严'
+  },
+  'kick004.window.minPhaseSec': {
+    configColumn: '阈值_BR-KICK-004_window_最短相位_秒',
+    unit: 's',
+    source: '规则卡 2.3 / 4.5（计数口径与最短相位）',
+    status: 'uncalibrated',
+    direction: '越大越严'
+  },
+  'kick004.swim.minViolationCount': {
+    configColumn: null,
+    unit: '次',
+    source: '规则卡 4.2「蹬夹后 ≥1 次完整下行相位」；结构值，非标定阈值',
+    status: 'structural',
+    direction: '—'
+  },
+  'pulse.maxDurationSec': {
+    configColumn: null,
+    unit: 's',
+    source: '原型自拟，配置表无对应列',
+    status: 'prototype',
+    direction: '—'
+  },
+  'pulse.minAnkleTransverseAmp': {
+    configColumn: null,
+    unit: '躯干长',
+    source: '原型自拟，配置表无对应列；规则卡只认可 dk_count 与膝角回收',
+    status: 'prototype',
+    direction: '越大越严'
+  },
+  'pulse.minKneeAngleSwingDeg': {
+    configColumn: null,
+    unit: '°',
+    source: '原型自拟，配置表无对应列',
+    status: 'prototype',
+    direction: '越大越严'
+  },
+  'pulse.maxKneeAbduction': {
+    configColumn: null,
+    unit: '躯干长',
+    source: '原型自拟，配置表无对应列',
+    status: 'prototype',
+    direction: '越小越严'
+  },
+  'pulse.minLegSync': {
+    configColumn: null,
+    unit: 'ratio',
+    source: '原型自拟，配置表无对应列',
+    status: 'prototype',
+    direction: '越大越严'
+  },
+  'pulse.maxAxialShare': {
+    configColumn: null,
+    unit: 'ratio',
+    source: '原型自拟，配置表无对应列',
+    status: 'prototype',
+    direction: '越小越严'
+  },
+  'pulse.straightKneeMinDeg': {
+    configColumn: null,
+    unit: '°',
+    source: '原型自拟（基线估计用），配置表无对应列',
+    status: 'prototype',
+    direction: '越大越严'
+  },
+  'visibility.clearMinValidRatio': {
+    configColumn: null,
+    unit: 'ratio',
+    source: '原型自拟：映射规则卡 7.3 visibility 枚举，非规则阈值',
+    status: 'prototype',
+    direction: '越大越严'
+  }
 });
 
 export const DEFAULT_THRESHOLDS = {
   _meta: THRESHOLD_META,
 
-  // ---- 输入与数据质量
-  fpsFallback: 30,            // 帧无时间戳时的兜底帧率
-  minPointScore: 0.3,         // 单点置信度下限（低于此值视为缺失）
-  minValidFrameRatio: 0.6,    // 窗口内有效帧占比下限，不足则不出结论
-  maxGapFrames: 6,            // 允许线性插值的最大连续缺帧数（超过则该段不参与）
-  minWindowSec: 0.3,          // 滑行窗口最短时长
-  windowMarginSec: 0.08,      // 窗口起点相对蹬夹结束的后移量，避开蹬夹尾段
-  smoothMedianFrames: 5,      // 中值平滑窗口（帧，奇数）
-  maxEvidenceFrames: 4,       // 事件最多携带的证据峰帧数
+  // ---- 输入与数据质量（原型自拟）
+  fpsFallback: 30,
+  minPointScore: 0.3,
+  minValidFrameRatio: 0.6,
+  maxGapFrames: 6,
+  minWindowSec: 0.3,
+  windowMarginSec: 0.08,
+  smoothMedianFrames: 5,
+  maxEvidenceFrames: 4,
 
-  // ---- 规则语义：各 context 下允许的蝶泳腿次数
-  // 只对「尚未发生本次蛙泳蹬腿」的出发/转身窗口生效；蹬腿之后的滑行段一律为 0。
-  allowedDk: { swim: 0, start: 1, turn: 1 },
+  // ---- 规则卡 / 配置表已定义（config 表列名见 THRESHOLD_PROVENANCE）
+  kick004: {
+    swim: {
+      kneeRecoveryMaxDeg: 90,   // 阈值_BR-KICK-004_swim_膝角回收上限（规则卡 4.2，表内未标定）
+      minPhaseSec: 0.20,        // 阈值_BR-KICK-004_swim_最短相位_秒（规则卡 4.5，表内未标定）
+      minViolationCount: 1      // 结构值：蹬夹后 ≥1 次即成立
+    },
+    window: {
+      minPhaseSec: 0.20,        // 阈值_BR-KICK-004_window_最短相位_秒（表内未标定）
+      minViolationCount: 2      // 阈值_BR-KICK-004_window_最少下打次数（结构值 2，表内未标定）
+    }
+  },
 
-  // ---- 蝶泳腿脉冲判定
+  // ---- 原型自拟检测参数（配置表无对应列）
   pulse: {
-    minDurationSec: 0.18,        // 一次打腿最短时长
-    maxDurationSec: 0.8,         // 一次打腿最长时长
-    minAnkleTransverseAmp: 0.35, // 踝相对髋的体轴法向位移峰峰值（躯干长为 1）
-    minKneeAngleSwingDeg: 18,    // 脉冲内膝角摆幅下限
-    maxKneeAbduction: 0.45,      // 膝外展上限（膝间距在体轴法向的投影 / 躯干长）
-    minLegSync: 0.65,            // 双腿同步性下限（0~1）
-    maxAxialShare: 0.6,          // 踝位移中轴向分量占比上限（蝶泳腿以法向鞭打为主）
-    straightKneeMinDeg: 165,     // 估计基线时视为「腿伸直」的膝角下限
-    maxPulsesPerWindow: 6,       // 单窗口最多计数的脉冲数（防抖上限）
-    overlapIoU: 0.5              // 脉冲去重的时间重叠比例阈值
+    maxDurationSec: 0.8,
+    minAnkleTransverseAmp: 0.35,
+    minKneeAngleSwingDeg: 18,
+    maxKneeAbduction: 0.45,
+    minLegSync: 0.65,
+    maxAxialShare: 0.6,
+    straightKneeMinDeg: 165,
+    maxPulsesPerWindow: 6,
+    overlapIoU: 0.5
   },
 
-  // ---- 置信度
+  // ---- visibility 枚举映射（规则卡 7.3：clear / partial / occluded）
+  visibility: {
+    clearMinValidRatio: 0.9,
+    clearMinScore: 0.8,
+    partialMinValidRatio: 0.6
+  },
+
   confidence: {
-    min: 0.5,               // 低于此值仍出事件，但标记 lowConfidence（留人工复核）
-    viewFactorFloor: 0.3    // 视角因子下限
+    min: 0.5,
+    viewFactorFloor: 0.2
   },
 
-  // ---- 视角能力表：2D 下哪些视角能看见「垂直鞭腿」和「膝外展」
+  /**
+   * 8 视角可判矩阵（rules_views_矩阵变更_V0.376 CSV / 规则卡 3.3）
+   * 等级：judge=● 可判；partial=◐ 部分可判；aux=○ 仅辅助；na=✕ 不可判。
+   * 只有 judge 出事件；partial/aux 只出辅助证据；na 直接跳过并记 na。
+   */
   views: {
     'above-oblique': {
-      supported: true,
-      confidenceFactor: 0.9,
+      grades: { swim: 'aux', start: 'na', turn: 'na' },
+      confidenceFactor: 0.4,
       lateralVisibility: 0.8,
-      transverseVisibility: 1,
-      note: '水上斜侧：法向鞭腿与膝外展均可部分观测'
+      transverseVisibility: 0.9,
+      note: 'V1 水上斜侧：游程内 ○ 仅辅助（折射使踝髋垂直位移失真）；出发/转身 ✕'
     },
     'above-front': {
-      supported: true,
-      confidenceFactor: 0.75,
+      grades: { swim: 'na', start: 'na', turn: 'na' },
+      confidenceFactor: 0.2,
       lateralVisibility: 0.95,
-      transverseVisibility: 0.55,
-      note: '水上正前：垂直振幅沿视线压缩，振幅需单独标定'
+      transverseVisibility: 0.3,
+      note: 'V2 水上正前：✕ 沿视线压缩前后位移'
     },
     'above-back': {
-      supported: true,
-      confidenceFactor: 0.75,
+      grades: { swim: 'partial', start: 'partial', turn: 'partial' },
+      confidenceFactor: 0.55,
       lateralVisibility: 0.95,
-      transverseVisibility: 0.55,
-      note: '水上正后：同正前'
+      transverseVisibility: 0.4,
+      note: 'V3 水上正后：◐ 可数次数，读不出髋主导/膝主导'
     },
     'above-top': {
-      supported: false,
-      confidenceFactor: 0.3,
+      grades: { swim: 'na', start: 'na', turn: 'na' },
+      confidenceFactor: 0.2,
       lateralVisibility: 0.9,
       transverseVisibility: 0.1,
-      note: '水上正顶：打腿方向接近光轴，2D 无法观测垂直鞭腿，不出结论'
+      note: 'V4 水上正顶：✕ 上下相位投影成一个平面'
     },
     'under-oblique': {
-      supported: true,
-      confidenceFactor: 0.8,
-      lateralVisibility: 0.65,
-      transverseVisibility: 0.95,
-      note: '水下斜侧：折射与气泡会放大关键点抖动'
+      grades: { swim: 'judge', start: 'judge', turn: 'judge' },
+      confidenceFactor: 1.0,
+      lateralVisibility: 0.7,
+      transverseVisibility: 1.0,
+      note: 'V5 水下斜侧：● 唯一可作判罚依据的视角'
     },
     'under-front': {
-      supported: true,
-      confidenceFactor: 0.65,
+      grades: { swim: 'na', start: 'na', turn: 'na' },
+      confidenceFactor: 0.2,
       lateralVisibility: 0.85,
-      transverseVisibility: 0.5,
-      note: '水下正前：折射压缩垂直振幅'
+      transverseVisibility: 0.3,
+      note: 'V6 水下正前：✕ 沿视线压缩'
     },
     'under-back': {
-      supported: true,
-      confidenceFactor: 0.65,
+      grades: { swim: 'partial', start: 'partial', turn: 'partial' },
+      confidenceFactor: 0.55,
       lateralVisibility: 0.85,
-      transverseVisibility: 0.5,
-      note: '水下正后：同正前'
+      transverseVisibility: 0.4,
+      note: 'V7 水下正后：◐ 仅辅助计数'
     },
     'under-bottom': {
-      supported: false,
-      confidenceFactor: 0.3,
+      grades: { swim: 'na', start: 'na', turn: 'na' },
+      confidenceFactor: 0.2,
       lateralVisibility: 0.85,
       transverseVisibility: 0.1,
-      note: '水下正底：打腿方向接近光轴，不出结论'
+      note: 'V8 水下正底：✕ 上下相位投影成一个平面'
     }
   },
 
@@ -145,7 +263,6 @@ function deepFreeze(v) {
   return v;
 }
 
-/** 自由格式的子树：不做键名校验 */
 const FREE_FORM = new Set(['viewOverrides']);
 
 function mergeInto(dst, src, path, warnings) {
@@ -201,7 +318,6 @@ export function resolveThresholds(overrides) {
   mergeInto(merged, overrides, 'thresholds', warnings);
 
   const meta = Object.assign({}, THRESHOLD_META, isPlainObject(overrides._meta) ? overrides._meta : {});
-  // 调用方没有显式声明已标定时，永远保留「未验证」标记
   if (overrides._meta == null || overrides._meta.calibrated !== true) {
     meta.calibrated = false;
     meta.status = 'suggested-initial-unverified';
@@ -223,17 +339,34 @@ export function thresholdsForView(thresholds, view) {
   return deepFreeze(merged);
 }
 
-/** 视角能力描述；未知视角给出中性兜底 */
+/** 视角能力描述；未知视角一律按不可判处理（不猜） */
 export function viewCapability(thresholds, view) {
   const cfg = thresholds.views && thresholds.views[view];
   if (cfg) return { key: view, known: true, ...cfg };
   return {
     key: view || 'unknown',
     known: false,
-    supported: true,
-    confidenceFactor: 0.6,
+    grades: { swim: 'na', start: 'na', turn: 'na' },
+    confidenceFactor: 0.2,
     lateralVisibility: 0.5,
     transverseVisibility: 0.5,
-    note: '未登记的视角键，按中性置信度处理'
+    note: '未登记的视角键：规则卡 3.3 无该视角，按不可判处理'
+  };
+}
+
+/** 该 context 下的等级：judge / partial / aux / na */
+export function viewGrade(thresholds, view, context) {
+  const cap = viewCapability(thresholds, view);
+  const g = cap.grades && cap.grades[context];
+  return { cap, grade: g || 'na' };
+}
+
+/** 判断某个参数路径的来源说明 */
+export function provenanceOf(path) {
+  return THRESHOLD_PROVENANCE[path] || {
+    configColumn: null,
+    source: '未登记来源',
+    status: 'unknown',
+    direction: '—'
   };
 }

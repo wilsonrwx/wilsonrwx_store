@@ -4,13 +4,17 @@
  * 本文件只做数据形状转换，不做判定；DEMO 现有结果结构可在 app.js 的
  * `result = { times, boxes, phases:{segments}, ... }` 处对照。
  *
- * 两个必须由上游补的口径（本原型不猜）：
- *   1) 视角键 view：DEMO 的自动判视角结果在 item.autoView（不是 result 的固定字段），
- *      调用方需显式传入 8 视角键之一；传 null 时按「未登记视角」降置信度处理。
- *   2) 蹬夹结束时刻 kickReleaseT：DEMO 的第 4 段是「蹬夹与滑行」，把蹬腿与滑行合在
- *      一起，无法直接当滑行窗口。要么在阶段标注里补 蹬夹结束/滑行起点，要么把该段
- *      拆成 kick + glide 两段；未提供时适配层只映射 kick，本规则会因为没有滑行窗口
- *      而不出结论（并给出告警），不会拿整段蹬夹与滑行当滑行段。
+ * 必须由上游补的口径（本原型不猜）：
+ *   1) 视角键 view：传 `item.autoView.key`。规则卡 3.3 / CSV 矩阵里只有
+ *      `under-oblique` 是 ●，会出事件；`above-oblique` 游程内仅 ○ 辅助（只出计数）；
+ *      `above-back` / `under-back` 是 ◐，也只出辅助计数；其余 ✕ 直接 na。
+ *   2) 蹬夹结束时刻 kickReleaseT / underwater 段：DEMO 第 4 段是「蹬夹与滑行」，
+ *      必须拆成 kick + glide，或补 kickReleaseT / underwater 段，否则没有正确窗口
+ *      （会告警并不出结论，不会拿整段蹬夹当滑行段）。
+ *   3) context：出发/转身区间必须显式给；蹬夹结束后的窗口会自动降级为游程内口径。
+ *
+ * 规则状态：BR-KICK-004 在规则定义表里是 draft（提示级、仅疑似提示、能否对外=否），
+ * 现网白名单 RULE_VIEWS 里没有本规则。接入时只把事件当疑似提示，不得直接判罚。
  */
 
 import { detectBRKICK004, analyzeBRKICK004 } from './br-kick-004.mjs';
@@ -107,29 +111,39 @@ export function analyzeFromDemoResult(result, options) {
 
 /**
  * 事件 → DEMO 现有 hits 形状，便于直接塞进 judgeVideo 的 out.hits。
- * 只做字段搬运，metrics 里的数值仍是启发式特征，不是判罚测量值。
+ * 字段名按规则卡 7.2 errors[] 口径（error_id / frame_start / frame_end / peak_frame / note），
+ * 同时保留 DEMO 现用的 errorId / startT / endT 别名，避免改前端。
  */
 export function toDemoHits(events) {
   return events.map(function (ev) {
-    const peak = ev.pulses && ev.pulses.length ? ev.pulses[0] : null;
+    const phases = ev.dk_phases || [];
+    const first = phases[0] || null;
     return {
-      errorId: ev.ruleId,
-      name: ev.ruleName,
+      errorId: ev.error_id,
+      error_id: ev.error_id,
+      name: ev.rule_name,
       startT: ev.startT,
       endT: ev.endT,
-      peakT: peak ? peak.peakT : ev.startT,
-      peakIdx: ev.evidenceFrames[0],
+      peakT: first ? first.peak_t : ev.startT,
+      peakIdx: ev.peak_frame,
+      frame_start: ev.frame_start,
+      frame_end: ev.frame_end,
+      peak_frame: ev.peak_frame,
       joints: [11, 12, 13, 14, 15, 16],
       metrics: [
-        { key: 'ankleTransverseAmp', value: ev.features.ankleTransverseAmp, unit: 'torso' },
-        { key: 'kneeAngleSwingDeg', value: ev.features.kneeAngleSwingDeg, unit: 'deg' },
-        { key: 'kneeAbduction', value: ev.features.kneeAbduction, unit: 'torso' },
-        { key: 'legSync', value: ev.features.legSync, unit: 'ratio' },
-        { key: 'dk_count', value: ev.dk_count, unit: 'count' }
+        { key: 'dk_phase_count', value: ev.measured.dk_phase_count, unit: 'count' },
+        { key: 'dk_down_amp', value: ev.measured.dk_down_amp, unit: 'torso' },
+        { key: 'knee_angle_swing_deg', value: first ? first.knee_angle_swing_deg : null, unit: 'deg' },
+        { key: 'knee_abduction', value: first ? first.knee_abduction : null, unit: 'torso' },
+        { key: 'leg_sync', value: first ? first.leg_sync : null, unit: 'ratio' }
       ],
-      text: ev.reason,
+      text: ev.note,
       context: ev.context,
+      event_type: ev.event_type,
       dk_count: ev.dk_count,
+      visibility: ev.visibility,
+      na_reason: ev.na_reason,
+      severity: ev.severity,
       confidence: ev.confidence,
       lowConfidence: ev.lowConfidence,
       unverified: ev.unverified

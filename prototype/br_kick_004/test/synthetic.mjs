@@ -56,6 +56,11 @@ function motionAt(t, pulses) {
     if (p.type === 'dk') {
       phi += 34 * w;
       psi += 64 * w;
+    } else if (p.type === 'bk_fold') {
+      // 深屈膝的假蝶泳腿：膝角会降到 <90°，用于验证 swim 的「膝角未回收」条件
+      phi += 35 * w;
+      psi += 135 * w;
+      abd += 0.3 * w;
     } else {
       phi += 22 * w;
       psi += 104 * w;
@@ -173,7 +178,7 @@ export function makeFrames(cfg) {
   return frames;
 }
 
-const DEV = 'above-oblique';
+const DEV = 'under-oblique'; // 规则卡 3.3：BR-KICK-004 只有 V5 水下斜侧可判（●）
 
 function seg(phase, a, b) {
   return { phase, startT: a, endT: b };
@@ -195,7 +200,8 @@ export function caseLegalOnce() {
   const pulses = [{ type: 'dk', t0: 0.65, t1: 1.25 }];
   const input = {
     frames: makeFrames(caseBase({ pulses, seed: 11 })),
-    phases: [seg('entry', 0, 0.45), seg('glide', 0.45, 1.65), seg('kick', 1.65, 2.55), seg('glide', 2.55, 3.96)],
+    // 规则卡 2.2：start 事件窗口 = 入水帧 → 第一次蛙泳蹬夹结束；此处用 underwater 段显式给出
+    phases: [seg('underwater', 0, 1.65), seg('kick', 1.65, 2.55), seg('glide', 2.55, 3.96)],
     context: 'start',
     view: DEV
   };
@@ -284,7 +290,7 @@ export function caseStartTwoDk() {
   ];
   const input = {
     frames: makeFrames(caseBase({ pulses, seed: 77 })),
-    phases: [seg('entry', 0, 0.45), seg('glide', 0.45, 1.75), seg('kick', 1.75, 2.6), seg('glide', 2.6, 3.96)],
+    phases: [seg('underwater', 0, 1.75), seg('kick', 1.75, 2.6), seg('glide', 2.6, 3.96)],
     context: 'start',
     view: DEV
   };
@@ -313,6 +319,26 @@ export function caseSwimSingleDk() {
   };
 }
 
+/** 附加用例：游程内一次「深屈膝」的假相位（膝角 <90°，按规则卡 4.2 不计次） */
+export function caseKneeFolded() {
+  const pulses = [
+    { type: 'br', t0: 0.45, t1: 1.3 },
+    { type: 'bk_fold', t0: 1.6, t1: 2.4 }
+  ];
+  const input = {
+    frames: makeFrames(caseBase({ pulses, seed: 88 })),
+    phases: [seg('entry', 0, 0.4), seg('kick', 0.4, 1.3), seg('glide', 1.3, 3.4), seg('entry', 3.4, 3.96)],
+    context: 'swim',
+    view: DEV
+  };
+  return {
+    id: 'knee-folded',
+    title: '游程内：深屈膝（膝角<90°）的假相位',
+    input,
+    expect: { events: 0, rejectCode: 'knee-recovered', note: '规则卡 4.2：膝角回收至 <90° 不计次' }
+  };
+}
+
 export function buildCases() {
   return [
     caseLegalOnce(),
@@ -320,6 +346,7 @@ export function buildCases() {
     caseNormalKick(),
     caseJitterMissing(),
     caseSwimSingleDk(),
-    caseStartTwoDk()
+    caseStartTwoDk(),
+    caseKneeFolded()
   ];
 }
