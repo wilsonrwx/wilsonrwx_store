@@ -1261,6 +1261,11 @@
   function isDrownRec(rec) {
     return !!(rec && rec.scene === 'drown');
   }
+  /** V0.401：水下时长 / 水面标定 / 超时提醒 / 告警徽标只服务防溺水观察页（scene=drown）。
+   *  培训、裁判辅助等泳姿页面一律不出现该模块；识别链路与判定规则不受影响。 */
+  function waterModuleOn(rec) {
+    return isDrownRec(rec);
+  }
   function entryOf(rec) {
     return isDrownRec(rec) ? 'drown' : strokeOf(rec);
   }
@@ -5005,7 +5010,7 @@
     if (!pgOfficialReady && !pgOfficialLoading && !pgOfficialFailed) {
       board.innerHTML = '<p class="pg-loading">官方教案加载中…</p>';
       pgOfficialLoading = true;
-      fetch('assets/plans/official_breast.json?v=0.400')
+      fetch('assets/plans/official_breast.json?v=0.401')
         .then(function (r) { return r.json(); })
         .then(pgApplyOfficial)
         .catch(function () { pgOfficialFailed = true; })
@@ -12897,6 +12902,17 @@
    *  不使用“上次标定/默认位置”兜底：自动识别不达标就直接判“识别不出水面”。
    *  侧视（水线）与池底（水平面）各自独立：标定、判据、口径互不覆盖。 */
   function openWater(item) {
+    // V0.401：泳姿页面（培训 / 裁判辅助）不挂水下时长模块，直接不计算、不显示
+    if (!waterModuleOn(item)) {
+      endCalib(false);
+      waterPanel.hidden = true;
+      waterMsg.innerHTML = '';
+      waterNote.textContent = '';
+      activeWater = null;
+      alertBadge.on = false;
+      alertBadge.segIdx = -1;
+      return;
+    }
     endCalib(false);
     waterPanel.hidden = false;
     renderViewMode(item);
@@ -13085,7 +13101,8 @@
   }
 
   function renderWaterPanel(item) {
-    if (!item || item.sport) { waterPanel.hidden = true; return; }
+    // V0.401：非防溺水记录不渲染该面板（培训 / 裁判辅助页面不出现）
+    if (!item || item.sport || !waterModuleOn(item)) { waterPanel.hidden = true; return; }
     renderWaterPanelBody(item);
     // 水面标定/机位切换后，已生成的溺水结论同步刷新
     refreshDrownJudge(item);
@@ -13348,6 +13365,8 @@
   function startCalib() {
     var item = findJudgeItem(activeId);
     if (!item || !item.result) return;
+    // V0.401：水面标定只对防溺水记录开放，泳姿页面不进入标定态
+    if (!waterModuleOn(item)) return;
     var mode = currentViewMode(item);
     if (mode === 'bottom') {
       if (!item.result.plane) {
