@@ -1,0 +1,97 @@
+{
+  "tag": "n960",
+  "model": "yolov8n-pose-960.onnx",
+  "imgsz": 960,
+  "draw_kpt_thr": 0.5,
+  "threads": 5,
+  "frames_evaluated": 623,
+  "frames_in_dir": 623,
+  "fps_sampled": 33.0,
+  "wall_seconds": 173.2,
+  "overall": {
+    "frames": 623,
+    "det_rate": 0.679,
+    "draw_rate_proxy": 0.6212,
+    "multi_box_rate": 0.0883,
+    "w_norm_median": 0.21639999747276306,
+    "w_norm_mean": 0.2184,
+    "w_norm_p10": 0.0661,
+    "w_norm_p90": 0.3996,
+    "coverage_vs_body": 0.3864000141620636,
+    "aspect_median": 1.7690000534057617,
+    "abnormal_aspect_rate": 0.1749,
+    "stage_counts": {
+      "normal": 283,
+      "fallback": 256,
+      "fallback+rotated_merge": 69,
+      "rotated_merge": 15
+    },
+    "det_ms_mean": 200.99,
+    "passes_mean": 2.66
+  },
+  "by_segment": {
+    "S1_above": {
+      "frames": 59,
+      "det_rate": 0.678,
+      "draw_rate_proxy": 0.5254,
+      "multi_box_rate": 0.0508,
+      "w_norm_median": 0.08139999955892563,
+      "w_norm_mean": 0.1012,
+      "w_norm_p10": 0.0666,
+      "w_norm_p90": 0.1408,
+      "coverage_vs_body": 0.1453000009059906,
+      "aspect_median": 1.1239999532699585,
+      "abnormal_aspect_rate": 0.3,
+      "stage_counts": {
+        "normal": 21,
+        "fallback": 32,
+        "fallback+rotated_merge": 6
+      },
+      "det_ms_mean": 226.3,
+      "passes_mean": 3.2
+    },
+    "S2_under": {
+      "frames": 490,
+      "det_rate": 0.7102,
+      "draw_rate_proxy": 0.6857,
+      "multi_box_rate": 0.0898,
+      "w_norm_median": 0.22759999334812164,
+      "w_norm_mean": 0.2317,
+      "w_norm_p10": 0.0718,
+      "w_norm_p90": 0.3995,
+      "coverage_vs_body": 0.40630000829696655,
+      "aspect_median": 1.8270000219345093,
+      "abnormal_aspect_rate": 0.1638,
+      "stage_counts": {
+        "normal": 249,
+        "rotated_merge": 14,
+        "fallback+rotated_merge": 49,
+        "fallback": 178
+      },
+      "det_ms_mean": 188.71,
+      "passes_mean": 2.47
+    },
+    "S3_above": {
+      "frames": 74,
+      "det_rate": 0.473,
+      "draw_rate_proxy": 0.2703,
+      "multi_box_rate": 0.1081,
+      "w_norm_median": 0.1469999998807907,
+      "w_norm_mean": 0.2198,
+      "w_norm_p10": 0.0503,
+      "w_norm_p90": 0.4661,
+      "coverage_vs_body": 0.26249998807907104,
+      "aspect_median": 1.2640000581741333,
+      "abnormal_aspect_rate": 0.1429,
+      "stage_counts": {
+        "rotated_merge": 1,
+        "fallback": 46,
+        "normal": 13,
+        "fallback+rotated_merge": 14
+      },
+      "det_ms_mean": 262.12,
+      "passes_mean": 3.5
+    }
+  },
+  "note": "draw_rate_proxy 用检测模型自带 17 点代替 RTMPose-133，为代理口径，不等同线上骨骼绘制率"
+}

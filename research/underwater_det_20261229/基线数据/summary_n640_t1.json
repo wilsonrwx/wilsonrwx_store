@@ -1,0 +1,77 @@
+{
+  "tag": "n640_t1",
+  "model": "yolov8n-pose-640.onnx",
+  "imgsz": 640,
+  "draw_kpt_thr": 0.5,
+  "threads": 1,
+  "frames_evaluated": 80,
+  "frames_in_dir": 80,
+  "fps_sampled": 33.0,
+  "wall_seconds": 21.7,
+  "overall": {
+    "frames": 80,
+    "det_rate": 0.625,
+    "draw_rate_proxy": 0.575,
+    "multi_box_rate": 0.1125,
+    "w_norm_median": 0.11800000071525574,
+    "w_norm_mean": 0.1496,
+    "w_norm_p10": 0.0676,
+    "w_norm_p90": 0.2501,
+    "coverage_vs_body": 0.21060000360012054,
+    "aspect_median": 1.0800000429153442,
+    "abnormal_aspect_rate": 0.38,
+    "stage_counts": {
+      "fallback+rotated_merge": 5,
+      "rotated_merge": 4,
+      "fallback": 48,
+      "normal": 23
+    },
+    "det_ms_mean": 245.58,
+    "passes_mean": 3.11
+  },
+  "by_segment": {
+    "S1_above": {
+      "frames": 59,
+      "det_rate": 0.5085,
+      "draw_rate_proxy": 0.4407,
+      "multi_box_rate": 0.0678,
+      "w_norm_median": 0.07180000096559525,
+      "w_norm_mean": 0.0886,
+      "w_norm_p10": 0.0664,
+      "w_norm_p90": 0.1191,
+      "coverage_vs_body": 0.1282999962568283,
+      "aspect_median": 0.5360000133514404,
+      "abnormal_aspect_rate": 0.6333,
+      "stage_counts": {
+        "fallback+rotated_merge": 3,
+        "rotated_merge": 1,
+        "fallback": 47,
+        "normal": 8
+      },
+      "det_ms_mean": 287.74,
+      "passes_mean": 3.64
+    },
+    "S2_under": {
+      "frames": 21,
+      "det_rate": 0.9524,
+      "draw_rate_proxy": 0.9524,
+      "multi_box_rate": 0.2381,
+      "w_norm_median": 0.24539999663829803,
+      "w_norm_mean": 0.2411,
+      "w_norm_p10": 0.2084,
+      "w_norm_p90": 0.2636,
+      "coverage_vs_body": 0.43810001015663147,
+      "aspect_median": 1.215000033378601,
+      "abnormal_aspect_rate": 0.0,
+      "stage_counts": {
+        "normal": 15,
+        "fallback+rotated_merge": 2,
+        "rotated_merge": 3,
+        "fallback": 1
+      },
+      "det_ms_mean": 127.15,
+      "passes_mean": 1.62
+    }
+  },
+  "note": "draw_rate_proxy 用检测模型自带 17 点代替 RTMPose-133，为代理口径，不等同线上骨骼绘制率"
+}
