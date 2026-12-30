@@ -255,6 +255,11 @@ html, body {
   white-space: nowrap;
 }
 .player-view[hidden] { display: none; }
+/* V0.402：推理后端标识，沿用 player-view 的药丸外形，只换配色区分 GPU / CPU / 降级 */
+.player-backend { cursor: help; font-variant-numeric: tabular-nums; }
+.player-backend.is-gpu { color: #0a6b45; background: #e8f7ef; border-color: #9fd9bd; }
+.player-backend.is-cpu { color: #475569; background: #f1f5f9; border-color: #cbd5e1; }
+.player-backend.is-degraded { color: #9a5b00; background: #fff8ec; border-color: #ffd79a; }
 .stage {
   position: relative;
   width: 100%;

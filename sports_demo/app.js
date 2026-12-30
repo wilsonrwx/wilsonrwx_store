@@ -1458,6 +1458,7 @@
   var ctx = overlay.getContext('2d');
   var playerName = $('playerName');
   var playerViewEl = $('playerView');
+  var playerBackendEl = $('playerBackend');
   var playerHint = $('playerHint');
   var playerRuleNote = $('playerRuleNote');
   var fileInput = $('fileInput');
@@ -1673,14 +1674,71 @@
     });
   }
 
+  // ---------------------------------------------------------------- 推理后端（V0.402）
+  // 默认仍是 WASM（单后端行为确定）；带 ?backend=webgpu 时强制走 WebGPU，并在
+  // “拿到适配器 / 建会话 / 首帧推理”任一步失败时明确降级 + 记录原因，
+  // 不允许出现“标识写 GPU、实际在跑 CPU”。
+  var BACKEND_FORCE = (function () {
+    try {
+      var v = (new URLSearchParams(location.search).get('backend') || '').toLowerCase();
+      if (v === 'webgpu' || v === 'gpu') return 'webgpu';
+      if (v === 'wasm' || v === 'cpu') return 'wasm';
+    } catch (e) { /* noop */ }
+    return '';
+  })();
+  var backendInfo = {
+    requested: BACKEND_FORCE || 'default',  // default / wasm / webgpu
+    actual: 'wasm',                         // 实际在算的后端
+    degraded: false,
+    reason: '',
+    adapter: ''
+  };
+  function backendLabel(actual) { return actual === 'webgpu' ? 'GPU · WebGPU' : 'CPU · WASM'; }
+
+  /** 决定本次识别用哪个后端；强制 WebGPU 时逐项检查，不可用就直接给出原因 */
+  function planBackend() {
+    if (backendInfo.planned) return Promise.resolve(backendInfo);
+    backendInfo.planned = true;
+    if (BACKEND_FORCE !== 'webgpu') return Promise.resolve(backendInfo);
+    function giveUp(reason) {
+      backendInfo.degraded = true;
+      backendInfo.reason = reason;
+      return backendInfo;
+    }
+    if (!navigator.gpu) return Promise.resolve(giveUp('浏览器未提供 WebGPU（navigator.gpu 缺失）'));
+    if (!ort.env || !ort.env.webgpu) return Promise.resolve(giveUp('当前 ort 包不含 WebGPU 执行后端'));
+    return navigator.gpu.requestAdapter().then(function (ad) {
+      if (!ad) return giveUp('没有可用的 GPU 适配器（驱动或显卡不可用）');
+      // 软件适配器（SwiftShader 等）跑出来的数字不代表显卡，按“不可用”处理
+      if (ad.isFallbackAdapter) return giveUp('只有软件适配器（非独立显卡），不作 GPU 计时');
+      var inf = ad.info || {};
+      backendInfo.adapter = [inf.vendor, inf.architecture].filter(Boolean).join(' ').trim();
+      backendInfo.actual = 'webgpu';
+      return backendInfo;
+    }).catch(function (err) {
+      return giveUp('申请 GPU 适配器失败：' + (err && err.message ? err.message : err));
+    });
+  }
+
   /** 统一用 WASM（单线程，不依赖 COOP/COEP）
    *  不再优先 WebGPU：三个模型（检测/整身/手部）同时驻留 GPU，逐帧 run 时 GPU
    *  buffer 回收不及时，在部分机器上跑到几十帧后抛分配失败 / device lost，
-   *  表现为整段识别中途失败。WASM 路径行为确定，与本地验证结果一致。 */
+   *  表现为整段识别中途失败。WASM 路径行为确定，与本地验证结果一致。
+   *  V0.402：仅在 ?backend=webgpu 显式指定时尝试 WebGPU；失败立刻退回 WASM 并写明原因。 */
   function createSession(buf) {
+    var ep = backendInfo.actual === 'webgpu' ? 'webgpu' : 'wasm';
     return ort.InferenceSession.create(buf, {
-      executionProviders: ['wasm'],
+      executionProviders: [ep],
       graphOptimizationLevel: 'all'
+    }).catch(function (err) {
+      if (ep !== 'webgpu') throw err;
+      backendInfo.actual = 'wasm';
+      backendInfo.degraded = true;
+      backendInfo.reason = 'WebGPU 会话创建失败：' + (err && err.message ? err.message : err);
+      return ort.InferenceSession.create(buf, {
+        executionProviders: ['wasm'],
+        graphOptimizationLevel: 'all'
+      });
     });
   }
 
@@ -1711,10 +1769,17 @@
 
     // 静态站点按扩展名推断 MIME，.mjs 会被当成二进制而无法动态 import；
     // 因此 mjs 胶水文件以 .js 扩展名发布，这里显式分别指定胶水与 wasm 的地址。
-    ort.env.wasm.wasmPaths = {
-      mjs: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-loader.js', document.baseURI).href,
-      wasm: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-threaded.wasm', document.baseURI).href
-    };
+    // V0.402：WebGPU 版 ort 包用的是 jsep 编译的 wasm 与对应胶水，两者文件名不同。
+    var jsepBundle = window.__ORT_BUNDLE__ === 'webgpu';
+    ort.env.wasm.wasmPaths = jsepBundle
+      ? {
+        mjs: new URL(ASSET_BASE + 'assets/ort/ort-wasm-jsep-loader.js', document.baseURI).href,
+        wasm: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-threaded.jsep.wasm', document.baseURI).href
+      }
+      : {
+        mjs: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-loader.js', document.baseURI).href,
+        wasm: new URL(ASSET_BASE + 'assets/ort/ort-wasm-simd-threaded.wasm', document.baseURI).href
+      };
     ort.env.wasm.numThreads = (self.crossOriginIsolated && navigator.hardwareConcurrency)
       ? Math.min(4, navigator.hardwareConcurrency) : 1;
     ort.env.wasm.simd = true;
@@ -1730,16 +1795,22 @@
       };
     }
 
-    enginePromise = Promise.all([
-      loadModel(MODEL_DET, tick('det')),
-      loadModel(MODEL_POSE, tick('pose'))
-    ]).then(function (bufs) {
+    enginePromise = planBackend().then(function () {
+      return Promise.all([
+        loadModel(MODEL_DET, tick('det')),
+        loadModel(MODEL_POSE, tick('pose'))
+      ]);
+    }).then(function (bufs) {
       return Promise.all([createSession(bufs[0]), createSession(bufs[1])]);
     }).then(function (sessions) {
       engine = { det: sessions[0], pose: sessions[1] };
       enginePromise = null;
-      console.log('[引擎] wasm 单后端就绪 · threads=' + ort.env.wasm.numThreads +
-        ' · simd=' + ort.env.wasm.simd + ' · coi=' + !!self.crossOriginIsolated);
+      console.log('[引擎] ' + backendLabel(backendInfo.actual) + ' 就绪'
+        + (backendInfo.degraded ? '（已降级：' + backendInfo.reason + '）' : '')
+        + (backendInfo.actual === 'wasm'
+          ? ' · threads=' + ort.env.wasm.numThreads + ' · simd=' + ort.env.wasm.simd
+            + ' · coi=' + !!self.crossOriginIsolated
+          : ' · adapter=' + (backendInfo.adapter || '?')));
       return engine;
     }).catch(function (err) {
       enginePromise = null;
@@ -1835,10 +1906,12 @@
   // ---------------------------------------------------------------- 推理
   /** 返回画面坐标下的全部人体框 [{x,y,w,h}]（NMS 后，按面积从大到小）；无人返回空数组。
    *  V0.2 只出框：保留所有通过阈值的框，不在函数内挑“最大框”。 */
+  var detPerf = { runs: 0, ms: 0 };   // V0.402：检测单次耗时累计（含旋转复核）
   function detectPersons(prep, minScore) {
     var threshold = minScore || DET_SCORE_MIN;
     var input = new ort.Tensor('float32', prep.data, prep.dims);
     var held = null;
+    var tDet = performance.now();
     return engine.det.run({ images: input }).then(function (res) {
       held = res;
       var tensor = res[engine.det.outputNames[0]];
@@ -1892,10 +1965,14 @@
       lastDetCount = out.length;   // 同一画面里的候选人体数（NMS 后）
       return out;
     }).then(function (out) {
+      detPerf.ms += performance.now() - tDet;
+      detPerf.runs += 1;
       disposeTensor(input);
       disposeResult(held);
       return out;
     }, function (err) {
+      detPerf.ms += performance.now() - tDet;
+      detPerf.runs += 1;
       disposeTensor(input);
       disposeResult(held);
       throw err;
@@ -2665,6 +2742,8 @@
       return probeFps(video);
     }).then(function (nativeFps) {
       t0 = performance.now();
+      detPerf.runs = 0;    // V0.402：每次识别单独计时，不跨视频累加
+      detPerf.ms = 0;
       try { video.currentTime = 0; } catch (e) { /* noop */ }
 
       // 自适应逐帧采样：短片按原生帧率跑满（10s@30fps=300 帧、10s@60fps=600 帧），
@@ -2904,7 +2983,18 @@
             poseMs: Math.round(poseMs),
             poseFrames: poseFrames,
             poseSkips: poseSkips,
-            kptPersons: kptPersons
+            kptPersons: kptPersons,
+            // V0.402：后端与单次耗时，供播放器标识与 A/B 对照使用
+            backend: {
+              requested: backendInfo.requested,
+              actual: backendInfo.actual,
+              degraded: backendInfo.degraded,
+              reason: backendInfo.reason,
+              adapter: backendInfo.adapter
+            },
+            detMs: Math.round(detPerf.ms),
+            detRuns: detPerf.runs,
+            poseRuns: kptPersons
           }
         };
         // 蛙泳分段：基于关键点的规则型分段（无骨骼数据时返回 null）
@@ -9836,6 +9926,44 @@
     return findJudgeItem(id) || findBallItem(id);
   }
 
+  /** V0.402：播放器状态区的推理后端标识。
+   *  标注的是“这段结果的识别实际跑在哪条后端上”，来源是入库时记录的 stats.backend；
+   *  强制指定但降级时写出降级原因，旧记录（无后端字段）明确标“未记录”。 */
+  function renderBackendBadge(item) {
+    if (!playerBackendEl) return;
+    var st = item && item.result && item.result.stats;
+    var b = st && st.backend;
+    playerBackendEl.hidden = false;
+    playerBackendEl.classList.remove('is-gpu', 'is-cpu', 'is-degraded');
+    if (!b) {
+      playerBackendEl.classList.add('is-cpu');
+      playerBackendEl.textContent = '后端未记录 · 旧记录';
+      playerBackendEl.title = '该记录在 V0.401 及更早版本生成，没有记录推理后端；重新上传同一条视频即可看到后端标识与单次耗时。';
+      return;
+    }
+    var txt = backendLabel(b.actual);
+    if (b.requested === 'webgpu' && b.actual !== 'webgpu') {
+      playerBackendEl.classList.add('is-degraded');
+      txt += ' · WebGPU 不可用';
+    } else if (b.actual === 'webgpu') {
+      playerBackendEl.classList.add('is-gpu');
+    } else {
+      playerBackendEl.classList.add('is-cpu');
+      if (b.requested === 'wasm') txt += ' · 强制';
+    }
+    if (b.actual === 'webgpu' && b.adapter) txt += ' · ' + b.adapter;
+    playerBackendEl.textContent = txt;
+    var detAvg = st.detRuns ? st.detMs / st.detRuns : 0;
+    var poseAvg = st.poseRuns ? st.poseMs / st.poseRuns : 0;
+    playerBackendEl.title = '识别后端：' + backendLabel(b.actual)
+      + (b.requested !== 'default' ? '（URL 指定 backend=' + b.requested + '）' : '（默认）')
+      + (b.degraded || (b.requested === 'webgpu' && b.actual !== 'webgpu')
+        ? '\n降级原因：' + (b.reason || '未知') : '')
+      + '\n检测单次：' + detAvg.toFixed(0) + ' ms（' + (st.detRuns || 0) + ' 次）'
+      + '\n姿态单次：' + poseAvg.toFixed(0) + ' ms／人（' + (st.poseRuns || 0) + ' 人次）'
+      + '\n端到端：' + (st.msPerFrame || 0) + ' ms／帧 · 共 ' + (item.result.count || 0) + ' 帧';
+  }
+
   function openPlayer(id) {
     var item = findAnyItem(id);
     if (!item || item.status !== 'ready' || !item.result) return;
@@ -9867,6 +9995,7 @@
       (st ? ' · 识别耗时 ' + (st.totalMs / 1000).toFixed(1) + 's' : '') +
       (item.result.boxes ? '' : ' · 旧版记录：无方框数据，重新上传可生成') +
       (item.result.version === 2 ? ' · 旧版记录：无骨骼点，重新上传可生成' : '');
+    renderBackendBadge(item);
     // 球类没有判错规则：只做骨骼识别，结果区固定标注，不伪造判罚
     if (playerRuleNote) {
       playerRuleNote.hidden = !isBall;
@@ -16683,6 +16812,8 @@
       drawErrorBoxes: drawErrorBoxes,
       errorNameOf: errorNameOf,
       openPlayer: openPlayer,
+      backendInfo: backendInfo,
+      planBackend: planBackend,
       renderJudgePanel: renderJudgePanel,
       renderJudgeResult: renderJudgeResult,
       setActive: function (id) { activeId = id; },
