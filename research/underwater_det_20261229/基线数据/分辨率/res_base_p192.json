@@ -1,0 +1,22 @@
+{
+  "tag": "base_p192",
+  "mode": "base",
+  "pose_input": "192",
+  "frames": 623,
+  "box_rate": 0.6404,
+  "w_median": 0.2361,
+  "w_coverage": 0.4216,
+  "abnormal_rate": 0.1779,
+  "pts_mean": 11.03,
+  "skel_rate": 0.4398,
+  "draw_right": 0.2825,
+  "draw_wrong": 98,
+  "fp_frames": 49,
+  "det_ms": 87.8,
+  "pose_ms": 70.9,
+  "det_passes": 2.71,
+  "pose_passes": 1.28,
+  "hands_full": 0.1573,
+  "feet_full": 0.2327,
+  "total_ms": 158.7
+}

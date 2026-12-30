@@ -106,11 +106,15 @@ def merge_boxes(a, b):
 
 
 class Det:
-    def __init__(self, model, imgsz=640, threads=0):
+    def __init__(self, model, imgsz=640, threads=0, spin=True):
         so = ort.SessionOptions()
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         if threads:
             so.intra_op_num_threads = threads
+        # 自旋等待会与同进程的 torch 抢核（实测可把随后的姿态推理拖慢约 10 倍），
+        # 需要同进程交替跑姿态时传 spin=False。默认保持原行为，以免改变已交付的消融口径。
+        so.add_session_config_entry('session.intra_op.allow_spinning',
+                                    '1' if spin else '0')
         self.sess = ort.InferenceSession(model, so, providers=['CPUExecutionProvider'])
         self.inp = self.sess.get_inputs()[0].name
         self.imgsz = imgsz

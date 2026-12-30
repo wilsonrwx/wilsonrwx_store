@@ -1,0 +1,22 @@
+{
+  "tag": "tile1x2_p192",
+  "mode": "tile1x2",
+  "pose_input": "192",
+  "frames": 623,
+  "box_rate": 0.7014,
+  "w_median": 0.1956,
+  "w_coverage": 0.3492,
+  "abnormal_rate": 0.1716,
+  "pts_mean": 5.86,
+  "skel_rate": 0.252,
+  "draw_right": 0.1284,
+  "draw_wrong": 77,
+  "fp_frames": 38,
+  "det_ms": 233.7,
+  "pose_ms": 77.4,
+  "det_passes": 6.8,
+  "pose_passes": 1.4,
+  "hands_full": 0.0498,
+  "feet_full": 0.0979,
+  "total_ms": 311.1
+}

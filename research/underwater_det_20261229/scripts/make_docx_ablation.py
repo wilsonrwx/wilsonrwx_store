@@ -74,6 +74,7 @@ def shade(cell, hex_color):
 def table(doc, header, rows, widths, size=7.8, center=None, hl=()):
     t = doc.add_table(rows=1, cols=len(header))
     t.style = 'Table Grid'
+    t.autofit = False
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:tblHeader'))
     for i, h in enumerate(header):
@@ -100,6 +101,8 @@ def table(doc, header, rows, widths, size=7.8, center=None, hl=()):
         row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
         for i, w in enumerate(widths):
             row.cells[i].width = Cm(w)
+    for i, w in enumerate(widths):          # tblGrid 也要改，否则 LibreOffice/Word 按均分渲染
+        t.columns[i].width = Cm(w)
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 

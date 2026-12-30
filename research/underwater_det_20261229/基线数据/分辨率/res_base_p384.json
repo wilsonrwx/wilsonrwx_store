@@ -1,0 +1,22 @@
+{
+  "tag": "base_p384",
+  "mode": "base",
+  "pose_input": "384",
+  "frames": 623,
+  "box_rate": 0.6404,
+  "w_median": 0.2361,
+  "w_coverage": 0.4216,
+  "abnormal_rate": 0.1779,
+  "pts_mean": 12.97,
+  "skel_rate": 0.5136,
+  "draw_right": 0.3066,
+  "draw_wrong": 129,
+  "fp_frames": 49,
+  "det_ms": 111.6,
+  "pose_ms": 197.6,
+  "det_passes": 2.71,
+  "pose_passes": 1.28,
+  "hands_full": 0.1814,
+  "feet_full": 0.3178,
+  "total_ms": 309.2
+}
