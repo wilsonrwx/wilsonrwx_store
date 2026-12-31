@@ -1,0 +1,72 @@
+{
+  "source": {
+    "width": 3840,
+    "height": 2160,
+    "src_fps": 100.0,
+    "src_frames": 1888,
+    "evaluated": 1888,
+    "wall_s": 952.9,
+    "frames_per_s": 1.981,
+    "mem_peak_mb": 518.6
+  },
+  "check": {
+    "same_index": true,
+    "n33": 623,
+    "n33_run": 623,
+    "state_mismatch": 0,
+    "w_norm_max_diff": 0.0
+  },
+  "stats": [
+    {
+      "tag": "100fps 全帧",
+      "fps": 100.0,
+      "frames": 1888,
+      "box_rate": 0.7304,
+      "skel_rate": 0.5948,
+      "draw_right": 0.3766,
+      "draw_wrong": 412,
+      "right_per_s": 37.66,
+      "det_ms": 239.7,
+      "pose_ms": 144.9,
+      "total_ms": 384.6,
+      "infer_ms_per_s": 38460.0,
+      "flip_rate": 0.2342
+    },
+    {
+      "tag": "50fps 子集",
+      "fps": 50.0,
+      "frames": 944,
+      "box_rate": 0.7278,
+      "skel_rate": 0.5879,
+      "draw_right": 0.3676,
+      "draw_wrong": 208,
+      "right_per_s": 18.38,
+      "det_ms": 241.4,
+      "pose_ms": 144.3,
+      "total_ms": 385.7,
+      "infer_ms_per_s": 19283.0,
+      "flip_rate": 0.28
+    },
+    {
+      "tag": "33fps 子集",
+      "fps": 33.0,
+      "frames": 623,
+      "box_rate": 0.7335,
+      "skel_rate": 0.6051,
+      "draw_right": 0.382,
+      "draw_wrong": 139,
+      "right_per_s": 12.61,
+      "det_ms": 235.8,
+      "pose_ms": 145.5,
+      "total_ms": 381.3,
+      "infer_ms_per_s": 12583.0,
+      "flip_rate": 0.283
+    }
+  ],
+  "best_of_3": {
+    "windows": 629,
+    "win_ok": 294,
+    "win_rate": 0.4674,
+    "right_per_s": 15.42
+  }
+}

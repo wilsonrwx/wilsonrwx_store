@@ -1,0 +1,31 @@
+{
+  "base_p192": {
+    "tag": "base_p192",
+    "mode": "base",
+    "pose": "pose_m_192x256",
+    "frames": 1888,
+    "img_w": 3840,
+    "img_h": 2160,
+    "tile_w": 3840,
+    "det_scale": 0.1667,
+    "body_px_in_net_theory": 358.4,
+    "body_px_in_net_capped": 358.4,
+    "px_per_m_theory": 179.2,
+    "px_per_m_capped": 179.2,
+    "box_rate": 0.7304,
+    "w_median": 0.3413,
+    "w_coverage": 0.6095,
+    "abnormal_rate": 0.2139,
+    "pts_mean": 13.64,
+    "skel_rate": 0.5948,
+    "draw_right": 0.3766,
+    "draw_wrong": 412,
+    "fp_frames": 88,
+    "det_ms": 239.7,
+    "pose_ms": 144.9,
+    "det_passes": 2.63,
+    "hands_full": 0.2903,
+    "feet_full": 0.3114,
+    "total_ms": 384.6
+  }
+}

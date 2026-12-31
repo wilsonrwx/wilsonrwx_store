@@ -25,6 +25,19 @@ python3 uw_tile_eval.py --frames-dir /home/trae/uw_ablation/f720_lossless --out 
 
 模型默认读 `/home/trae/uw_ablation/models`（yolov8n-pose-640.onnx、pose_m_192x256.onnx、pose_l_384x288.onnx 及两份 meta）。
 
+
+## 追加：100 fps 全帧（10 号文）
+
+```bash
+# 原生 100fps 全帧 1888 帧，单组整帧/192（约 16 分钟）
+python3 uw_tile_eval.py --video /home/trae/uw4k4k/uw4k_水下.mp4 --out ./out_100fps         --fps 100 --modes base --poses p192
+
+# 三档对齐分析（50/33fps 由该母集按时间点取子集，并与 out_4k 的 33fps 独立跑逐帧对账）
+python3 ../scripts/fps_analysis.py
+```
+
+产物：`out_100fps/per_frame_base_p192.csv`（1888 行，含 src_index 与 t）、`run_meta.json`（含 wall_s / frames_per_s / mem_peak_mb）。
+
 ## 产物
 
 | 文件 | 内容 |

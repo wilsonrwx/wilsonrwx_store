@@ -17,6 +17,7 @@ import json
 import math
 import os
 import platform
+import resource
 import statistics
 import sys
 import time
@@ -592,6 +593,8 @@ def main():
                    'pose_min_mean': POSE_MIN_MEAN, 'body_w_ratio': BODY_W_RATIO, 'body_m': BODY_M},
         'outliers': sorted(int(i) for i in outliers),
         'wall_s': round(time.perf_counter() - t_start, 1),
+        'frames_per_s': round(len(recs[tags[0]]) / max(1e-6, time.perf_counter() - t_start), 3),
+        'mem_peak_mb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024.0 * 1024.0 if sys.platform == 'darwin' else 1024.0), 1),
     }
     json.dump(meta, open(os.path.join(args.out, 'run_meta.json'), 'w'), ensure_ascii=False,
               indent=2, default=float)
