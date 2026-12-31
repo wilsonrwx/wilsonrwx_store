@@ -76,6 +76,7 @@ def parse_xml(path, img_dir=None):
             cs = [(0.0, 0.0)] * N_KPT
             lab = [None] * N_KPT
             got = 0
+            n_out = 0
             for cp in sk.findall('points'):
                 nm = cp.get('label')
                 raw = (cp.get('points') or '').strip()
@@ -84,9 +85,16 @@ def parse_xml(path, img_dir=None):
                     cs[IDX[nm]] = (float(x), float(y))
                     lab[IDX[nm]] = nm
                     got += 1
+                    # CVAT 的 Outside / Occluded 点：坐标仍在原处，但语义是"没标"。
+                    # 归到框心，让既有的框心口径把它判成不可见（与人工留空同义）。
+                    if cp.get('outside') == '1' or cp.get('occluded') == '1':
+                        if boxes:
+                            b0 = boxes[0]
+                            cs[IDX[nm]] = ((b0['x1'] + b0['x2']) / 2, (b0['y1'] + b0['y2']) / 2)
+                        n_out += 1
             pts.append({'coords': cs, 'labels': lab, 'label': sk.get('label'),
                         'conf_mean': at.get('conf_mean', ''), 'n_vis': at.get('n_vis', ''),
-                        'n_sub': got})
+                        'n_sub': got, 'n_outside': n_out})
         data[name] = {'w': w, 'h': h, 'boxes': boxes, 'pts': pts,
                       'file_exists': (os.path.exists(os.path.join(img_dir, name)) if img_dir else None)}
     return data

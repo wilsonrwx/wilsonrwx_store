@@ -50,12 +50,12 @@ def build():
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(2)
-    set_run(p.add_run('开工必读（100 帧试点包 · 34 点版 V0.03）'), size=16, bold=True, font=HEAD)
+    set_run(p.add_run('开工必读（100 帧试点包 · 34 点版 V0.04）'), size=16, bold=True, font=HEAD)
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(6)
-    set_run(p.add_run('V0.03 · 2027-01-01 · 先看这一页 10 分钟；细节看 docs/06_试点包标注说明_V0.03'),
+    set_run(p.add_run('V0.04 · 2027-01-01 · 先看这一页 10 分钟；细节看 docs/06_试点包标注说明_V0.04'),
             size=9, color=(0x60, 0x60, 0x60))
 
     # 0 定位
@@ -73,8 +73,8 @@ def build():
     set_run(p.add_run('一、先处理这 14 帧（框内几乎没有可用点）'), size=10.0, bold=True, font=HEAD)
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(3)
-    set_run(p.add_run('92 个框里 14 个框内几乎取不到点（n_vis34≤2）。先做完这 14 帧再动其余 78 帧。下表为工程侧预判，你按画面复核：'
-                      '框不在人身上就删，在人身上就重画。'), size=9)
+    set_run(p.add_run('92 个框里 14 个框内几乎取不到点（n_vis34≤2）。先做完这 14 帧再动其余 78 帧。'
+                      '下表为工程侧预判，你按画面复核：框不在人身上就删，在人身上就重画。'), size=9)
     rows = [[FIRST14[i][0], FIRST14[i][1], FIRST14[i + 7][0], FIRST14[i + 7][1]] for i in range(7)]
     t = table(doc, ['帧文件', '建议动作', '帧文件', '建议动作'], rows,
               [2.9, 5.8, 2.9, 6.2], size=6.8)
@@ -104,12 +104,12 @@ def build():
     p.paragraph_format.space_before = Pt(2)
     p.paragraph_format.space_after = Pt(2)
     p.paragraph_format.line_spacing = 1.12
-    set_run(p.add_run('遮挡怎么点（新增）：'), size=9.5, bold=True)
-    set_run(p.add_run('能看到关节轮廓边/皮肤边，或前后帧能对上位置的，照常点；'
-                      '画面里没有任何证据、只能靠左右对称推的，不点、记 missing_idx。'
-                      '禁止对称外推——侧视有身体厚度，两侧髋前后错开，外推会稳定偏移；'
-                      '模型学到猜出来的点，遮挡时就输出看似合理实则错误的点。'
-                      '髋被遮挡时不得用髋做对称判据，改用肩线或膝线。'), size=9)
+    set_run(p.add_run('画骨架 / 遮挡点（务必看）：'), size=8.9, bold=True)
+    set_run(p.add_run('画骨架 = 画一个框（两下），34 个点自动铺进去，再逐点拖到位；'
+                      '遮挡点悬停后按 O 标 Outside（侧栏也可逐点勾），'
+                      '绝不按 Del 删点——删了回读直接报 E_KPT_COUNT。'
+                      '能看到关节轮廓边/皮肤边、或前后帧能对上的，照常点；靠左右对称推的一律不点、标 Outside。'
+                      '禁止对称外推（侧视有厚度、两侧髋前后错开会稳定偏移）；髋被遮时改用肩线或膝线。'), size=8.9)
 
     # 3 计时
     p = doc.add_paragraph()

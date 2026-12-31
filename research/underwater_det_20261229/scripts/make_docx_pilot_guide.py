@@ -17,7 +17,7 @@ from docx.shared import Cm, Pt
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PACK = os.path.join(ROOT, '07_试点包100帧_20261231')
-OUT = os.path.join(PACK, 'docs', '06_试点包标注说明_V0.03_20270101.docx')
+OUT = os.path.join(PACK, 'docs', '06_试点包标注说明_V0.04_20270101.docx')
 BODY, HEAD = '宋体', '微软雅黑'
 
 
@@ -50,7 +50,7 @@ def build():
 
     para(doc, '水下人体框与关键点：试点包标注说明', size=21, bold=True, align='center',
          indent=False, font=HEAD, space_after=6)
-    para(doc, 'V0.03 · 2027-01-01 · 配套 100 帧试点包（34 点版，含遮挡口径） · 照此文档即可独立完成标注', size=10.5,
+    para(doc, 'V0.04 · 2027-01-01 · 配套 100 帧试点包（34 点版，含遮挡与跳点口径） · 照此文档即可独立完成标注', size=10.5,
          align='center', indent=False, color=(0x60, 0x60, 0x60), space_after=14)
     table(doc, ['项目', '内容'], [
         ['文档编号', 'UW-DET-PILOT-001'],
