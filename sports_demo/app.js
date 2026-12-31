@@ -155,6 +155,12 @@
   var MODEL_HAND = ASSET_BASE + 'assets/models/rtmpose-hand5.onnx';
   var MODEL_BYTES = { det: 13484153, pose: 62376212, hand: 55080248 };
 
+  // V0.403：全部视频上传入口统一使用这一处上限（原 200MB → 400MB）。
+  // 覆盖：标准动作库 / 正确动作 / 待判视频 / 犯规动作 / 球类，以及进度比对的
+  // 官方教案视频与学员记录视频。数值只在这里维护，提示文案引用同一组常量。
+  var VIDEO_MAX_MB = 400;
+  var VIDEO_MAX_BYTES = VIDEO_MAX_MB * 1024 * 1024;
+
   // ---------------------------------------------------------------- 状态
   var items = [];          // 视频对象数组（按上传时间倒序）——培训 → 待判视频
   // V0.399：裁判辅助 → 犯规动作 的独立集合。与待判视频只有识别与绘制共用，
@@ -3601,6 +3607,10 @@
   }
 
   function addBallFile(file) {
+    if (file.size > VIDEO_MAX_BYTES) {
+      showBanner('视频超过 ' + VIDEO_MAX_MB + 'MB（当前 ' + Math.round(file.size / 1048576) + 'MB），请压缩后再上传。');
+      return;
+    }
     var isVideo = file.type.indexOf('video') === 0 || /\.(mp4|mov|m4v|webm|ogv)$/i.test(file.name);
     var item = {
       id: uid(),
@@ -4806,7 +4816,7 @@
 
   /* ---------- V0.391：进度比对气泡内视频（独立 IndexedDB，不复用待判 / 溺水视频库） ---------- */
   var PG_MEDIA_DB = 'lifeguard-progress-media';
-  var PG_MEDIA_LIMIT = 200 * 1024 * 1024;
+  // V0.403：单条视频上限改用全站统一常量 VIDEO_MAX_MB（400MB），本处不再单独维护数值。
   var pgMediaDbHandle = null;
   var pgMedia = null;          // key -> 记录（含 blob / thumb）
   var pgMediaLoaded = false;
@@ -4905,7 +4915,7 @@
       '</div></div>' +
       '<label class="pg-field"><span>视频文件</span>' +
       '<input class="pg-input pg-media-file" id="pgMediaFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" /></label>' +
-      '<p class="pg-add-tip" id="pgMediaTip">支持 mp4 / webm / mov，单文件不超过 200MB；缩略图自动取视频首帧。</p>' +
+      '<p class="pg-add-tip" id="pgMediaTip">支持 mp4 / webm / mov，单文件不超过 ' + VIDEO_MAX_MB + 'MB；缩略图自动取视频首帧。</p>' +
       '<div class="pg-modal-actions">' +
       '<button class="btn btn-ghost" type="button" data-pg-media-close>取消</button>' +
       '<button class="btn btn-primary" id="pgMediaSave" type="button">保存视频</button>' +
@@ -4959,7 +4969,7 @@
     document.getElementById('pgMediaFile').value = '';
     var tip = document.getElementById('pgMediaTip');
     tip.classList.remove('is-error');
-    tip.textContent = '支持 mp4 / webm / mov，单文件不超过 200MB；缩略图自动取视频首帧。';
+    tip.textContent = '支持 mp4 / webm / mov，单文件不超过 ' + VIDEO_MAX_MB + 'MB；缩略图自动取视频首帧。';
     pgSetTag(pgMediaCtx.tag);
     document.getElementById('pgMediaModal').hidden = false;
   }
@@ -4982,8 +4992,8 @@
     if (!file) { pgMediaError('请选择视频文件后再保存。'); return; }
     var okType = /^video\//.test(file.type || '') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
     if (!okType) { pgMediaError('只支持 mp4 / webm / mov 视频文件。'); return; }
-    if (file.size > PG_MEDIA_LIMIT) {
-      pgMediaError('文件超过 200MB（当前 ' + Math.round(file.size / 1048576) + 'MB），请压缩后再上传。');
+    if (file.size > VIDEO_MAX_BYTES) {
+      pgMediaError('文件超过 ' + VIDEO_MAX_MB + 'MB（当前 ' + Math.round(file.size / 1048576) + 'MB），请压缩后再上传。');
       return;
     }
     tip.classList.remove('is-error');
@@ -5017,7 +5027,16 @@
         pgCloseMedia();
         renderProgress();
       });
-    }).catch(function () { pgMediaError('视频读取失败，请换一个文件重试。'); });
+    }).catch(function (err) {
+      // V0.403：配额不足与「文件本身读不出来」分开提示，避免把 400MB 写失败说成格式错误
+      var name = err && (err.name || (err.target && err.target.error && err.target.error.name));
+      if (name === 'QuotaExceededError' || (err && err.code === 22)) {
+        pgMediaError('浏览器本地存储空间不足，这条 ' + fmtSize(file.size) +
+          ' 的视频没存下。请先删除进度比对里已有的视频，或在浏览器设置中清理本站数据后重试。');
+        return;
+      }
+      pgMediaError('视频读取失败，请换一个文件重试。');
+    });
   }
   function pgPlayMedia(key) {
     var m = (pgMedia || {})[key];
@@ -16644,6 +16663,10 @@
   });
 
   function addFile(file, kind) {
+    if (file.size > VIDEO_MAX_BYTES) {
+      showBanner('视频超过 ' + VIDEO_MAX_MB + 'MB（当前 ' + Math.round(file.size / 1048576) + 'MB），请压缩后再上传。');
+      return;
+    }
     var isStd = kind === 'std';
     var isVideo = file.type.indexOf('video') === 0 || /\.(mp4|mov|m4v|webm|ogv)$/i.test(file.name);
     var item = {
