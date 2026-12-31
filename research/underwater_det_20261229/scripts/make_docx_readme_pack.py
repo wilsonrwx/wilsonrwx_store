@@ -40,7 +40,7 @@ def build():
     doc = Document()
     s = doc.sections[0]
     s.page_width, s.page_height = Cm(21.0), Cm(29.7)
-    s.top_margin, s.bottom_margin = Cm(0.9), Cm(0.7)
+    s.top_margin, s.bottom_margin = Cm(0.85), Cm(0.5)
     s.left_margin, s.right_margin = Cm(1.6), Cm(1.6)
     st = doc.styles['Normal']
     st.font.name = BODY
@@ -50,12 +50,12 @@ def build():
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(2)
-    set_run(p.add_run('开工必读（100 帧试点包 · 34 点版 V0.04）'), size=16, bold=True, font=HEAD)
+    set_run(p.add_run('开工必读（100 帧试点包 · 34 点版 V0.05）'), size=16, bold=True, font=HEAD)
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(6)
-    set_run(p.add_run('V0.04 · 2027-01-01 · 先看这一页 10 分钟；细节看 docs/06_试点包标注说明_V0.04'),
+    set_run(p.add_run('V0.05 · 2027-01-01 · 先看这一页 10 分钟；细节看 docs/06_试点包标注说明_V0.05'),
             size=9, color=(0x60, 0x60, 0x60))
 
     # 0 定位
@@ -77,7 +77,7 @@ def build():
                       '下表为工程侧预判，你按画面复核：框不在人身上就删，在人身上就重画。'), size=9)
     rows = [[FIRST14[i][0], FIRST14[i][1], FIRST14[i + 7][0], FIRST14[i + 7][1]] for i in range(7)]
     t = table(doc, ['帧文件', '建议动作', '帧文件', '建议动作'], rows,
-              [2.9, 5.8, 2.9, 6.2], size=6.8)
+              [2.9, 5.8, 2.9, 6.2], size=6.6)
     caption(doc, '表 1 首批 14 帧。"删框"= 删掉这个错框；若画面里确实有泳者，必须另外补一个框并把 34 点标上。')
 
     # 2 三条硬规则
@@ -88,7 +88,7 @@ def build():
     rules = [
         ('规则 1｜框住"整条人"，不是框住一块肉。', '框要含头含脚、贴住可见轮廓。本轮有一批框把头顶或腿切掉了，必须改大——判罚要算关节角度，切了头等于没标。'),
         ('规则 2｜34 个点按顺序落位，看不见就删，不许挪。', '顺序固定（中文）：1左眼 2右眼 3鼻子 4左耳 5右耳 6左嘴角 7右嘴角 8上嘴唇 9下嘴唇 10左肩膀 11右肩膀 12左手肘 13右手肘 14左手腕 15右手腕 16左拇指尖 17右拇指尖 18左中指尖 19右中指尖 20左小指尖 21右小指尖 22肚脐眼 23左髋 24右髋 25左膝盖 26右膝盖 27左脚腕 28右脚腕 29左脚跟 30右脚跟 31左脚拇指尖 32右脚拇指尖 33左脚小指尖 34右脚小指尖。'
-         '左右一律按运动员自身视角，不按画面左右。看不见/糊掉就删掉那个点，绝不"大概放一个"；'
+         '左右一律按运动员自身视角，不按画面左右。看不见/糊掉就留空（不点或标 Outside），绝不"大概放一个"；'
          '删掉的点导出后落在框心，校验脚本认得，不算错。'),
         ('规则 3｜文件名与帧数一个字都不能动。', '不许改名、不许换图、不许增删帧，少一帧校验直接报 E_IMG_NO_ANNOT。标签名用英文 snake_case'
          '（person / pose34 + 34 个子标签），中文对照见说明文档表 2-2。'),
@@ -105,10 +105,11 @@ def build():
     p.paragraph_format.space_after = Pt(2)
     p.paragraph_format.line_spacing = 1.12
     set_run(p.add_run('画骨架 / 遮挡点（务必看）：'), size=8.9, bold=True)
-    set_run(p.add_run('画骨架 = 画一个框（两下），34 个点自动铺进去，再逐点拖到位；'
+    set_run(p.add_run('画骨架=画一个框（两下），34 点自动铺进去再逐点拖；'
                       '遮挡点悬停后按 O 标 Outside（侧栏也可逐点勾），'
                       '绝不按 Del 删点——删了回读直接报 E_KPT_COUNT。'
-                      '能看到关节轮廓边/皮肤边、或前后帧能对上的，照常点；靠左右对称推的一律不点、标 Outside。'
+                      '能看到关节轮廓边/皮肤边、或前后帧能对上的，照常点；靠左右对称推的一律留空（不点或标 Outside）。'
+                      '缺失数系统自动算（34 − n_vis），missing_idx 也由系统填，两个都别动。'
                       '禁止对称外推（侧视有厚度、两侧髋前后错开会稳定偏移）；髋被遮时改用肩线或膝线。'), size=8.9)
 
     # 3 计时
