@@ -1,0 +1,50 @@
+{
+  "strict": {
+    "n_error": 0,
+    "errors": [],
+    "n_images": 100,
+    "labels": {
+      "person": {
+        "type": "rectangle",
+        "attrs": [
+          "conf",
+          "priority"
+        ],
+        "n_subs": 0
+      },
+      "pose34": {
+        "type": "points",
+        "attrs": [
+          "conf_mean",
+          "n_vis",
+          "missing_idx"
+        ],
+        "n_subs": 0
+      }
+    },
+    "n_box": 92,
+    "n_skeleton": 0,
+    "n_points_flat": 92
+  },
+  "datumaro": {
+    "ok": true,
+    "counts": {
+      "items": 100,
+      "bbox": 92,
+      "points_obj": 92,
+      "skeleton": 0,
+      "n_points_set": {
+        "34": 92
+      },
+      "attrs": {
+        "conf": 92,
+        "priority": 92,
+        "occluded": 184,
+        "conf_mean": 92,
+        "n_vis": 92,
+        "missing_idx": 92
+      }
+    }
+  },
+  "figures": []
+}

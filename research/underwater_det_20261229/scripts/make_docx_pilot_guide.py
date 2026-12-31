@@ -17,7 +17,7 @@ from docx.shared import Cm, Pt
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PACK = os.path.join(ROOT, '07_试点包100帧_20261231')
-OUT = os.path.join(PACK, 'docs', '06_试点包标注说明_V0.01_20261231.docx')
+OUT = os.path.join(PACK, 'docs', '06_试点包标注说明_V0.02_20270101.docx')
 BODY, HEAD = '宋体', '微软雅黑'
 
 
@@ -50,7 +50,7 @@ def build():
 
     para(doc, '水下人体框与关键点：试点包标注说明', size=21, bold=True, align='center',
          indent=False, font=HEAD, space_after=6)
-    para(doc, 'V0.01 · 2026-12-31 · 配套 100 帧试点包 · 照此文档即可独立完成标注', size=10.5,
+    para(doc, 'V0.02 · 2027-01-01 · 配套 100 帧试点包（34 点版） · 照此文档即可独立完成标注', size=10.5,
          align='center', indent=False, color=(0x60, 0x60, 0x60), space_after=14)
     table(doc, ['项目', '内容'], [
         ['文档编号', 'UW-DET-PILOT-001'],
@@ -88,13 +88,13 @@ def build():
           [[dist[i][0], dist[i][1], stt[i][0], stt[i][1]] for i in range(4)] +
           [[dist[4][0], dist[4][1], '', ''], [dist[5][0], dist[5][1], '', '']],
           [5.4, 2.2, 6.2, 2.2], size=8.6, center=[1, 3])
-    caption(doc, f'表 1 抽样分布。可见点均值 {stat["n_vis23_mean"]:.1f} 个/帧；'
+    caption(doc, f'表 1 抽样分布。可见点均值 {stat["n_vis34_mean"]:.1f} 个/帧；'
                  f'预标注自评：{ok_cnt} 帧框点都可用、{bad_cnt} 帧必须复核、{empty_cnt} 帧空标注待确认。')
 
     h2(doc, '1.3 包内有什么')
     table(doc, ['路径', '内容', '用途'], [
         ['frames/', '100 张原始帧（UW-P001…UW-P100_fNNNNN.jpg）', '导入 CVAT；文件名里带源帧号，可回溯'],
-        ['preannot/pilot_cvat.xml', 'CVAT 1.1 格式预标注（框 + 23 点 + 属性）', '直接上传到 task'],
+        ['preannot/pilot_cvat.xml', 'CVAT 1.1 格式预标注（框 + skeleton 34 点 + 属性）', '直接上传到 task'],
         ['preannot/pilot_kpts133.csv', '133 点逐点坐标/置信度/可见性', '复核排序、后期训练用'],
         ['preannot/pilot_boxes.csv', '框坐标/分数/长宽比', '快速筛异常框'],
         ['preannot/pilot_index.csv', '每帧的分层档位、可见点数、优先级', '安排复核顺序'],
@@ -108,18 +108,24 @@ def build():
     para(doc, '每帧每个可见人体一个矩形框，框住"头到趾尖/指尖"的全部可见部分。'
               '属性里带了两个只读字段：conf（模型置信度）、priority（high/normal）——'
               'priority=high 的帧是模型自己都没把握的，请优先看。')
-    h2(doc, '2.2 关键点（pose23）')
-    para(doc, '23 个点 = COCO-17（鼻/双眼/双耳/双肩/双肘/双腕/双髋/双膝/双踝）+ 足部 6 点（双足跟/双大趾/双小趾）。'
-              '必须按固定顺序，23 个点一个都不能删——顺序错位等于把一个点标成了另一个点，'
-              '下游算肘角膝角会直接错。顺序：鼻、左眼、右眼、左耳、右耳、左肩、右肩、左肘、右肘、左腕、右腕、'
-              '左髋、右髋、左膝、右膝、左踝、右踝、左足跟、右足跟、左大趾、右大趾、左小趾、右小趾。')
-    para(doc, '为什么只标 23 点而不是模型输出的 133 点：133 点里 68 个是面部、42 个是手部。'
-              '面部对判罚没有增量（头是否出水用鼻/耳就够），手部本轮不进必标集；'
-              '按 02 号清单 K-03/K-04，这两块是选标。133 点的全部坐标与置信度都在副表里，没有丢。')
-    h2(doc, '2.3 帧级副表（不放进 CVAT）')
-    para(doc, 'CVAT 的 points 形状只能给整组点一个 occluded 标记，装不下"第 7 个点看不见"。'
-              '所以约定：可见性记在副表 pilot_kpts133.csv 的 visible 列（0/1），CVAT 里只保证 23 个点的位置。'
-              '交标时副表跟着 CVAT 导出一起交，校验脚本会读它。')
+    h2(doc, '2.2 关键点（pose34，34 个）')
+    para(doc, '34 个点，顺序与名称由用户定稿，不得改名、不得调序。左右一律按运动员自身视角判定，'
+              '不按画面左右——水下机位有仰拍和俯拍，画面左右会翻。')
+    table(doc, ['序号', '标签名（英文）', '中文'], [['1', 'left_eye', '左眼'], ['2', 'right_eye', '右眼'], ['3', 'nose', '鼻子'], ['4', 'left_ear', '左耳'], ['5', 'right_ear', '右耳'], ['6', 'left_mouth_corner', '左嘴角'], ['7', 'right_mouth_corner', '右嘴角'], ['8', 'upper_lip', '上嘴唇'], ['9', 'lower_lip', '下嘴唇'], ['10', 'left_shoulder', '左肩膀'], ['11', 'right_shoulder', '右肩膀'], ['12', 'left_elbow', '左手肘'], ['13', 'right_elbow', '右手肘'], ['14', 'left_wrist', '左手腕'], ['15', 'right_wrist', '右手腕'], ['16', 'left_thumb_tip', '左拇指尖'], ['17', 'right_thumb_tip', '右拇指尖'], ['18', 'left_middle_finger_tip', '左中指尖'], ['19', 'right_middle_finger_tip', '右中指尖'], ['20', 'left_pinky_tip', '左小指尖'], ['21', 'right_pinky_tip', '右小指尖'], ['22', 'navel', '肚脐眼'], ['23', 'left_hip', '左髋'], ['24', 'right_hip', '右髋'], ['25', 'left_knee', '左膝盖'], ['26', 'right_knee', '右膝盖'], ['27', 'left_ankle', '左脚腕'], ['28', 'right_ankle', '右脚腕'], ['29', 'left_heel', '左脚跟'], ['30', 'right_heel', '右脚跟'], ['31', 'left_big_toe_tip', '左脚拇指尖'], ['32', 'right_big_toe_tip', '右脚拇指尖'], ['33', 'left_small_toe_tip', '左脚小指尖'], ['34', 'right_small_toe_tip', '右脚小指尖']],
+          [1.4, 8.2, 6.4], size=8.2, center=[0])
+    caption(doc, '表 2-2 34 点定义。CVAT 里标签名就是英文这一列，中文只在本表做对照。')
+    para(doc, '为什么是这 34 个而不是别的：比旧版 23 点多出 11 个，分布在三处——'
+              '面部 5 个（左右嘴角、上下嘴唇），手部 6 个（左右拇指尖/中指尖/小指尖），躯干 1 个（肚脐），'
+              '同时把旧的"足部 6 点"改成更明确的"足跟 + 大趾尖 + 小趾尖"。'
+              '嘴角与嘴唇是"头出水/换气"判定的直接依据，手部三点是划水对称性的依据，'
+              '肚脐是躯干中轴，用来算身体滚转角比髋部两点稳。')
+    h2(doc, '2.3 看不见的点怎么处理')
+    para(doc, 'CVAT 无法表达"这一组里第 7 个点是空的"。所以约定：看不见的点、以及模型带不出的点'
+              '（例如肚脐，133 点里没有这个部位），一律落在框心 2% 半径内；导出后由脚本按"是否落在框心"'
+              '判定为不可见，不计入 n_vis。你不需要为它们找位置，也不许凭猜挪到别处。')
+    para(doc, '预标注里 navel 一定是空点（133 无此点），这是设计如此，不是漏标。'
+              '但只要你判断这帧的躯干可见，就必须人工把肚脐点上——校验脚本会对"可见点≥18 但肚脐仍为空"报 '
+              'W_NAVEL_MISSING。')
 
     h1(doc, '3 边界怎么判：六种吵架高发场景')
     table(doc, ['场景', '怎么判', '框怎么画', '点怎么处理'], [
@@ -135,7 +141,7 @@ def build():
         ['水面把身体切成上下两段', '只标一个整体框，不要上下各画一个（现网竖条框多由此产生）',
          '一个框跨水面', '按可见段标，被水面遮挡的点置 0'],
         ['画面里有多人（含岸上/邻道）', '全部可见人体都要标；主角用固定 track 提示，其余照标',
-         '每人一个框', '只标主角的 23 点，其他人不标点'],
+         '每人一个框', '只标主角的 34 点，其他人不标点'],
     ], [3.4, 5.6, 3.8, 3.6], size=8.0)
     caption(doc, '表 2 边界判定。拿不准时一律"标出来 + 标不可见"，不要"删掉不标"——删了就无法在质检里发现。')
 
@@ -157,10 +163,10 @@ def build():
                 '连"大致在哪"都判断不了，按不可见处理。这条线就是"人眼能不能指出这个关节"。')
     bullet(doc, '一帧可见点 <6 个时，骨架画不出来，按 02 清单记整帧 ignore，不要硬凑。')
     bullet(doc, '左右不要标反。水下斜侧最容易左右颠倒，判据：以泳者自身左右为准，不以画面左右为准。')
-    bullet(doc, '23 个点相对框要有合理分布：若所有点都挤在框内 12% 的范围里，校验脚本会直接判错（E_KPT_CLUSTER）。')
+    bullet(doc, '34 个点相对框要有合理分布：若所有点都挤在框内 12% 的范围里，校验脚本会直接判错（E_KPT_CLUSTER）。')
 
     h1(doc, '6 常见错误：本包里就能找到的例子')
-    zero_vis = [r['frame'] for r in idx if r['has_box'] == '1' and int(r['n_vis23']) == 0][:2]
+    zero_vis = [r['frame'] for r in idx if r['has_box'] == '1' and int(r['n_vis34']) == 0][:2]
     rows = [
         ['框在空水上（误检）', zero_vis or ['（本包无）'],
          '框里根本没有该标的人——这不是"框小了"，而是整帧该改成空标注；看 reports/preview_*.png 有例图'],
@@ -168,7 +174,7 @@ def build():
         ['框偏小 / 只框躯干', ex(rep, 'W_BOX_SMALL', 2) or ['（需 --ref 对比才触发）'],
          '框宽不到预标注的 85%，脚或头被漏在外；你交的框用 --ref 跑一遍就会报出来'],
         ['点落在框外', ex(rep, 'E_KPT_OUT', 2), '常见于脚尖、指尖：点标了但框没跟上去'],
-        ['点挤成一团', ex(rep, 'E_KPT_CLUSTER', 2), '23 点全堆在躯干，等于没标'],
+        ['点挤成一团', ex(rep, 'E_KPT_CLUSTER', 2), '34 点全堆在躯干，等于没标'],
         ['可见点太少', ex(rep, 'W_KPT_FEW', 2), '骨架画不出，应整帧 ignore 而不是硬凑'],
         ['空标注帧：确认无人', ex(rep, 'W_EMPTY_FRAME', 2),
          '模型没出框的帧：要么确认"确实无人"留空，要么补框；不许随便框一个'],
@@ -185,7 +191,7 @@ def build():
               '在 Actions 里 Upload annotation，选 "CVAT 1.1"，上传 preannot/pilot_cvat.xml。'
               '属性名对不上会导入失败，这是唯一容易卡住的地方。')
     para(doc, '第二步：按 priority 复核。先筛 priority=high 的帧（模型自己没把握的），'
-              '再从 pilot_index.csv 里按 n_vis23 升序排，可见点最少的先做——那是信息量最大的难例。')
+              '再从 pilot_index.csv 里按 n_vis34 升序排，可见点最少的先做——那是信息量最大的难例。')
     para(doc, '第三步：逐帧改。框：拉外缘到指尖趾尖；点：把框心那堆"待定"点拖到正确位置或确认不可见。')
     para(doc, '第四步：交标前自检。导出 CVAT 1.1 XML，然后跑：')
     para(doc, 'python3 tools/check_annotations.py --xml 你的标注.xml --frames frames --ref preannot/pilot_cvat.xml',
@@ -210,7 +216,7 @@ def build():
     bullet(doc, '原片确为 4K（已核对）；若改用 4K 源，本包的"看不清"尺度要重定，抽样也要重做。')
     bullet(doc, '面部 68 点 / 手部 42 点是否进入下一轮必标集（本轮按 02 清单不标）。')
     bullet(doc, '多人帧的"主角 track"由谁指定：本包暂按最大框当主角，需规则侧确认口径。')
-    bullet(doc, 'CVAT 版本若 ≥2.4，可改用 skeleton 标签直接承载 23 点与逐点可见性，届时可取消副表约定。')
+    bullet(doc, '本版已改用 skeleton 标签承载 34 点（逐点独立子标签），不再依赖副表传可见性；副表 pilot_kpts34.csv 退为追溯用（记录每个点取自 133 的哪个索引）。')
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     doc.save(OUT)

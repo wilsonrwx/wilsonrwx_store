@@ -69,10 +69,10 @@ def main():
         p = pre.get(f, {})
         rows.append({'frame': f, 'sec': sec, 'act': (r.get('动作') or '').strip(),
                      'n_edit': int(r.get('改动点数') or 0), 'rework': int(r.get('返工') or 0),
-                     'n_vis': p.get('n_vis23', ''), 'priority': p.get('priority', ''),
-                     'bin': ('0' if p.get('n_vis23') == '0' else
-                             ('1-5' if p.get('n_vis23', '').isdigit() and int(p['n_vis23']) <= 5 else
-                              ('6-11' if p.get('n_vis23', '').isdigit() and int(p['n_vis23']) <= 11 else '12+')))
+                     'n_vis': p.get('n_vis34', ''), 'priority': p.get('priority', ''),
+                     'bin': ('0' if p.get('n_vis34') == '0' else
+                             ('1-5' if p.get('n_vis34', '').isdigit() and int(p['n_vis34']) <= 5 else
+                              ('6-11' if p.get('n_vis34', '').isdigit() and int(p['n_vis34']) <= 11 else '12+')))
                      if p else ''})
 
     if not rows:

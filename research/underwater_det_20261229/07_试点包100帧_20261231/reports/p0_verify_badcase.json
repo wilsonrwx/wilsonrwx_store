@@ -1,0 +1,49 @@
+{
+  "strict": {
+    "n_error": 0,
+    "errors": [],
+    "n_images": 100,
+    "labels": {
+      "person": {
+        "type": "rectangle",
+        "attrs": [
+          "conf",
+          "priority"
+        ],
+        "n_subs": 0
+      },
+      "pose34": {
+        "type": "skeleton",
+        "attrs": [
+          "conf_mean",
+          "n_vis",
+          "missing_idx"
+        ],
+        "n_subs": 34
+      }
+    },
+    "n_box": 92,
+    "n_skeleton": 92,
+    "n_points_flat": 0
+  },
+  "datumaro": {
+    "ok": true,
+    "counts": {
+      "items": 100,
+      "bbox": 92,
+      "points_obj": 3128,
+      "skeleton": 0,
+      "n_points_set": {
+        "1": 3128
+      },
+      "attrs": {
+        "conf": 92,
+        "priority": 92,
+        "occluded": 3220
+      }
+    }
+  },
+  "figures": [
+    "p0_overlay_UW-P001_f00062.png"
+  ]
+}

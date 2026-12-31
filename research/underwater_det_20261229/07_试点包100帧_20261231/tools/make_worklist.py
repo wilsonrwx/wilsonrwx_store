@@ -19,10 +19,10 @@ def main():
     ap.add_argument('--index', required=True)
     a = ap.parse_args()
     rows = list(csv.DictReader(open(a.index, encoding='utf-8-sig')))
-    rows.sort(key=lambda r: (ORDER.get(r['priority'], 9), int(r['n_vis23']), int(r['src_frame'])))
+    rows.sort(key=lambda r: (ORDER.get(r['priority'], 9), int(r['n_vis34']), int(r['src_frame'])))
     print('序号\t帧文件\t优先级\t可见点\t框宽\t预标注自评\t建议动作')
     for i, r in enumerate(rows, 1):
-        nv = int(r['n_vis23'])
+        nv = int(r['n_vis34'])
         if r['has_box'] == '0':
             act = '判定是否真无人'
         elif nv == 0:

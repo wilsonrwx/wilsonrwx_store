@@ -13,7 +13,7 @@
     convert_report.json  计数、丢弃原因、重叠核查结果
 
 YOLO-pose 每行：cls cx cy w h  x1 y1 v1  x2 y2 v2 ... （23 组，全部 /W,/H 归一化）
-  v=2 可见；v=1 在画内但被遮挡/不可辨；v=0 不可见（坐标写 0 0）
+  v=2 可见；v=1 在画内但被遮挡/不可辨；v=0 不可见（坐标写 0 0，含 133 带不出的 navel）
   约定：预标注把不可见点导出到框心 2% 内，转换时视为 v=0。
 
 关键：时间分块划分 + 评测集排除
@@ -38,10 +38,18 @@ from collections import Counter, defaultdict
 W_H = (1280, 720)          # 兜底画幅，XML 里每帧自带 width/height 时以 XML 为准
 EXCLUDE_R = 0.02           # 与框心重合的判定半径（按框宽比例），与 check_annotations.py 一致
 FPS33 = 100.0 / 3          # 本包抽帧帧率，用于把评测集时间戳换算成 fNNNNN
-FLIP_IDX = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15, 18, 17, 20, 19, 22, 21]
-KPT23 = ['nose', 'eyeL', 'eyeR', 'earL', 'earR', 'shoL', 'shoR', 'elbL', 'elbR', 'wriL', 'wriR',
-         'hipL', 'hipR', 'kneL', 'kneR', 'ankL', 'ankR', 'halluxL', 'halluxR', 'kneeL2', 'kneeR2',
-         'bigtoeL', 'bigtoeR']
+# 34 点左右镜像（左↔右），中线点自配对；与 data.yaml 的 flip_idx 一致
+FLIP_IDX = [1, 0, 2, 4, 3, 6, 5, 7, 8, 10, 9, 12, 11, 14, 13, 16, 15, 18, 17,
+            20, 19, 21, 23, 22, 25, 24, 27, 26, 29, 28, 31, 30, 33, 32]
+KPT34 = ['left_eye', 'right_eye', 'nose', 'left_ear', 'right_ear', 'left_mouth_corner',
+         'right_mouth_corner', 'upper_lip', 'lower_lip', 'left_shoulder', 'right_shoulder',
+         'left_elbow', 'right_elbow', 'left_wrist', 'right_wrist', 'left_thumb_tip',
+         'right_thumb_tip', 'left_middle_finger_tip', 'right_middle_finger_tip',
+         'left_pinky_tip', 'right_pinky_tip', 'navel', 'left_hip', 'right_hip', 'left_knee',
+         'right_knee', 'left_ankle', 'right_ankle', 'left_heel', 'right_heel',
+         'left_big_toe_tip', 'right_big_toe_tip', 'left_small_toe_tip', 'right_small_toe_tip']
+N_KPT = len(KPT34)
+IDX = {n: i for i, n in enumerate(KPT34)}
 
 
 def src_index(name):
@@ -66,6 +74,15 @@ def parse(xml_path):
             raw = (p.get('points') or '').strip()
             cs = [tuple(map(float, s.split(','))) for s in raw.split(';')] if raw else []
             pts.append({'coords': cs, 'label': p.get('label')})
+        for sk in im.findall('skeleton'):
+            cs = [(0.0, 0.0)] * N_KPT
+            for cp in sk.findall('points'):
+                nm = cp.get('label')
+                raw = (cp.get('points') or '').strip()
+                if nm in IDX and raw:
+                    x, y = raw.split(',')[:2]
+                    cs[IDX[nm]] = (float(x), float(y))
+            pts.append({'coords': cs, 'label': sk.get('label')})
         out.append({'name': im.get('name'), 'W': W, 'H': H, 'boxes': boxes, 'pts': pts})
     return out
 
@@ -219,10 +236,10 @@ def main():
         f.write('# 由 cvat_to_yolo_pose.py 生成，勿手改\n')
         f.write(f'path: {os.path.abspath(a.out)}\n')
         f.write('train: images/train\nval: images/val\n')
-        f.write('kpt_shape: [23, 3]\n')
+        f.write(f'kpt_shape: [{N_KPT}, 3]\n')
         f.write('flip_idx: ' + json.dumps(FLIP_IDX) + '\n')
         f.write('names:\n  0: person\n')
-        f.write('# 关键点顺序（23）：' + ', '.join(f'{i}:{k}' for i, k in enumerate(KPT23)) + '\n')
+        f.write(f'# 关键点顺序（{N_KPT}）：' + ', '.join(f'{i}:{k}' for i, k in enumerate(KPT34)) + '\n')
 
     with open(os.path.join(a.out, 'split_manifest.csv'), 'w', newline='', encoding='utf-8-sig') as f:
         wr = csv.DictWriter(f, fieldnames=['frame', 'split', 'reason'])

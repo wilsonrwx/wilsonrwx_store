@@ -1,0 +1,1092 @@
+<?xml version="1.0" encoding="utf-8"?>
+<annotations>
+  <version>1.1</version>
+  <meta>
+    <task>
+      <id></id>
+      <name>annotations</name>
+      <size>100</size>
+      <mode>annotation</mode>
+      <overlap></overlap>
+      <start_frame>0</start_frame>
+      <stop_frame>100</stop_frame>
+      <frame_filter></frame_filter>
+      <z_order>True</z_order>
+      <labels>
+        <label>
+          <name>person</name>
+          <attributes>
+            <attribute>
+              <name>conf</name>
+              <mutable>True</mutable>
+              <input_type>text</input_type>
+              <default_value></default_value>
+              <values></values>
+            </attribute>
+            <attribute>
+              <name>priority</name>
+              <mutable>True</mutable>
+              <input_type>text</input_type>
+              <default_value></default_value>
+              <values></values>
+            </attribute>
+          </attributes>
+        </label>
+        <label>
+          <name>pose34</name>
+          <attributes>
+            <attribute>
+              <name>missing_idx</name>
+              <mutable>True</mutable>
+              <input_type>text</input_type>
+              <default_value></default_value>
+              <values></values>
+            </attribute>
+            <attribute>
+              <name>n_vis</name>
+              <mutable>True</mutable>
+              <input_type>text</input_type>
+              <default_value></default_value>
+              <values></values>
+            </attribute>
+            <attribute>
+              <name>conf_mean</name>
+              <mutable>True</mutable>
+              <input_type>text</input_type>
+              <default_value></default_value>
+              <values></values>
+            </attribute>
+          </attributes>
+        </label>
+      </labels>
+    </task>
+  </meta>
+  <image id="0" name="UW-P001_f00062.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="179.20" ytl="105.60" xbr="446.00" ybr="296.90" z_order="0">
+      <attribute name="conf">0.6827</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20;312.60,201.20" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="1" name="UW-P002_f00069.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="733.70" ytl="239.80" xbr="1065.40" ybr="609.20" z_order="0">
+      <attribute name="conf">0.7767</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="796.90,291.70;788.30,293.90;791.50,301.40;815.30,290.10;795.30,295.50;802.90,306.80;795.30,307.90;795.90,306.80;798.60,309.00;846.10,331.10;838.50,341.40;899.60,424.50;822.90,420.20;899.60,424.50;776.40,432.10;787.70,339.20;750.00,435.30;899.60,424.50;745.10,439.60;899.60,424.50;748.90,443.90;899.60,424.50;927.60,468.20;890.90,463.90;908.70,589.70;804.50,463.40;1026.90,572.40;842.80,571.30;1037.70,569.20;854.20,577.80;1050.10,594.00;806.70,591.80;1051.70,588.10;809.40,586.40" z_order="0">
+      <attribute name="conf_mean">0.4958</attribute>
+      <attribute name="n_vis">29</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="2" name="UW-P003_f00073.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="695.10" ytl="292.00" xbr="1014.20" ybr="577.40" z_order="0">
+      <attribute name="conf">0.7054</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="830.30,351.60;815.70,352.60;824.50,359.40;842.70,346.40;802.20,344.80;833.40,365.10;822.00,365.10;828.20,364.60;829.20,368.70;863.00,350.00;792.90,358.40;854.70,434.70;771.00,399.90;854.70,434.70;725.90,405.60;717.00,399.40;708.20,400.40;705.60,406.70;704.60,405.60;715.50,412.90;707.70,411.80;854.70,434.70;891.00,450.30;848.40,445.10;867.10,553.10;773.60,446.10;967.90,549.00;807.90,540.70;979.30,542.70;819.40,544.80;996.50,567.70;790.30,559.40;999.60,560.90;784.00,555.20" z_order="0">
+      <attribute name="conf_mean">0.4569</attribute>
+      <attribute name="n_vis">31</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="3" name="UW-P004_f00079.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="656.50" ytl="308.20" xbr="966.50" ybr="535.10" z_order="0">
+      <attribute name="conf">0.4186</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="749.90,224.80;740.80,224.80;740.80,233.40;776.20,228.30;749.90,233.40;749.90,242.00;741.80,242.00;741.80,241.00;743.80,244.00;790.80,287.30;757.00,302.60;785.80,359.60;734.30,363.60;709.60,362.10;689.90,358.10;690.40,346.90;677.80,342.90;673.80,355.00;669.70,351.00;679.80,366.60;669.70,360.60;811.50,421.60;853.90,413.60;819.10,411.50;823.60,520.50;740.90,423.10;928.10,514.50;810.00,502.40;937.20,508.90;821.60,502.40;951.30,532.10;811.50,421.60;954.30,527.10;788.30,521.50" z_order="0">
+      <attribute name="conf_mean">0.5059</attribute>
+      <attribute name="n_vis">32</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="4" name="UW-P005_f00084.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="654.90" ytl="296.60" xbr="984.80" ybr="544.40" z_order="0">
+      <attribute name="conf">0.8494</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="755.80,320.60;748.50,322.70;749.50,324.30;773.60,303.30;819.80,420.50;759.20,323.20;752.30,326.50;819.80,420.50;754.90,325.50;785.40,304.50;769.90,312.60;762.90,345.40;819.80,420.50;720.00,355.60;708.20,353.40;695.20,347.00;692.10,344.80;690.50,356.70;684.10,349.70;701.20,364.80;690.50,359.40;819.80,420.50;868.10,406.60;837.00,408.20;836.40,510.70;753.20,431.30;939.00,505.30;819.80,420.50;949.70,497.80;819.80,420.50;968.00,527.90;819.80,420.50;970.10,521.50;819.80,420.50" z_order="0">
+      <attribute name="conf_mean">0.4719</attribute>
+      <attribute name="n_vis">26</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="5" name="UW-P006_f00090.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="627.30" ytl="293.80" xbr="978.50" ybr="536.70" z_order="0">
+      <attribute name="conf">0.8168</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="742.40,315.80;737.80,315.80;736.60,323.20;761.80,312.30;750.40,312.30;744.60,328.90;740.10,328.90;739.50,327.20;740.10,330.10;776.10,325.50;757.20,325.50;802.90,415.20;709.20,347.80;654.30,350.10;655.50,353.50;636.60,346.10;633.20,347.20;622.30,347.80;620.60,348.90;629.70,355.80;625.70,352.30;802.90,415.20;859.60,410.70;823.50,410.70;837.30,504.40;748.10,426.70;938.40,497.60;802.90,415.20;947.60,491.80;802.90,415.20;966.50,523.90;802.90,415.20;968.70,515.80;802.90,415.20" z_order="0">
+      <attribute name="conf_mean">0.5336</attribute>
+      <attribute name="n_vis">28</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="6" name="UW-P007_f00094.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="601.40" ytl="298.30" xbr="995.00" ybr="535.00" z_order="0">
+      <attribute name="conf">0.5358</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="746.20,318.60;743.70,321.10;739.20,325.00;765.50,314.70;763.50,318.60;750.10,327.60;743.70,326.30;745.00,325.00;743.70,327.60;770.60,318.60;770.60,320.50;714.90,333.40;798.20,416.60;653.40,352.60;798.20,416.60;629.00,359.00;634.20,354.50;612.40,357.10;611.10,353.20;621.30,359.60;623.20,355.10;798.20,416.60;870.50,403.20;831.50,403.80;862.20,504.40;762.30,434.60;949.30,490.90;841.10,495.40;959.60,482.00;858.40,483.90;988.40,522.30;798.20,416.60;989.70,510.80;841.10,515.30" z_order="0">
+      <attribute name="conf_mean">0.5272</attribute>
+      <attribute name="n_vis">30</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="7" name="UW-P008_f00098.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="262.70" ytl="192.20" xbr="526.80" ybr="429.30" z_order="0">
+      <attribute name="conf">0.4948</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80;394.80,310.80" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="8" name="UW-P009_f00102.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="342.20" ytl="209.90" xbr="531.00" ybr="426.20" z_order="0">
+      <attribute name="conf">0.4687</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10;436.60,318.10" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="9" name="UW-P010_f00105.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="712.90" ytl="289.70" xbr="1043.80" ybr="526.20" z_order="0">
+      <attribute name="conf">0.7537</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="755.50,314.80;745.80,317.50;746.90,323.40;777.10,309.40;878.30,408.00;755.50,325.00;751.80,327.20;750.20,326.10;751.20,328.20;802.40,320.70;799.20,327.20;735.60,325.00;878.30,408.00;672.00,327.20;878.30,408.00;672.10,330.40;878.30,408.00;672.10,331.50;878.30,408.00;672.10,334.70;878.30,408.00;878.30,408.00;911.80,390.20;879.40,397.20;898.80,499.50;797.00,438.10;1000.60,480.10;878.30,408.00;1013.00,473.10;878.30,408.00;1041.00,503.80;878.30,408.00;1041.00,495.20;878.30,408.00" z_order="0">
+      <attribute name="conf_mean">0.5343</attribute>
+      <attribute name="n_vis">23</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="10" name="UW-P011_f00108.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="705.70" ytl="286.70" xbr="1068.60" ybr="522.90" z_order="0">
+      <attribute name="conf">0.7299</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="749.60,311.40;744.20,313.80;745.40,320.90;766.70,305.50;753.70,313.20;758.40,323.20;754.30,324.40;753.10,323.20;755.50,326.20;792.10,317.90;793.30,320.90;729.50,320.90;887.10,404.80;660.90,326.20;887.10,404.80;660.90,322.10;887.10,404.80;660.90,322.10;887.10,404.80;660.90,328.60;887.10,404.80;887.10,404.80;917.30,379.40;888.40,386.50;914.40,488.60;806.90,437.80;1010.10,470.90;887.10,404.80;1023.70,460.30;887.10,404.80;1052.00,501.60;887.10,404.80;1053.20,491.60;887.10,404.80" z_order="0">
+      <attribute name="conf_mean">0.5274</attribute>
+      <attribute name="n_vis">24</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="11" name="UW-P012_f00112.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="744.20" ytl="297.40" xbr="1065.90" ybr="511.60" z_order="0">
+      <attribute name="conf">0.6158</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="753.60,324.30;905.10,404.50;905.10,404.50;768.40,314.90;905.10,404.50;758.40,328.60;757.90,331.20;751.10,330.70;759.50,332.20;905.10,404.50;905.10,404.50;905.10,404.50;905.10,404.50;764.20,298.70;905.10,404.50;742.70,300.80;905.10,404.50;739.10,302.90;905.10,404.50;744.80,301.30;905.10,404.50;905.10,404.50;910.30,360.50;885.70,368.90;919.20,466.30;815.00,427.00;1016.60,442.20;900.30,455.80;1030.70,433.30;914.50,439.00;1052.70,473.60;892.50,484.60;1052.70,463.10;889.90,484.60" z_order="0">
+      <attribute name="conf_mean">0.3919</attribute>
+      <attribute name="n_vis">22</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="12" name="UW-P013_f00116.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="828.60" ytl="306.30" xbr="1068.80" ybr="470.80" z_order="0">
+      <attribute name="conf">0.4262</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;905.30,188.40;896.30,188.40;898.70,188.40;898.30,188.40;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;948.70,388.60;920.20,340.50;948.70,388.60;924.90,438.20;838.90,426.10;1026.60,413.60;948.70,388.60;948.70,388.60;948.70,388.60;1064.50,442.50;948.70,388.60;1064.50,431.20;948.70,388.60" z_order="0">
+      <attribute name="conf_mean">0.3735</attribute>
+      <attribute name="n_vis">10</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="13" name="UW-P014_f00119.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="173.40" ytl="269.40" xbr="418.50" ybr="426.60" z_order="0">
+      <attribute name="conf">0.7806</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00;295.90,348.00" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="14" name="UW-P015_f00123.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="868.30" ytl="282.80" xbr="1130.10" ybr="436.10" z_order="0">
+      <attribute name="conf">0.6843</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;999.20,359.50;925.40,328.80;903.30,341.60;982.90,408.00;999.20,359.50;1070.70,368.80;999.20,359.50;1078.80,363.70;999.20,359.50;1113.30,401.20;999.20,359.50;1112.90,391.00;999.20,359.50" z_order="0">
+      <attribute name="conf_mean">0.4464</attribute>
+      <attribute name="n_vis">7</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="15" name="UW-P016_f00130.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="863.70" ytl="281.70" xbr="1168.90" ybr="414.80" z_order="0">
+      <attribute name="conf">0.5331</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="1016.30,348.20;1016.30,348.20;826.10,326.40;1016.30,348.20;1016.30,348.20;826.10,329.30;1016.30,348.20;1016.30,348.20;1016.30,348.20;1016.30,348.20;902.10,315.00;1016.30,348.20;1016.30,348.20;1016.30,348.20;1016.30,348.20;1016.30,348.20;1016.30,348.20;891.50,309.30;1016.30,348.20;1016.30,348.20;1016.30,348.20;1016.30,348.20;910.50,336.80;914.50,346.70;1015.80,373.60;1017.80,370.60;1123.10,361.60;1016.30,348.20;1135.00,357.20;1016.30,348.20;1154.40,378.50;1159.30,372.10;1155.40,371.10;1154.40,376.00" z_order="0">
+      <attribute name="conf_mean">0.3872</attribute>
+      <attribute name="n_vis">14</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="16" name="UW-P017_f00134.jpg" width="1280" height="720">
+  </image>
+  <image id="17" name="UW-P018_f00137.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="63.70" ytl="313.80" xbr="662.70" ybr="455.10" z_order="0">
+      <attribute name="conf">0.3939</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;680.00,337.70;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50;363.20,384.50" z_order="0">
+      <attribute name="conf_mean">0.3119</attribute>
+      <attribute name="n_vis">1</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="18" name="UW-P019_f00142.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="107.60" ytl="313.10" xbr="605.00" ybr="446.90" z_order="0">
+      <attribute name="conf">0.4628</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00;356.30,380.00" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="19" name="UW-P020_f00145.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="804.30" ytl="288.20" xbr="1127.40" ybr="424.00" z_order="0">
+      <attribute name="conf">0.39</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;837.00,333.50;965.90,356.10;794.90,285.10;764.50,293.50;788.60,302.50;764.50,301.90;764.50,322.50;764.50,323.00;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;965.90,356.10;1108.90,357.70;1108.90,354.00;1106.80,350.30;1105.80,360.30" z_order="0">
+      <attribute name="conf_mean">0.3727</attribute>
+      <attribute name="n_vis">11</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="20" name="UW-P021_f00156.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="851.20" ytl="301.40" xbr="1143.00" ybr="462.20" z_order="0">
+      <attribute name="conf">0.5037</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="924.10,356.70;915.90,361.00;927.30,366.20;877.90,351.00;896.00,353.40;997.10,381.80;997.10,381.80;997.10,381.80;997.10,381.80;997.10,381.80;898.40,352.40;997.10,381.80;997.10,381.80;997.10,381.80;997.10,381.80;963.90,379.50;997.10,381.80;997.10,381.80;971.00,381.80;970.60,382.80;997.10,381.80;997.10,381.80;997.10,381.80;997.10,381.80;997.10,381.80;997.10,381.80;1119.70,402.70;1123.50,401.80;1131.60,397.00;1129.60,395.10;1135.40,423.60;1140.60,415.50;1139.20,416.50;1138.20,414.10" z_order="0">
+      <attribute name="conf_mean">0.3754</attribute>
+      <attribute name="n_vis">17</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="21" name="UW-P022_f00161.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="836.70" ytl="307.80" xbr="1176.80" ybr="508.10" z_order="0">
+      <attribute name="conf">0.4762</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="860.60,353.70;870.60,346.00;859.00,360.40;861.20,352.60;879.50,337.60;867.30,367.00;882.70,367.60;1006.80,408.00;1006.80,408.00;879.50,358.70;897.70,348.80;1006.80,408.00;1006.80,408.00;1003.50,432.30;1006.80,408.00;1014.50,464.40;1012.30,460.60;1011.20,471.10;1013.40,473.30;1007.30,461.10;1016.20,463.30;1006.80,408.00;1006.80,408.00;1006.80,408.00;1006.80,408.00;1006.80,408.00;1136.90,454.50;1140.20,452.30;1147.40,449.50;1150.70,452.80;1159.60,498.80;1165.10,491.60;1168.40,491.60;1166.80,485.50" z_order="0">
+      <attribute name="conf_mean">0.4</attribute>
+      <attribute name="n_vis">24</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="22" name="UW-P023_f00165.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="1145.20" ytl="214.80" xbr="1236.40" ybr="474.00" z_order="0">
+      <attribute name="conf">0.487</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="1194.70,226.10;1186.70,226.10;1187.70,232.80;1197.20,228.60;1192.10,228.60;1194.30,236.20;1187.40,236.60;1190.50,235.30;1190.50,236.90;1206.70,255.20;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1190.80,344.40;1200.30,331.80;1175.30,331.20;1194.30,392.20;1195.90,392.90;1200.30,450.80;1198.80,447.60;1204.10,459.00;1201.30,455.20;1173.10,459.30;1171.90,457.10;1176.00,460.00;1169.60,453.90" z_order="0">
+      <attribute name="conf_mean">0.4107</attribute>
+      <attribute name="n_vis">22</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="23" name="UW-P024_f00174.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="822.30" ytl="316.60" xbr="1150.90" ybr="401.30" z_order="0">
+      <attribute name="conf">0.2362</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;1150.30,393.20;1140.70,397.50;1160.90,405.00;1159.40,403.30;1148.60,403.90;1154.00,401.20;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;986.60,359.00;1151.90,400.60;1158.30,394.20;1147.60,392.60;1150.20,398.50" z_order="0">
+      <attribute name="conf_mean">0.4562</attribute>
+      <attribute name="n_vis">10</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="24" name="UW-P025_f00178.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="1236.20" ytl="166.00" xbr="1280.00" ybr="495.20" z_order="0">
+      <attribute name="conf">0.402</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="1258.10,330.60;1258.10,330.60;1258.10,330.60;1273.70,174.20;1276.60,174.10;1258.10,330.60;1258.10,330.60;1258.10,330.60;1258.10,330.60;1270.10,208.40;1270.20,210.40;1260.90,268.60;1258.10,330.60;1258.10,330.60;1258.10,330.60;1258.10,330.60;1257.30,234.50;1258.10,330.60;1258.10,330.60;1258.10,330.60;1258.10,330.60;1258.10,330.60;1266.50,331.30;1268.50,330.90;1270.90,408.50;1272.10,408.10;1271.30,475.20;1271.70,476.00;1268.10,480.80;1269.30,482.40;1273.70,477.20;1275.40,483.20;1262.90,478.80;1262.90,484.40" z_order="0">
+      <attribute name="conf_mean">0.4387</attribute>
+      <attribute name="n_vis">18</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="25" name="UW-P026_f00181.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="803.40" ytl="312.10" xbr="1135.70" ybr="420.70" z_order="0">
+      <attribute name="conf">0.2705</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;827.90,350.70;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;969.50,366.40;1122.60,423.80;1125.30,417.80;1123.20,419.40;1119.40,422.10" z_order="0">
+      <attribute name="conf_mean">0.3751</attribute>
+      <attribute name="n_vis">5</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="26" name="UW-P027_f00184.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="790.10" ytl="311.80" xbr="1123.50" ybr="432.60" z_order="0">
+      <attribute name="conf">0.6126</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;956.80,372.20;1103.80,427.60;956.80,372.20;1107.10,424.30;1103.30,427.00" z_order="0">
+      <attribute name="conf_mean">0.3348</attribute>
+      <attribute name="n_vis">3</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="27" name="UW-P028_f00194.jpg" width="1280" height="720">
+  </image>
+  <image id="28" name="UW-P029_f00199.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="285.00" ytl="291.20" xbr="647.10" ybr="440.40" z_order="0">
+      <attribute name="conf">0.2601</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;549.20,295.70;466.10,365.80;546.70,306.90;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80;466.10,365.80" z_order="0">
+      <attribute name="conf_mean">0.3036</attribute>
+      <attribute name="n_vis">2</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="29" name="UW-P030_f00204.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="690.60" ytl="299.50" xbr="936.10" ybr="442.90" z_order="0">
+      <attribute name="conf">0.7122</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;703.10,310.90;813.40,371.20;707.50,318.10;813.40,371.20;706.70,314.10;813.40,371.20;707.10,310.90;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;798.20,421.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20;813.40,371.20" z_order="0">
+      <attribute name="conf_mean">0.3623</attribute>
+      <attribute name="n_vis">5</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="30" name="UW-P031_f00213.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="720.00" ytl="307.80" xbr="1021.80" ybr="442.80" z_order="0">
+      <attribute name="conf">0.7052</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="682.80,346.80;870.90,375.30;870.90,375.30;752.50,341.90;763.80,331.50;682.80,355.10;870.90,375.30;870.90,375.30;870.90,375.30;761.80,341.90;769.20,334.50;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;870.90,375.30;991.20,400.30;989.70,399.30;1002.00,393.90;1000.50,391.00;1000.50,434.70;1004.50,419.50;1007.40,426.80;1005.40,418.00" z_order="0">
+      <attribute name="conf_mean">0.3992</attribute>
+      <attribute name="n_vis">14</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="31" name="UW-P032_f00216.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="718.80" ytl="309.40" xbr="1057.20" ybr="481.90" z_order="0">
+      <attribute name="conf">0.5154</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;994.90,473.40;939.70,466.70;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;888.00,395.60;998.70,414.40;888.00,395.60;1016.30,406.70;888.00,395.60;1039.40,467.80;1045.50,465.70;1044.40,459.60;1040.50,466.20" z_order="0">
+      <attribute name="conf_mean">0.3733</attribute>
+      <attribute name="n_vis">8</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="32" name="UW-P033_f00222.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="1128.00" ytl="318.80" xbr="1178.20" ybr="449.60" z_order="0">
+      <attribute name="conf">0.3206</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="1152.50,334.50;1148.00,334.70;1142.10,338.10;1145.40,334.70;1160.80,334.40;1152.30,338.80;1149.10,339.00;1151.00,338.80;1151.00,339.30;1141.60,351.80;1165.10,351.30;1136.80,368.60;1171.10,368.10;1136.50,383.20;1169.10,382.90;1153.10,384.20;1136.50,388.50;1153.10,384.20;1136.60,389.60;1153.10,384.20;1153.10,384.20;1153.10,384.20;1145.10,385.20;1159.60,385.20;1144.30,411.80;1156.90,412.30;1143.40,436.10;1157.60,436.40;1143.80,440.20;1157.90,439.80;1137.60,439.10;1140.00,438.80;1137.80,439.80;1138.20,438.00" z_order="0">
+      <attribute name="conf_mean">0.4174</attribute>
+      <attribute name="n_vis">29</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="33" name="UW-P034_f00227.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="1158.20" ytl="328.00" xbr="1209.80" ybr="448.60" z_order="0">
+      <attribute name="conf">0.4339</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="1190.90,338.80;1184.00,388.30;1184.00,388.30;1176.90,340.20;1191.20,340.20;1187.80,344.00;1183.90,344.00;1186.90,343.80;1187.20,344.70;1184.00,388.30;1170.70,356.50;1204.60,378.60;1165.10,378.60;1184.00,388.30;1184.00,388.30;1184.00,388.30;1184.00,388.30;1184.00,388.30;1184.00,388.30;1184.00,388.30;1184.00,388.30;1184.00,388.30;1191.70,393.00;1175.30,392.60;1189.30,417.30;1175.00,417.80;1174.00,439.40;1173.80,439.60;1172.40,441.60;1173.00,441.80;1184.00,388.30;1176.50,441.20;1192.20,441.30;1172.10,441.00" z_order="0">
+      <attribute name="conf_mean">0.3572</attribute>
+      <attribute name="n_vis">21</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="34" name="UW-P035_f00230.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="280.10" ytl="324.20" xbr="810.60" ybr="420.90" z_order="0">
+      <attribute name="conf">0.4919</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50;545.40,372.50" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="35" name="UW-P036_f00239.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="1178.80" ytl="296.70" xbr="1233.80" ybr="430.80" z_order="0">
+      <attribute name="conf">0.2521</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="1210.20,316.20;1205.30,316.20;1207.60,319.80;1199.40,317.60;1215.10,317.40;1209.20,323.00;1205.30,323.00;1207.30,322.60;1207.10,323.40;1206.30,363.80;1192.70,337.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1206.30,363.80;1197.10,368.00;1197.10,368.40;1197.80,395.60;1197.80,395.60;1196.60,418.20;1196.10,418.20;1194.00,421.30;1195.00,421.10;1206.30,363.80;1206.30,363.80;1206.30,363.80;1192.50,420.50" z_order="0">
+      <attribute name="conf_mean">0.3629</attribute>
+      <attribute name="n_vis">19</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="36" name="UW-P037_f00243.jpg" width="1280" height="720">
+  </image>
+  <image id="37" name="UW-P038_f00249.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="645.10" ytl="304.10" xbr="946.40" ybr="405.40" z_order="0">
+      <attribute name="conf">0.3221</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;795.80,354.80;945.30,424.90;942.40,422.40;937.00,416.10;938.50,413.60;795.80,354.80;674.20,333.20;679.10,338.10;795.80,354.80;795.80,354.80;888.00,379.30;795.80,354.80;900.20,374.40;795.80,354.80;932.60,411.60;936.50,406.20;932.10,404.30;927.70,408.70" z_order="0">
+      <attribute name="conf_mean">0.3873</attribute>
+      <attribute name="n_vis">12</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="38" name="UW-P039_f00253.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="626.50" ytl="299.40" xbr="926.90" ybr="402.70" z_order="0">
+      <attribute name="conf">0.3364</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;656.40,330.50;660.80,335.40;752.70,377.90;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00;776.70,351.00" z_order="0">
+      <attribute name="conf_mean">0.3761</attribute>
+      <attribute name="n_vis">3</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="39" name="UW-P040_f00257.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="594.80" ytl="286.20" xbr="892.70" ybr="408.80" z_order="0">
+      <attribute name="conf">0.4762</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="577.40,297.50;558.00,299.00;576.50,302.40;558.10,298.90;558.00,303.30;586.70,301.40;558.00,304.30;579.90,301.40;569.70,304.30;616.70,305.30;629.80,301.90;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;743.80,347.50;650.60,341.60;652.10,346.00;725.80,386.70;731.60,382.90;850.00,366.90;743.80,347.50;863.10,362.50;743.80,347.50;875.70,387.20;880.50,381.40;878.10,380.90;877.60,382.40" z_order="0">
+      <attribute name="conf_mean">0.4175</attribute>
+      <attribute name="n_vis">21</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="40" name="UW-P041_f00263.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="608.40" ytl="291.40" xbr="819.80" ybr="443.60" z_order="0">
+      <attribute name="conf">0.6833</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;714.10,367.50;654.20,347.80;714.10,367.50;693.10,417.00;714.10,367.50;768.10,338.50;714.10,367.50;714.10,367.50;714.10,367.50;798.00,352.30;805.60,346.80;799.10,344.70;803.90,343.70" z_order="0">
+      <attribute name="conf_mean">0.3483</attribute>
+      <attribute name="n_vis">7</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="41" name="UW-P042_f00270.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="642.60" ytl="306.00" xbr="860.10" ybr="449.80" z_order="0">
+      <attribute name="conf">0.6646</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;688.00,353.10;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;721.70,406.20;726.60,406.20;751.40,377.90;751.40,377.90;751.40,377.90;751.40,377.90;843.40,360.90;751.40,377.90;849.50,346.00;850.50,346.70;851.90,354.50;850.50,355.20" z_order="0">
+      <attribute name="conf_mean">0.3433</attribute>
+      <attribute name="n_vis">8</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="42" name="UW-P043_f00273.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="637.00" ytl="303.80" xbr="920.60" ybr="479.40" z_order="0">
+      <attribute name="conf">0.7538</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;778.80,391.60;676.80,338.50;675.00,341.30;778.80,391.60;778.80,391.60;888.70,423.00;778.80,391.60;899.80,416.10;778.80,391.60;895.20,472.00;899.80,467.80;905.40,464.60;899.80,460.40" z_order="0">
+      <attribute name="conf_mean">0.4832</attribute>
+      <attribute name="n_vis">8</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="43" name="UW-P044_f00277.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="639.40" ytl="315.60" xbr="946.80" ybr="441.20" z_order="0">
+      <attribute name="conf">0.4754</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;793.10,378.40;929.20,433.50;919.80,438.00;940.20,446.50;938.20,444.00;936.20,437.00;939.70,433.50;793.10,378.40;601.50,333.40;793.10,378.40;793.10,378.40;793.10,378.40;897.70,393.40;890.70,398.90;912.20,386.90;905.70,392.90;929.20,436.50;927.20,432.00;931.20,428.50;923.70,432.00" z_order="0">
+      <attribute name="conf_mean">0.4111</attribute>
+      <attribute name="n_vis">15</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="44" name="UW-P045_f00287.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="345.50" ytl="305.00" xbr="840.00" ybr="459.00" z_order="0">
+      <attribute name="conf">0.7053</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00;592.80,382.00" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="45" name="UW-P046_f00291.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="632.80" ytl="342.40" xbr="932.70" ybr="426.20" z_order="0">
+      <attribute name="conf">0.4094</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;782.80,384.30;897.40,399.90;782.80,384.30;907.10,395.00;905.20,396.50;914.50,418.00;915.50,410.70;917.40,411.60;914.50,412.60" z_order="0">
+      <attribute name="conf_mean">0.3919</attribute>
+      <attribute name="n_vis">7</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="46" name="UW-P047_f00295.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="625.60" ytl="333.50" xbr="931.40" ybr="427.50" z_order="0">
+      <attribute name="conf">0.6558</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;778.50,380.50;879.00,405.90;778.50,380.50;892.00,400.00;778.50,380.50;910.90,432.30;913.90,423.40;913.90,427.30;909.40,428.30" z_order="0">
+      <attribute name="conf_mean">0.3964</attribute>
+      <attribute name="n_vis">6</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="47" name="UW-P048_f00299.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="621.40" ytl="321.60" xbr="915.70" ybr="430.50" z_order="0">
+      <attribute name="conf">0.5225</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;768.50,376.10;860.10,409.10;768.50,376.10;869.20,405.20;768.50,376.10;894.10,439.70;899.80,430.60;897.90,431.60;893.60,434.90" z_order="0">
+      <attribute name="conf_mean">0.3975</attribute>
+      <attribute name="n_vis">6</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="48" name="UW-P049_f00303.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="598.20" ytl="323.70" xbr="891.50" ybr="430.70" z_order="0">
+      <attribute name="conf">0.5736</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;744.90,377.20;872.80,437.40;744.90,377.20;889.00,442.20;887.60,441.20;880.40,431.20;744.90,377.20;744.90,377.20;625.50,351.50;627.40,359.10;717.60,390.10;744.90,377.20;833.20,407.80;744.90,377.20;842.20,404.00;744.90,377.20;874.20,433.10;879.50,424.00;874.70,424.50;874.20,429.70" z_order="0">
+      <attribute name="conf_mean">0.3779</attribute>
+      <attribute name="n_vis">13</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="49" name="UW-P050_f00310.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="564.90" ytl="316.00" xbr="861.50" ybr="422.40" z_order="0">
+      <attribute name="conf">0.439</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="528.40,346.90;713.20,369.20;713.20,369.20;528.40,335.80;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;713.20,369.20;789.80,396.20;713.20,369.20;817.50,390.40;713.20,369.20;830.10,428.60;837.30,418.40;836.80,421.30;833.00,424.20" z_order="0">
+      <attribute name="conf_mean">0.3464</attribute>
+      <attribute name="n_vis">8</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="50" name="UW-P051_f00314.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="513.50" ytl="296.40" xbr="836.60" ybr="440.20" z_order="0">
+      <attribute name="conf">0.652</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;675.00,368.30;578.30,326.20;579.40,342.00;663.00,410.30;663.50,403.50;772.90,378.80;675.00,368.30;787.60,373.50;675.00,368.30;810.70,405.60;816.00,398.80;811.80,396.70;810.70,400.90" z_order="0">
+      <attribute name="conf_mean">0.4098</attribute>
+      <attribute name="n_vis">10</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="51" name="UW-P052_f00317.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="547.40" ytl="313.10" xbr="788.90" ybr="456.70" z_order="0">
+      <attribute name="conf">0.5206</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;647.70,430.50;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;668.10,384.90;769.20,368.40;763.30,370.80;764.90,372.30" z_order="0">
+      <attribute name="conf_mean">0.3448</attribute>
+      <attribute name="n_vis">4</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="52" name="UW-P053_f00324.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="583.50" ytl="332.80" xbr="761.00" ybr="472.20" z_order="0">
+      <attribute name="conf">0.3853</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50;672.20,402.50" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="53" name="UW-P054_f00331.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="576.00" ytl="343.70" xbr="871.00" ybr="457.70" z_order="0">
+      <attribute name="conf">0.6193</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;723.50,400.70;823.40,415.10;822.40,413.20;856.50,462.60;853.20,466.00;862.30,466.50;860.90,466.00;857.50,454.00;860.90,450.60;723.50,400.70;593.90,369.50;723.50,400.70;723.50,400.70;723.50,400.70;828.70,415.10;823.90,413.60;841.70,410.30;837.30,409.30;856.50,458.30;859.90,448.70;860.90,447.30;856.10,448.70" z_order="0">
+      <attribute name="conf_mean">0.5175</attribute>
+      <attribute name="n_vis">17</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="54" name="UW-P055_f00337.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="554.30" ytl="345.40" xbr="851.00" ybr="422.00" z_order="0">
+      <attribute name="conf">0.2696</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="581.00,379.40;579.10,376.50;579.10,378.00;575.20,392.90;592.60,377.90;586.30,383.30;582.40,387.60;581.50,381.30;583.90,382.80;590.20,392.00;603.70,384.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;702.60,383.70;719.10,384.70;805.60,376.00;803.60,376.00;817.10,371.70;814.30,375.50;833.10,383.30;833.10,376.50;833.10,376.00;831.20,382.30" z_order="0">
+      <attribute name="conf_mean">0.4121</attribute>
+      <attribute name="n_vis">20</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="55" name="UW-P056_f00340.jpg" width="1280" height="720">
+  </image>
+  <image id="56" name="UW-P057_f00352.jpg" width="1280" height="720">
+  </image>
+  <image id="57" name="UW-P058_f00355.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="449.80" ytl="284.70" xbr="898.70" ybr="370.60" z_order="0">
+      <attribute name="conf">0.2594</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;674.20,327.60;836.40,427.80;837.90,422.70;837.90,425.60;834.30,432.90" z_order="0">
+      <attribute name="conf_mean">0.3266</attribute>
+      <attribute name="n_vis">4</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="58" name="UW-P059_f00361.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="572.80" ytl="363.50" xbr="875.00" ybr="449.20" z_order="0">
+      <attribute name="conf">0.5031</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;723.90,406.40;606.90,398.50;723.90,406.40;723.90,406.40;723.90,406.40;818.80,429.90;723.90,406.40;829.70,423.10;832.10,426.00;850.80,457.50;855.70,447.70;854.80,451.60;848.40,449.60" z_order="0">
+      <attribute name="conf_mean">0.3672</attribute>
+      <attribute name="n_vis">8</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="59" name="UW-P060_f00364.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="306.50" ytl="319.70" xbr="867.50" ybr="464.40" z_order="0">
+      <attribute name="conf">0.5855</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="390.70,311.70;383.40,315.30;383.40,320.80;409.90,311.70;401.70,316.20;394.40,325.40;385.30,328.10;387.10,326.20;388.00,326.30;429.90,346.40;458.30,336.30;366.10,366.50;371.50,361.00;336.80,438.70;340.50,439.50;339.60,456.90;334.10,464.20;325.00,465.10;322.20,481.60;326.80,460.60;324.10,471.50;587.00,392.00;578.80,388.40;579.70,387.50;686.50,421.30;683.80,413.10;807.10,435.00;805.20,430.40;819.90,434.10;824.40,430.40;848.20,471.50;853.70,462.40;849.10,461.50;846.40,464.20" z_order="0">
+      <attribute name="conf_mean">0.5012</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="60" name="UW-P061_f00367.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="389.90" ytl="305.40" xbr="853.90" ybr="455.40" z_order="0">
+      <attribute name="conf">0.4848</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="436.10,314.70;427.80,315.50;429.30,323.80;457.30,314.00;436.90,317.80;440.60,333.60;432.30,335.90;433.10,332.90;436.10,338.20;469.30,340.40;484.40,339.70;438.40,369.10;442.20,366.90;422.50,407.60;427.00,398.60;418.00,416.70;420.30,418.20;408.10,434.10;408.20,434.80;415.00,428.80;415.70,432.50;621.90,380.40;585.60,378.20;576.60,378.20;676.30,426.50;674.70,424.30;791.00,424.30;788.00,425.80;804.60,419.00;797.80,418.20;837.10,463.50;843.90,454.50;840.10,451.40;834.10,454.50" z_order="0">
+      <attribute name="conf_mean">0.5919</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="61" name="UW-P062_f00370.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="508.70" ytl="327.90" xbr="829.90" ybr="452.90" z_order="0">
+      <attribute name="conf">0.5798</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="469.00,346.50;469.00,346.00;469.00,356.40;469.00,352.30;469.00,337.60;469.00,342.80;669.30,390.40;669.30,390.40;669.30,390.40;469.00,343.30;469.00,337.10;469.00,342.30;669.30,390.40;469.00,355.40;669.30,390.40;669.30,390.40;669.30,390.40;469.00,333.40;469.00,327.70;669.30,390.40;469.00,329.70;669.30,390.40;579.30,372.60;572.00,373.70;657.80,428.60;660.40,427.50;775.40,415.50;669.30,390.40;794.20,410.30;669.30,390.40;809.40,440.60;815.70,433.30;813.60,432.70;812.50,435.30" z_order="0">
+      <attribute name="conf_mean">0.395</attribute>
+      <attribute name="n_vis">23</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="62" name="UW-P063_f00374.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="539.40" ytl="326.20" xbr="797.00" ybr="469.70" z_order="0">
+      <attribute name="conf">0.8147</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;668.20,397.90;589.00,379.00;581.80,384.90;645.60,442.30;668.20,397.90;744.10,400.40;668.20,397.90;758.30,395.80;668.20,397.90;776.40,422.20;779.70,415.50;778.90,413.00;778.00,415.10" z_order="0">
+      <attribute name="conf_mean">0.4266</attribute>
+      <attribute name="n_vis">9</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="63" name="UW-P064_f00377.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="517.80" ytl="245.10" xbr="721.70" ybr="389.90" z_order="0">
+      <attribute name="conf">0.557</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;619.80,317.50;721.60,372.60;619.80,317.50;619.80,317.50;746.80,375.60;746.80,382.90;746.80,383.20" z_order="0">
+      <attribute name="conf_mean">0.324</attribute>
+      <attribute name="n_vis">4</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="64" name="UW-P065_f00380.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="574.90" ytl="331.90" xbr="746.30" ybr="479.50" z_order="0">
+      <attribute name="conf">0.314</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70;660.60,405.70" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="65" name="UW-P066_f00385.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="598.00" ytl="332.70" xbr="822.90" ybr="458.60" z_order="0">
+      <attribute name="conf">0.6847</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="650.80,365.70;648.60,365.30;656.70,368.60;620.80,370.10;634.00,363.80;657.40,374.80;650.80,378.50;655.90,376.60;654.10,376.30;631.00,381.40;642.70,377.80;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;710.50,395.60;677.50,430.10;691.40,430.80;710.50,395.60;710.50,395.60;798.30,409.20;803.10,407.80;807.50,406.30;808.60,404.80;807.80,406.50;810.00,389.80;811.10,389.10;810.40,392.80" z_order="0">
+      <attribute name="conf_mean">0.3968</attribute>
+      <attribute name="n_vis">21</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="66" name="UW-P067_f00389.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="595.70" ytl="335.20" xbr="884.00" ybr="479.70" z_order="0">
+      <attribute name="conf">0.4406</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;739.90,407.40;615.50,357.70;739.90,407.40;739.90,407.40;739.90,407.40;841.30,425.30;739.90,407.40;855.30,421.00;739.90,407.40;863.30,476.40;739.90,407.40;873.20,468.40;868.90,473.10" z_order="0">
+      <attribute name="conf_mean">0.4231</attribute>
+      <attribute name="n_vis">6</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="67" name="UW-P068_f00393.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="587.20" ytl="337.50" xbr="884.00" ybr="420.40" z_order="0">
+      <attribute name="conf">0.224</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;862.70,405.00;854.00,404.10;874.80,406.00;875.30,404.60;867.50,400.20;870.90,402.10;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;735.60,378.90;833.20,383.30;735.60,378.90;846.30,380.40;735.60,378.90;866.10,408.90;864.10,399.70;863.70,398.30;860.30,402.10" z_order="0">
+      <attribute name="conf_mean">0.4016</attribute>
+      <attribute name="n_vis">12</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="68" name="UW-P069_f00403.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="540.00" ytl="175.40" xbr="643.70" ybr="271.10" z_order="0">
+      <attribute name="conf">0.27</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="567.10,209.30;565.20,209.50;563.70,215.80;591.90,223.20;600.20,208.80;573.00,221.70;569.60,222.50;567.40,221.30;569.10,224.00;554.10,238.10;624.10,228.40;591.90,223.20;636.80,274.90;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20;591.90,223.20" z_order="0">
+      <attribute name="conf_mean">0.3615</attribute>
+      <attribute name="n_vis">11</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="69" name="UW-P070_f00409.jpg" width="1280" height="720">
+  </image>
+  <image id="70" name="UW-P071_f00424.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="344.70" ytl="290.30" xbr="866.10" ybr="441.10" z_order="0">
+      <attribute name="conf">0.6356</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="394.00,287.60;394.00,285.00;391.50,294.40;412.70,286.70;426.30,271.50;405.10,301.20;399.10,302.90;397.40,301.20;402.50,302.90;433.90,324.10;467.90,302.90;393.20,358.90;605.40,365.70;386.40,386.10;394.90,347.90;396.60,395.80;387.30,393.10;376.00,407.90;368.50,401.30;381.20,406.60;374.50,434.40;605.40,365.70;588.40,362.30;596.00,351.30;693.60,395.30;691.90,385.20;804.70,397.90;802.20,391.10;814.90,395.30;812.40,385.20;845.50,421.70;852.30,413.20;845.50,410.70;844.60,416.60" z_order="0">
+      <attribute name="conf_mean">0.5334</attribute>
+      <attribute name="n_vis">32</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="71" name="UW-P072_f00428.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="557.40" ytl="324.20" xbr="850.30" ybr="416.20" z_order="0">
+      <attribute name="conf">0.5895</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;703.80,370.20;586.60,352.60;573.20,360.20;674.80,400.20;681.90,397.90;794.90,386.40;796.30,388.30;807.80,380.20;809.20,382.10;830.20,409.30;832.60,405.00;831.20,401.70;826.40,406.90" z_order="0">
+      <attribute name="conf_mean">0.4358</attribute>
+      <attribute name="n_vis">12</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="72" name="UW-P073_f00433.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="551.80" ytl="317.40" xbr="810.00" ybr="438.30" z_order="0">
+      <attribute name="conf">0.7722</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;680.90,377.90;583.40,339.20;578.00,340.40;655.70,416.50;662.90,412.70;753.20,375.30;758.70,375.30;763.30,370.70;765.80,370.30;795.20,387.50;795.20,385.80;794.80,380.40;791.00,386.70" z_order="0">
+      <attribute name="conf_mean">0.413</attribute>
+      <attribute name="n_vis">12</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="73" name="UW-P074_f00437.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="570.50" ytl="319.50" xbr="787.80" ybr="454.10" z_order="0">
+      <attribute name="conf">0.5957</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;659.40,430.70;679.10,386.80;724.50,355.00;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80;679.10,386.80" z_order="0">
+      <attribute name="conf_mean">0.4141</attribute>
+      <attribute name="n_vis">2</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="74" name="UW-P075_f00442.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="596.50" ytl="322.10" xbr="757.30" ybr="461.60" z_order="0">
+      <attribute name="conf">0.4184</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90;676.90,391.90" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="75" name="UW-P076_f00445.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="605.10" ytl="323.40" xbr="832.70" ybr="443.50" z_order="0">
+      <attribute name="conf">0.7238</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="622.20,353.10;623.70,351.90;620.30,356.80;624.00,356.40;636.30,344.90;625.90,359.70;628.10,360.80;625.90,360.10;628.90,360.50;638.10,366.00;645.90,357.10;718.90,383.40;718.90,383.40;718.90,383.40;718.90,383.40;617.70,344.90;718.90,383.40;614.80,343.00;718.90,383.40;615.90,343.40;718.90,383.40;718.90,383.40;685.20,410.50;694.80,409.00;718.90,383.40;718.90,383.40;808.90,381.60;810.40,379.70;818.50,374.90;818.10,376.40;821.10,407.10;823.70,363.40;825.20,390.10;824.10,383.80" z_order="0">
+      <attribute name="conf_mean">0.3968</attribute>
+      <attribute name="n_vis">24</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="76" name="UW-P077_f00448.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="600.60" ytl="323.20" xbr="887.40" ybr="459.90" z_order="0">
+      <attribute name="conf">0.7022</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;744.00,391.50;617.00,274.40;620.70,280.90;620.80,280.00;614.60,289.30;615.10,287.00;744.00,391.50;633.80,354.20;634.70,361.20;744.00,391.50;744.00,391.50;842.90,412.50;841.00,411.10;860.20,407.80;856.40,408.30;870.00,460.60;876.50,455.00;876.50,452.20;873.20,453.10" z_order="0">
+      <attribute name="conf_mean">0.3916</attribute>
+      <attribute name="n_vis">15</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="77" name="UW-P078_f00451.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="588.50" ytl="329.70" xbr="892.40" ybr="428.20" z_order="0">
+      <attribute name="conf">0.5135</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;740.50,378.90;638.10,366.10;740.50,378.90;731.60,385.80;740.50,378.90;837.90,391.80;740.50,378.90;856.70,386.80;740.50,378.90;876.00,427.40;740.50,378.90;878.50,419.50;740.50,378.90" z_order="0">
+      <attribute name="conf_mean">0.3888</attribute>
+      <attribute name="n_vis">6</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="78" name="UW-P079_f00455.jpg" width="1280" height="720">
+  </image>
+  <image id="79" name="UW-P080_f00471.jpg" width="1280" height="720">
+  </image>
+  <image id="80" name="UW-P081_f00475.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="322.50" ytl="318.70" xbr="700.60" ybr="407.80" z_order="0">
+      <attribute name="conf">0.3142</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="469.80,342.30;466.10,345.40;468.50,347.90;483.90,339.90;511.60,363.20;485.20,355.30;477.10,356.50;477.80,353.40;482.10,356.50;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;351.60,386.70;353.40,389.10;334.40,383.00;329.40,383.60;323.90,385.40;323.30,386.70;325.70,390.40;329.40,391.60;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20;511.60,363.20" z_order="0">
+      <attribute name="conf_mean">0.3976</attribute>
+      <attribute name="n_vis">16</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="81" name="UW-P082_f00478.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="404.20" ytl="316.90" xbr="963.30" ybr="418.00" z_order="0">
+      <attribute name="conf">0.3529</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="488.10,316.50;482.60,315.60;479.90,321.10;494.30,321.10;491.80,316.50;496.20,331.90;481.70,331.00;487.20,331.00;488.00,333.70;515.30,343.50;526.40,336.40;683.80,367.40;683.80,367.40;683.80,367.40;683.80,367.40;431.00,358.90;424.50,369.20;415.40,367.20;412.60,371.90;422.70,372.70;418.00,374.70;683.80,367.40;675.50,371.10;681.90,368.30;791.00,392.00;683.80,367.40;911.40,395.10;683.80,367.40;933.90,381.30;683.80,367.40;949.30,418.90;949.40,403.40;946.50,402.60;945.70,390.90" z_order="0">
+      <attribute name="conf_mean">0.4002</attribute>
+      <attribute name="n_vis">26</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="82" name="UW-P083_f00481.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="302.00" ytl="307.50" xbr="962.70" ybr="413.10" z_order="0">
+      <attribute name="conf">0.4453</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="470.00,325.90;461.40,328.00;471.10,329.10;479.70,329.10;474.30,325.90;482.90,338.80;474.30,335.60;477.50,335.60;477.50,336.70;514.10,337.70;516.20,333.50;425.90,353.90;632.40,360.30;356.00,359.30;360.30,361.40;335.60,357.10;330.20,361.40;316.20,360.30;317.30,361.40;327.00,370.00;328.00,371.10;632.40,360.30;673.20,365.70;672.10,363.50;782.90,386.10;788.30,384.00;895.80,389.30;893.70,389.40;918.40,382.90;919.50,378.60;947.40,422.70;948.50,409.80;945.20,405.50;942.00,422.70" z_order="0">
+      <attribute name="conf_mean">0.4354</attribute>
+      <attribute name="n_vis">32</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="83" name="UW-P084_f00484.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="356.00" ytl="305.30" xbr="964.70" ybr="412.80" z_order="0">
+      <attribute name="conf">0.5481</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="496.90,293.60;490.00,292.60;494.90,298.60;507.80,290.70;494.90,288.60;510.70,304.50;500.80,302.50;502.80,303.50;504.80,302.50;535.50,315.40;527.60,311.50;660.40,359.10;660.40,359.10;660.40,359.10;381.90,349.10;660.40,359.10;353.20,354.10;352.20,349.10;340.30,355.10;358.10,363.00;350.20,363.00;660.40,359.10;666.30,359.00;671.20,359.00;787.20,384.80;793.10,378.80;904.10,386.80;903.10,381.80;925.90,379.80;926.80,370.90;944.70,421.40;947.70,420.50;944.70,409.60;939.70,419.50" z_order="0">
+      <attribute name="conf_mean">0.4223</attribute>
+      <attribute name="n_vis">29</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="84" name="UW-P085_f00487.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="347.40" ytl="272.20" xbr="967.60" ybr="394.90" z_order="0">
+      <attribute name="conf">0.5202</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="508.10,271.00;499.00,270.00;501.00,279.10;521.30,280.00;502.00,275.10;515.20,293.20;506.10,291.20;506.10,291.20;506.10,293.20;537.40,306.30;545.50,301.30;657.50,333.50;657.50,333.50;657.50,333.50;657.50,333.50;428.20,346.70;405.10,356.80;387.00,356.80;386.00,362.90;403.10,360.90;393.00,364.90;657.50,333.50;678.70,351.80;680.70,346.70;657.50,333.50;657.50,333.50;900.80,374.10;657.50,333.50;657.50,333.50;657.50,333.50;952.20,410.30;947.10,395.20;946.00,388.30;657.50,333.50" z_order="0">
+      <attribute name="conf_mean">0.4292</attribute>
+      <attribute name="n_vis">23</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="85" name="UW-P086_f00490.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="373.50" ytl="266.40" xbr="966.00" ybr="399.10" z_order="0">
+      <attribute name="conf">0.6635</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="529.90,275.90;522.20,274.90;522.20,282.60;539.60,277.80;524.10,278.80;534.70,293.30;526.10,292.30;527.00,291.30;527.00,294.20;555.00,298.10;557.90,297.10;479.80,335.70;669.80,332.80;420.00,347.20;423.90,346.30;400.70,349.20;394.90,360.80;378.50,360.80;381.40,370.40;390.10,365.60;389.20,373.30;669.80,332.80;692.00,345.30;689.00,343.40;783.60,372.30;785.50,367.50;907.00,373.30;905.10,371.40;933.00,373.30;925.30,364.60;956.20,405.10;953.30,400.30;954.30,392.60;944.60,401.30" z_order="0">
+      <attribute name="conf_mean">0.4826</attribute>
+      <attribute name="n_vis">32</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="86" name="UW-P087_f00494.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="668.70" ytl="308.80" xbr="971.90" ybr="405.00" z_order="0">
+      <attribute name="conf">0.446</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;631.30,314.00;820.30,356.90;631.30,317.40;820.30,356.90;631.30,328.30;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;820.30,356.90;950.60,388.50;951.60,378.10;949.10,381.60;947.20,383.60" z_order="0">
+      <attribute name="conf_mean">0.3483</attribute>
+      <attribute name="n_vis">7</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="87" name="UW-P088_f00497.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="470.00" ytl="250.10" xbr="970.20" ybr="400.60" z_order="0">
+      <attribute name="conf">0.6283</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="551.60,263.50;548.40,263.50;548.40,269.20;562.20,269.20;556.50,272.50;558.10,277.40;548.40,279.00;551.60,276.60;551.60,280.60;581.70,292.00;584.20,293.70;523.10,319.70;524.70,317.30;515.00,306.70;499.50,317.30;525.80,291.20;483.20,314.00;487.30,298.50;474.30,318.10;504.50,317.20;475.90,325.40;720.10,325.40;710.40,338.40;706.30,339.30;795.00,382.40;797.50,381.60;915.50,362.80;907.40,362.80;933.50,358.00;922.00,351.50;961.10,388.10;959.50,383.20;961.90,380.00;953.80,383.20" z_order="0">
+      <attribute name="conf_mean">0.5498</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="88" name="UW-P089_f00502.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="472.10" ytl="255.40" xbr="980.50" ybr="410.10" z_order="0">
+      <attribute name="conf">0.7507</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="540.90,279.80;541.80,281.50;534.30,288.10;556.60,274.90;556.60,272.40;544.20,294.70;536.80,298.00;537.60,295.60;541.80,298.00;588.10,296.40;593.90,291.40;536.80,313.80;726.30,332.80;555.00,298.00;726.30,332.80;564.90,284.80;556.60,284.80;557.40,288.90;555.80,296.40;548.30,294.80;726.30,332.80;726.30,332.80;718.00,342.70;712.20,337.70;804.10,390.70;806.50,384.10;910.00,347.70;908.30,346.80;921.60,341.00;919.10,336.10;956.30,364.20;965.40,358.40;956.30,352.60;955.50,359.30" z_order="0">
+      <attribute name="conf_mean">0.4983</attribute>
+      <attribute name="n_vis">30</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="89" name="UW-P090_f00507.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="440.10" ytl="270.90" xbr="976.00" ybr="414.10" z_order="0">
+      <attribute name="conf">0.4265</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="561.50,266.50;558.90,264.80;555.40,270.00;573.70,266.50;566.70,263.10;569.40,284.00;564.10,284.00;564.10,280.50;563.30,284.00;587.70,292.70;590.30,288.40;524.90,316.30;708.00,342.50;492.60,312.80;485.70,314.50;478.80,299.70;464.70,307.50;457.80,308.50;455.20,312.80;463.00,317.20;461.20,320.70;708.00,342.50;713.30,348.50;708.90,342.40;811.00,395.60;811.00,386.90;902.60,342.40;902.50,337.20;907.80,338.90;910.40,323.20;952.30,352.90;954.00,345.90;948.80,340.70;945.30,342.40" z_order="0">
+      <attribute name="conf_mean">0.4957</attribute>
+      <attribute name="n_vis">32</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="90" name="UW-P091_f00513.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="313.20" ytl="300.30" xbr="844.70" ybr="458.70" z_order="0">
+      <attribute name="conf">0.6509</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50;579.00,379.50" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="91" name="UW-P092_f00519.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="478.40" ytl="244.90" xbr="1008.40" ybr="413.60" z_order="0">
+      <attribute name="conf">0.8147</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="598.50,239.60;591.60,241.30;593.30,245.60;613.20,250.80;599.40,250.80;604.60,255.10;596.80,256.80;597.70,251.70;598.50,258.60;623.50,281.00;626.10,279.30;583.00,322.40;588.20,317.20;516.60,340.50;520.00,337.90;490.70,344.80;492.40,348.30;478.60,352.60;481.20,355.20;487.20,355.20;489.00,358.60;743.40,329.20;746.00,332.70;737.40,335.30;838.30,396.60;833.10,391.40;938.40,353.40;938.40,355.20;947.80,348.30;944.40,337.90;991.80,357.80;995.30,358.60;986.70,347.40;981.50,362.10" z_order="0">
+      <attribute name="conf_mean">0.5745</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="92" name="UW-P093_f00523.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="539.00" ytl="236.10" xbr="1060.10" ybr="425.40" z_order="0">
+      <attribute name="conf">0.8112</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="643.50,236.60;637.60,235.80;638.40,242.50;657.10,244.20;650.30,247.60;648.60,249.30;639.30,251.90;642.60,247.60;643.50,253.60;663.80,273.90;674.00,269.70;636.70,321.40;644.30,319.70;579.90,346.90;584.10,340.90;560.40,347.70;561.20,346.90;545.10,357.00;548.50,356.20;553.60,361.30;557.00,359.60;799.50,330.80;785.10,338.40;781.70,340.90;863.10,397.80;866.50,395.20;988.70,375.70;988.70,376.50;1004.80,369.80;996.30,368.10;1038.70,391.80;1045.50,388.40;1037.00,383.30;1035.30,392.70" z_order="0">
+      <attribute name="conf_mean">0.6034</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="93" name="UW-P094_f00527.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="597.40" ytl="220.50" xbr="1127.90" ybr="436.50" z_order="0">
+      <attribute name="conf">0.7973</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="689.90,239.50;682.20,235.20;683.90,244.60;704.70,248.10;695.10,242.90;702.90,250.60;681.40,255.00;690.80,249.80;694.30,256.70;711.50,274.00;721.90,274.00;697.70,324.20;862.70,328.50;649.30,357.00;652.80,351.00;626.90,369.00;622.60,368.20;613.10,378.50;609.70,381.10;620.90,378.50;621.80,383.70;862.70,328.50;839.30,351.70;838.50,350.00;911.90,412.20;922.20,407.90;1057.80,401.00;1057.80,399.20;1075.00,394.90;1070.80,392.30;1116.50,428.60;1121.70,417.40;1114.80,419.10;1113.00,415.60" z_order="0">
+      <attribute name="conf_mean">0.4722</attribute>
+      <attribute name="n_vis">32</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="94" name="UW-P095_f00531.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="630.10" ytl="235.30" xbr="1160.20" ybr="460.50" z_order="0">
+      <attribute name="conf">0.6105</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="718.30,250.50;711.40,247.00;708.80,257.40;737.20,250.40;739.00,244.40;725.20,262.50;714.00,266.00;717.40,262.50;720.00,266.80;752.80,277.20;750.10,277.20;752.00,341.00;706.10,340.10;714.10,389.30;666.50,383.30;698.60,406.60;656.10,404.00;685.70,422.10;644.10,416.10;694.30,418.70;645.80,410.90;895.20,347.90;877.00,361.70;865.80,367.80;947.70,424.70;952.00,422.10;1106.50,427.30;1091.80,427.30;1128.00,419.60;1128.90,423.00;1141.00,451.50;1147.00,444.60;1141.90,441.10;1141.80,442.80" z_order="0">
+      <attribute name="conf_mean">0.5732</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="95" name="UW-P096_f00535.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="662.00" ytl="231.00" xbr="1208.60" ybr="483.70" z_order="0">
+      <attribute name="conf">0.8165</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="749.30,267.60;744.00,265.90;745.80,272.10;758.20,264.90;755.60,259.50;761.80,272.90;748.50,277.40;753.80,272.90;756.40,275.60;781.40,281.80;755.80,288.00;822.30,334.30;716.40,349.50;935.30,357.40;690.60,406.40;707.40,414.40;687.20,427.70;689.60,429.50;679.10,440.20;687.80,423.40;678.20,435.70;935.30,357.40;903.30,359.10;888.20,372.30;978.80,424.20;964.80,433.80;1129.30,448.10;1112.30,452.50;1144.20,446.30;1133.60,446.30;1177.30,469.50;1179.10,463.30;1179.10,460.60;1172.00,465.10" z_order="0">
+      <attribute name="conf_mean">0.4576</attribute>
+      <attribute name="n_vis">32</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="96" name="UW-P097_f00539.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="657.80" ytl="228.30" xbr="1191.20" ybr="506.50" z_order="0">
+      <attribute name="conf">0.7875</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="740.50,271.90;730.90,273.60;730.90,281.40;750.90,273.60;734.40,274.50;743.90,285.80;732.60,288.40;737.00,284.90;737.80,290.10;784.70,285.80;733.50,300.50;835.10,330.80;707.50,360.40;849.00,367.40;690.10,429.90;862.90,408.20;691.00,458.60;869.80,418.50;678.80,465.50;869.00,407.20;675.40,462.90;924.50,367.40;884.60,355.20;875.00,372.60;967.90,421.20;954.90,435.10;1117.20,465.50;1105.10,466.30;1131.10,468.10;1122.40,465.50;1168.40,491.50;1171.00,486.30;1170.20,479.30;1164.10,488.90" z_order="0">
+      <attribute name="conf_mean">0.4999</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="97" name="UW-P098_f00543.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="594.40" ytl="265.90" xbr="1023.10" ybr="507.30" z_order="0">
+      <attribute name="conf">0.8513</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="659.50,279.20;649.00,283.30;653.90,288.20;667.90,276.40;644.10,286.10;659.50,291.70;651.10,293.80;656.00,290.30;654.60,293.10;699.30,285.40;642.70,321.70;750.20,305.70;634.40,378.20;786.50,353.10;628.10,440.30;799.00,389.40;631.60,468.90;814.40,389.40;619.70,471.70;817.20,378.20;617.60,468.90;808.80,386.60;783.00,361.50;755.80,388.00;866.70,416.60;826.90,456.40;970.70,464.10;942.10,473.10;983.20,466.90;963.00,464.80;1000.00,489.90;972.80,496.90;1005.60,475.90;972.80,496.90" z_order="0">
+      <attribute name="conf_mean">0.6222</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="98" name="UW-P099_f00547.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="522.50" ytl="276.00" xbr="893.80" ybr="507.70" z_order="0">
+      <attribute name="conf">0.8939</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="567.30,315.10;557.00,318.10;561.90,326.60;575.80,301.80;552.20,309.00;567.30,327.20;559.50,329.60;563.70,327.20;563.10,327.80;609.60,307.20;551.00,340.50;664.60,319.90;544.90,399.10;697.80,370.10;544.90,464.40;692.40,394.80;551.60,490.30;704.50,396.10;535.30,496.40;712.30,391.80;530.40,491.50;708.10,391.90;684.60,375.50;659.80,396.70;759.50,428.10;717.80,472.80;842.90,472.80;822.90,487.30;851.30,474.00;838.10,480.10;873.10,494.60;859.80,494.60;876.10,482.50;853.80,498.20" z_order="0">
+      <attribute name="conf_mean">0.5399</attribute>
+      <attribute name="n_vis">33</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+  <image id="99" name="UW-P100_f00550.jpg" width="1280" height="720">
+    <box label="person" occluded="0" outside="0" keyframe="0" xtl="94.40" ytl="5.60" xbr="1269.40" ybr="712.30" z_order="0">
+      <attribute name="conf">0.5291</attribute>
+      <attribute name="priority">normal</attribute>
+    </box>
+    <points label="pose34" occluded="0" outside="0" keyframe="0" points="681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90;681.90,358.90" z_order="0">
+      <attribute name="conf_mean">0.0</attribute>
+      <attribute name="n_vis">0</attribute>
+      <attribute name="missing_idx">22</attribute>
+    </points>
+  </image>
+</annotations>

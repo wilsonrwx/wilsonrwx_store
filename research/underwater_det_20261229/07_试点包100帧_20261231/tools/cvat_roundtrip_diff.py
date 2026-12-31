@@ -19,6 +19,14 @@ import os
 import xml.etree.ElementTree as ET
 
 TOL = 0.5   # px
+KPT34 = ['left_eye', 'right_eye', 'nose', 'left_ear', 'right_ear', 'left_mouth_corner',
+         'right_mouth_corner', 'upper_lip', 'lower_lip', 'left_shoulder', 'right_shoulder',
+         'left_elbow', 'right_elbow', 'left_wrist', 'right_wrist', 'left_thumb_tip',
+         'right_thumb_tip', 'left_middle_finger_tip', 'right_middle_finger_tip',
+         'left_pinky_tip', 'right_pinky_tip', 'navel', 'left_hip', 'right_hip', 'left_knee',
+         'right_knee', 'left_ankle', 'right_ankle', 'left_heel', 'right_heel',
+         'left_big_toe_tip', 'right_big_toe_tip', 'left_small_toe_tip', 'right_small_toe_tip']
+IDX = {n: i for i, n in enumerate(KPT34)}
 
 
 def load(path):
@@ -36,6 +44,16 @@ def load(path):
             cs = [tuple(map(float, s.split(','))) for s in raw.split(';')] if raw else []
             pts.append({'c': cs, 'label': p.get('label'),
                         'attrs': {a.get('name'): (a.text or '') for a in p.findall('attribute')}})
+        for sk in im.findall('skeleton'):
+            cs = [None] * len(KPT34)
+            for cp in sk.findall('points'):
+                nm = cp.get('label')
+                raw = (cp.get('points') or '').strip()
+                if nm in IDX and raw:
+                    x, y = raw.split(',')[:2]
+                    cs[IDX[nm]] = (float(x), float(y))
+            pts.append({'c': [c for c in cs if c is not None], 'label': sk.get('label'),
+                        'attrs': {a.get('name'): (a.text or '') for a in sk.findall('attribute')}})
         d[im.get('name')] = {'w': float(im.get('width')), 'h': float(im.get('height')),
                              'boxes': boxes, 'pts': pts}
     return d
@@ -79,7 +97,7 @@ def compare(A, B, tol=TOL):
         ('框数一致', rep['n_box_a'] == rep['n_box_b']),
         ('点集数一致', rep['n_pts_a'] == rep['n_pts_b']),
         ('每帧框数一致', not rep['box_count_mismatch']),
-        ('每点集 23 点一致', not rep['kpt_count_mismatch']),
+        ('每点集 34 点一致', not rep['kpt_count_mismatch']),
         ('框坐标不变', rep['max_box_diff'] <= tol),
         ('点坐标不变', rep['max_kpt_diff'] <= tol),
         ('属性名齐全', not rep['attr_missing']),

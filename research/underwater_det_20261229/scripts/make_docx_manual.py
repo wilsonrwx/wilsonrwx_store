@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PACK = os.path.join(ROOT, '07_试点包100帧_20261231')
 EV4K = os.path.join(ROOT, '08_4K复跑_20261231', 'out_4k')
-OUT = os.path.join(ROOT, '11_水下域检测标注与微调执行手册_V0.01_20261231_草案.docx')
+OUT = os.path.join(ROOT, '11_水下域检测标注与微调执行手册_V0.02_20270101_草案.docx')
 BODY, HEAD, MONO = '宋体', '微软雅黑', 'Consolas'
 
 
@@ -61,7 +61,7 @@ def img(doc, path, width_cm, cap):
 def load():
     v = json.load(open(os.path.join(PACK, 'reports', 'p0_verify.json')))
     summ = {r['item']: r['value'] for r in
-            csv.DictReader(open(os.path.join(PACK, 'reports', 'p0_self_summary.csv'), encoding='utf-8-sig'))}
+            csv.DictReader(open(os.path.join(PACK, 'reports', 'v2_summary.csv'), encoding='utf-8-sig'))}
     idx = list(csv.DictReader(open(os.path.join(PACK, 'preannot', 'pilot_index.csv'), encoding='utf-8-sig')))
     base = json.load(open(os.path.join(EV4K, 'summary_base_p192.json')))
     pf = list(csv.DictReader(open(os.path.join(EV4K, 'per_frame_base_p192.csv'), encoding='utf-8-sig')))
@@ -77,7 +77,7 @@ def load():
         runs.append(cur)
     runs.sort()
     nb = [r for r in idx if r['has_box'] == '1']
-    nv = [int(r['n_vis23']) for r in nb]
+    nv = [int(r['n_vis34']) for r in nb]
     dist = Counter()
     for x in nv:
         dist['0' if x == 0 else ('1-5' if x <= 5 else ('6-11' if x <= 11 else '12+'))] += 1
@@ -110,13 +110,13 @@ def build():
          indent=False, font=HEAD, space_after=6)
     para(doc, 'P0 环境准备 · P1 试点 100 帧 · P2 扩量标注 · P3 训练 · P4 评估 · P5 上线 · P6 复盘',
          size=10.5, align='center', indent=False, color=(0x60, 0x60, 0x60), space_after=4)
-    para(doc, 'V0.01 · 草案 · 2026-12-31 · 发给标注员与工程两条线直接执行', size=10.5,
+    para(doc, 'V0.02 · 草案 · 2027-01-01 · 发给标注员与工程两条线直接执行', size=10.5,
          align='center', indent=False, color=(0x60, 0x60, 0x60), space_after=14)
 
     table(doc, ['项目', '内容'], [
         ['文档编号', 'UW-DET-MAN-001'],
-        ['版本 / 状态', 'V0.01 / 草案（首版；P0 已实际跑通，P1 起待执行回填）'],
-        ['日期', '2026-12-31'],
+        ['版本 / 状态', 'V0.02 / 草案（V0.01→V0.02：关键点 23→34、CVAT 改 skeleton 标签、P0 证据全部重跑）'],
+        ['日期', '2027-01-01'],
         ['编制', 'AI 算法工程师（算法与视觉模型）'],
         ['适用对象', '标注员（看 P1、P2、附录 A）；工程（看 P0、P3、P4、P5、附录 B–D）'],
         ['配套包', '07_试点包100帧_20261231/（100 帧 + 预标注 XML + 4 个脚本）'],
@@ -129,7 +129,7 @@ def build():
     h1(doc, '0 怎么用这份手册')
     para(doc, '这份手册是执行文档，不是汇报材料。两条线各看各的：')
     table(doc, ['角色', '必读', '产出', '验收人'], [
-        ['标注员', 'P1、P2（3.4–3.5）、附录 A', 'CVAT 里的框 + 23 点、计时表', '数据工程师'],
+        ['标注员', 'P1、P2（3.4–3.5）、附录 A', 'CVAT 里的框 + 34 点、计时表', '数据工程师'],
         ['工程（本 Agent）', 'P0、P3、P4、P5、附录 B–D', '数据集、模型包、评估报告', '测试与质量工程师'],
         ['数据工程师', 'P1 工时回填、P2 质检门槛、附录 A 点定义', '质检结论、数据集版本号', '产品与交付经理'],
         ['规则工程师', 'P4 中 G6/G9 的特征口径', '判罚一致率（本手册不定义）', '产品与交付经理'],
@@ -142,13 +142,13 @@ def build():
     h1(doc, 'P0 环境准备：把 CVAT 跑起来、把预标注导进去')
     h2(doc, 'P0-1 目标')
     para(doc, '一句话：让标注员打开浏览器就能看到一个已经框好、点好、带属性的 100 帧任务，'
-              '并且能证明"框、23 点、属性"三样东西在 CVAT 里一个都没丢。')
+              '并且能证明"框、34 点、属性"三样东西在 CVAT 里一个都没丢。')
     h2(doc, 'P0-2 输入')
     table(doc, ['输入', '路径', '规模 / 说明'], [
         ['帧图', '07_试点包100帧_20261231/frames/', '100 张 jpg，1280×720，实测共 8.1 MB（8,187,400 字节）'],
         ['预标注', '07_试点包100帧_20261231/preannot/pilot_cvat.xml', 'CVAT for images 1.1；100 image / 92 box / 92 points'],
         ['验证脚本', 'tools/cvat_p0_verify.py、cvat_roundtrip_diff.py', '只用标准库 + opencv，本机可跑'],
-        ['点定义', 'preannot/pilot_kpts133.csv + 附录 A', '23 点顺序，改不得'],
+        ['点定义', 'preannot/pilot_kpts133.csv + 附录 A', '34 点顺序，改不得'],
     ], [3.0, 7.4, 5.6], size=8.8)
 
     h2(doc, 'P0-3 步骤 A：在线版（推荐，10 分钟）')
@@ -170,10 +170,12 @@ def build():
     table(doc, ['Label 名', '类型', '属性名', '属性类型', '默认值', '用途'], [
         ['person', 'Rectangle（框）', 'conf', 'Text', '（空）', '预标注置信度，人工不改'],
         ['person', 'Rectangle（框）', 'priority', 'Text', 'normal', '复核优先级 high/normal/low'],
-        ['pose23', 'Points（点）', 'conf_mean', 'Text', '（空）', '23 点平均置信度'],
-        ['pose23', 'Points（点）', 'n_vis', 'Text', '（空）', '可见点数，排序用'],
+        ['pose34', 'Skeleton（骨架）', 'conf_mean', 'Text', '（空）', '34 点平均置信度'],
+        ['pose34', 'Skeleton（骨架）', 'n_vis', 'Text', '（空）', '可见点数（≤34），排序用'],
+        ['pose34', 'Skeleton（骨架）', 'missing_idx', 'Text', '22', '133 带不出的点序号（固定为 22=肚脐）'],
     ], [2.2, 3.6, 2.4, 1.8, 1.8, 4.2], size=8.4, center=[3])
-    caption(doc, '表 P0-1 与 pilot_cvat.xml 的 <meta><task><labels> 完全对应；导错一个名字，属性就会被丢。')
+    caption(doc, '表 P0-1 与 pilot_cvat.xml 的 <meta><task><labels> 完全对应；导错一个名字，属性就会被丢。'
+                 'pose34 是 skeleton，34 个子标签见附录 A，子标签名必须逐字一致。')
 
     h2(doc, 'P0-4 步骤 B：自建版（数据不出内网时用）')
     code(doc, [
@@ -200,31 +202,25 @@ def build():
         '/home/trae/venv_lite/bin/python tools/cvat_roundtrip_diff.py \\',
         '    --a preannot/pilot_cvat.xml --b reports/cvat_roundtrip_export.xml',
     ])
-    para(doc, '实测结果（2026-12-31，本沙箱，日志见 reports/p0_evidence.log）：')
-    table(doc, ['检查项', '期望', '实测', '结论'], [
-        ['严格结构自检（版本/标签/属性/框在画内/点数/点越界）',
-         '0 问题', f"{v['strict']['n_error']} 问题", 'PASS'],
-        ['解析出的图片数', '100', str(v['strict']['n_images']), 'PASS'],
-        ['解析出的框数', '92', str(v['strict']['n_box']), 'PASS'],
-        ['解析出的点集数', '92', str(v['strict']['n_points_obj']), 'PASS'],
-        ['每个点集的点数', '全部 23', f"23×{v['datumaro_import']['n_points_set'].get('23', v['datumaro_import']['n_points_set'].get(23))}", 'PASS'],
-        ['属性计数（conf/priority/conf_mean/n_vis）', '各 92',
-         f"{v['datumaro_import']['attrs']['conf']}/{v['datumaro_import']['attrs']['priority']}/"
-         f"{v['datumaro_import']['attrs']['conf_mean']}/{v['datumaro_import']['attrs']['n_vis']}", 'PASS'],
-        ['往返导出 → 再导入计数', '100/92/92',
-         f"{v['roundtrip']['counts']['items']}/{v['roundtrip']['counts']['bbox']}/{v['roundtrip']['counts']['points_obj']}", 'PASS'],
-        ['逐对象坐标一致性（8 项全 PASS）', '偏差 ≤0.5 px', '最大 0.000 px', 'PASS'],
-    ], [6.6, 3.0, 4.2, 2.2], size=8.4, center=[1, 2, 3])
-    caption(doc, '表 P0-2 导入验证实测。第 8 行的 8 项为：帧集合、框数、点集数、每帧框数、每点集 23 点、'
-                 '框坐标、点坐标、属性名齐全。')
+    para(doc, '实测结果（2027-01-01 重跑，本沙箱，证据见 reports/p0_verify_*.json）：')
+    table(doc, ['检查项', '主格式 skeleton', '兜底格式 扁平 points', '结论'], [
+        ['严格结构自检（版本/标签/属性/点数/越界）', '0 问题', '0 问题', 'PASS'],
+        ['帧 / 框 / 点集', '100 / 92 / 92 skeleton', '100 / 92 / 92 points', 'PASS'],
+        ['每个点集的点数', '34（子标签齐全）', '34（坐标串 34 组）', 'PASS'],
+        ['属性', 'conf/priority/conf_mean/n_vis/missing_idx', '同左，各 92 个', 'PASS'],
+        ['Datumaro 1.12.0 解析', '把 skeleton 拆成 3128 个单点、3 个属性丢失',
+         '92 点集 × 34 点，5 个属性全在', 'Datumaro 不支持 skeleton（已知）'],
+        ['往返导出再导入（8 项核对）', '未做（解析器不支持）', '8/8 PASS，坐标最大偏差 0.000 px', 'PASS'],
+    ], [5.6, 5.2, 4.6, 2.8], size=8.0, center=[3])
+    caption(doc, '表 P0-2 导入验证实测。skeleton 这一列证明"结构合法"，但官方解析库 Datumaro 读不了 skeleton——'
+                 '所以另出一份扁平 points 的兜底 XML，用来跑解析与往返核对。这两件事必须分开说，不能混成"已验证"。')
 
-    para(doc, '为什么还给了叠加图：坐标"数量对"不等于"落点对"。下面是解析结果直接画回原帧的样子，'
-              '框来自 XML 的 xtl/ytl/xbr/ybr，黄点来自 points 字段（前 17 点带编号）。')
-    img(doc, os.path.join(PACK, 'reports', 'p0_overlay_UW-P002_f00069.png'), 15.6,
-        '图 P0-1 UW-P002_f00069：框与 21 个可见点落在泳者身上，编号 1–17 与附录 A 顺序一致。')
-    img(doc, os.path.join(PACK, 'reports', 'p0_overlay_UW-P001_f00062.png'), 15.6,
-        '图 P0-2 UW-P001_f00062：框落在水面反光上、框内无可见点（n_vis=0）。这是预标注的误检，'
-        '索引里已标 pre_status=bad / priority=high。标注员的动作是"删掉这个框"，不是"照着补点"。')
+    para(doc, '叠加图（34 点版）：')
+    img(doc, os.path.join(PACK, 'reports', 'p0_overlay_UW-P002_f00069.png'), 15.0,
+        '图 P0-1 UW-P002_f00069：34 点落位（图上编号 1–21，22 起为躯干与足部，未标号以免遮挡）。')
+    img(doc, os.path.join(PACK, 'reports', 'p0_overlay_UW-P001_f00062.png'), 15.0,
+        '图 P0-2 UW-P001_f00062：框落在水面反光上、可见点 0（n_vis34=0）。索引里已标 pre_status=bad / '
+        'priority=high，标注员的动作是删框，不是照着补点。')
 
     h2(doc, 'P0-6 失败时怎么办')
     table(doc, ['现象', '原因', '处置'], [
@@ -233,7 +229,7 @@ def build():
          '本包已确认 version=1.1；若仍报错，把文件头和报错原文发回工程，改用 zip 形式的 '
          '"CVAT for images" 目录包再试'],
         ['导进去有框没点（或有点没框）',
-         'task 里没建 pose23（或 person）标签，或名字拼错',
+         'task 里没建 pose34（skeleton，34 个子标签）或 person 标签，或名字拼错',
          '回 P0-1 检查标签表，重建 task 再传；CVAT 对未声明的标签会直接丢对象'],
         ['框和点都在，但 conf / n_vis 变空',
          '标签建了，但属性没建或名字拼错、类型不是 Text',
@@ -255,7 +251,7 @@ def build():
               '并在生成脚本 make_pilot_pack.py 里加了 clamp，后续包不会再出现。', indent=True)
     para(doc, '产出物：一个可用的 CVAT task（或自建实例）+ reports/p0_verify.json + 6 张叠加图 + 往返核对全 PASS 的日志。')
     table(doc, ['八项', '内容'], [
-        ['验收门槛', '100 帧可见可标；框 92、点集 92、每点集 23 点、4 个属性全在；往返核对 8/8 PASS；叠加图落点无明显偏移'],
+        ['验收门槛', '100 帧可见可标；框 92、skeleton 92、每骨架 34 子点、5 个属性全在；往返核对 8/8 PASS；叠加图落点无明显偏移'],
         ['责任人建议', '工程负责部署与导入验证；数据工程师负责标签表与点定义；标注员只负责点开确认'],
         ['预计工时', '在线版 0.5 人日（含注册与标签配置）；自建版另加 0.5 人日运维；本轮验证脚本已可复用，重跑 2 分钟'],
         ['失败处置', '见表 P0-3；实在导不进，退化为"图片 + 预标注 CSV 双窗口对照"，但工时会上浮 1.5 倍，需重新报批'],
@@ -275,7 +271,7 @@ def build():
         'python3 tools/make_worklist.py --index preannot/pilot_index.csv > reports/worklist.txt',
         '# 输出 100 行，每行给"建议动作"：确认后删框 / 重画框+补点 / 改框+补点 / 核对',
         '',
-        '# 1 在 CVAT 里逐帧执行附录 A 的标法：框改到贴边、点按 23 顺序落位、不可见点删掉',
+        '# 1 在 CVAT 里逐帧执行附录 A 的标法：框改到贴边、点按 34 顺序落位、不可见点删掉',
         '#   每帧结束在计时表记一行（见 P1-4）',
         '',
         '# 2 每标完 10 帧存一次、导出一次，立刻自检（不要攒到最后）',
@@ -314,13 +310,13 @@ def build():
         ['框重画率', '框被改到 IoU<0.5 或整框重画的帧数 / 有框帧数',
          f'{n_few}/{nb_frames} = {n_few / nb_frames:.0%}（可见点 1–5 个，框大多不完整）',
          '高 → 现网检测框系统性切头/切身，微调收益主要在框'],
-        ['点修正率', '改动的点数 / (帧数×23)',
-         f'{(n_mid * 8 + n_few * 15) / (nb_frames * 23):.0%}（按补点假设：中档补 8 点、低档补 15 点）',
+        ['点修正率', '改动的点数 / (帧数×34)',
+         f'{(n_mid * 12 + n_few * 20) / (nb_frames * 34):.0%}（按补点假设：中档补 12 点、低档补 20 点）',
          '高 → 点位不准，但点在训练里权重低，优先级低于框'],
         ['直接可用率', '不需任何改动的帧数 / 总帧数', f'{n_ok}/{nb_frames} = {n_ok / nb_frames:.0%}（可见点 ≥12）',
          '这才是"预标注省了多少工"的真数'],
     ], [2.6, 4.6, 4.4, 4.4], size=8.2, center=[2])
-    caption(doc, '表 P1-2 修正率三档。右列的数是按 pilot_index.csv 的 n_vis23 分布推算的预测，'
+    caption(doc, '表 P1-2 修正率三档。右列的数是按 pilot_index.csv 的 n_vis34 分布推算的预测，'
                  '不是实测——P1 做完要用计时表与 check 报告替换。')
 
     h2(doc, 'P1-6 产出物 / 验收 / 责任人 / 工时')
@@ -384,9 +380,9 @@ def build():
     ], [2.6, 5.8, 2.6, 5.0], size=8.2)
     caption(doc, '表 P2-2 双标门槛（建议值，需数据工程师确认后生效）。'
                  f'本轮用模拟乙跑出的 IoU 中位 {dual_iou_mid:.3f} 只能证明脚本通路，不能当 IAA 结论。')
-    para(doc, '点距口径有个坑必须写清：不可见点按约定导出在框心，如果直接对全部 23 点求均值，'
+    para(doc, '点距口径有个坑必须写清：不可见点按约定导出在框心，如果直接对全部 34 点求均值，'
               '会被框心那堆点拉低数值（看起来"很一致"）。所以脚本现在同时给两列：'
-              'kpt_dist_norm（全 23 点，仅参考）与 kpt_dist_vis（只算两人都判为可见的点，真口径）。'
+              'kpt_dist_norm（全 34 点，仅参考）与 kpt_dist_vis（只算两人都判为可见的点，真口径）。'
               '验收只看 kpt_dist_vis。')
 
     h2(doc, 'P2-5 争议场景判定')
@@ -424,7 +420,7 @@ def build():
     h2(doc, 'P3-2 输入与训练前数据闸门')
     para(doc, '输入：dataset_v2（P2 产出）。开训前必须过三道闸门，任一不过不许开训：')
     table(doc, ['闸门', '检查', '不过的后果'], [
-        ['G-A 标签合法性', '每行 5 + 23×3 个数；坐标全在 [0,1]；v∈{0,1,2}', 'ultralytics 直接报错或静默丢帧'],
+        ['G-A 标签合法性', '每行 5 + 34×3 个数；坐标全在 [0,1]；v∈{0,1,2}', 'ultralytics 直接报错或静默丢帧'],
         ['G-B 误检框已清', '预标注 n_vis=0 的框必须人工确认删除（本轮试点有 14 个）', '把水反光教成"人"，误检永远压不下去'],
         ['G-C 零泄漏', 'split_manifest.csv 中 train/val 与评测集交集为空', '评测指标虚高，上线即翻车'],
     ], [2.8, 8.0, 5.2], size=8.4)
@@ -474,7 +470,7 @@ def build():
         ['折射抖动', '轻微弹性形变（alpha 20, sigma 6）', '水下折射导致肢体轮廓抖动', '未量化'],
         ['运动模糊', '方向模糊核 3–7 px', '快动作拖影', '10 号文：帧率提高不改善单帧质量，说明拖影要靠增强'],
         ['缩放/平移', 'scale 0.5 / translate 0.1', '机位距离差异', '本包 w_norm 从 0.034 到 0.415，跨度 12 倍'],
-        ['水平翻转', 'fliplr 0.5 + flip_idx', '左右对称增广', '23 点已配 flip_idx，见 data.yaml'],
+        ['水平翻转', 'fliplr 0.5 + flip_idx', '左右对称增广', '34 点已配 flip_idx，见 data.yaml'],
         ['禁止项', 'flipud=0 / mosaic≤0.3 / 不许上下翻', '水下有明确重力方向', '上下翻会造出不可能的姿态'],
     ], [3.4, 4.4, 4.6, 3.6], size=8.0)
     caption(doc, '表 P3-3 增强清单。第三列为"针对什么"，第四列为依据；标"未量化"的项不要当结论引用。')
@@ -602,8 +598,8 @@ def build():
         ['第 6 节 维护规则', '新增三条：① 预标注框不是真值，训练前必须人工清洗；'
                             '② 评测集冻结，换集必须重建基线；③ 同片段素材不得跨训练/评测',
          '本轮实测 91/92 帧落在评测集区间，是真实踩到的坑', '规则与数据工程师'],
-        ['第 9 节 技术栈', '写清检测/姿态模型版本与 23 点定义（含 append 的 6 个足部点）',
-         '现网是 133 点导出 23 点，版本不写清无法复现', '算法（本 Agent）'],
+        ['第 9 节 技术栈', '写清检测/姿态模型版本与 34 点定义（含面部 5 点、手部 6 点、肚脐）',
+         '现网是 133 点导出 23 点，34 点为换版后口径，必须标清版本', '算法（本 Agent）'],
         ['第 10 节 九步链路', '第 5 步补一句：检测模型换版时，框宽中位与出框率必须同时报',
          '只报画对率会掩盖"缩框刷分"', '算法（本 Agent）'],
         ['第 2 节 版本口径', '微调上线后更新 DEMO 版本号与模型标识', '单一事实源', '产品与交付经理'],
@@ -635,14 +631,51 @@ def build():
     ], [3.0, 13.0], size=8.8)
 
     # ============ 附录 ============
-    h1(doc, '附录 A 23 点标法速查（标注员随身页）')
-    K = ['nose 鼻尖', 'eyeL 左眼', 'eyeR 右眼', 'earL 左耳', 'earR 右耳', 'shoL 左肩', 'shoR 右肩',
-         'elbL 左肘', 'elbR 右肘', 'wriL 左腕', 'wriR 右腕', 'hipL 左髋', 'hipR 右髋', 'kneL 左膝',
-         'kneR 右膝', 'ankL 左踝', 'ankR 右踝', 'halluxL 左拇趾', 'halluxR 右拇趾',
-         'kneeL2 左膝外侧', 'kneeR2 右膝外侧', 'bigtoeL 左大趾尖', 'bigtoeR 右大趾尖']
-    trows = [[str(i), k.split()[0], k.split()[1], '—'] for i, k in enumerate(K)]
-    table(doc, ['序号', '英文名', '中文', '说明'], trows, [1.6, 3.2, 3.6, 7.6], size=7.6, center=[0])
-    caption(doc, '表 A-1 23 点顺序与 pilot_kpts133.csv、data.yaml 的 flip_idx 完全一致，顺序不可调。')
+    h1(doc, '附录 A 34 点标法速查（标注员随身页）')
+    rows34 = [
+         ['1', 'left_eye', '左眼', '1'],
+         ['2', 'right_eye', '右眼', '2'],
+         ['3', 'nose', '鼻子', '0'],
+         ['4', 'left_ear', '左耳', '3'],
+         ['5', 'right_ear', '右耳', '4'],
+         ['6', 'left_mouth_corner', '左嘴角', '77'],
+         ['7', 'right_mouth_corner', '右嘴角', '71'],
+         ['8', 'upper_lip', '上嘴唇', '74'],
+         ['9', 'lower_lip', '下嘴唇', '80'],
+         ['10', 'left_shoulder', '左肩膀', '5'],
+         ['11', 'right_shoulder', '右肩膀', '6'],
+         ['12', 'left_elbow', '左手肘', '7'],
+         ['13', 'right_elbow', '右手肘', '8'],
+         ['14', 'left_wrist', '左手腕', '9'],
+         ['15', 'right_wrist', '右手腕', '10'],
+         ['16', 'left_thumb_tip', '左拇指尖', '95'],
+         ['17', 'right_thumb_tip', '右拇指尖', '116'],
+         ['18', 'left_middle_finger_tip', '左中指尖', '103'],
+         ['19', 'right_middle_finger_tip', '右中指尖', '124'],
+         ['20', 'left_pinky_tip', '左小指尖', '111'],
+         ['21', 'right_pinky_tip', '右小指尖', '132'],
+         ['22', 'navel', '肚脐眼', '—'],
+         ['23', 'left_hip', '左髋', '11'],
+         ['24', 'right_hip', '右髋', '12'],
+         ['25', 'left_knee', '左膝盖', '13'],
+         ['26', 'right_knee', '右膝盖', '14'],
+         ['27', 'left_ankle', '左脚腕', '15'],
+         ['28', 'right_ankle', '右脚腕', '16'],
+         ['29', 'left_heel', '左脚跟', '19'],
+         ['30', 'right_heel', '右脚跟', '22'],
+         ['31', 'left_big_toe_tip', '左脚拇指尖', '17'],
+         ['32', 'right_big_toe_tip', '右脚拇指尖', '20'],
+         ['33', 'left_small_toe_tip', '左脚小指尖', '18'],
+         ['34', 'right_small_toe_tip', '右脚小指尖', '21']
+    ]
+    table(doc, ['序号', '标签名（英文）', '中文', '取自 133 的索引'], rows34,
+          [1.4, 5.6, 3.4, 4.6], size=7.2, center=[0, 3])
+    caption(doc, '表 A-1 34 点顺序、标签名与 data.yaml 的 flip_idx 完全一致，顺序与名字都不可调。'
+                 '"—" 表示 133 点里没有这个部位（肚脐），预标注必然为空，必须人工补。')
+    para(doc, '左右一律按运动员自身视角判定，不按画面左右：水下机位有仰拍俯拍，画面左右会翻。'
+              '嘴角与嘴唇用 133 的面部 68 点，手部三点用双手 21 点，足部用 133 的足部 6 点；'
+              '每个索引的含义都用 100 帧实测核过（嘴角侧别 36/37 帧一致、上唇在上方 35/38 帧、'
+              '脚跟到踝距离 13.4 px 远小于趾尖 46.8 px、左手腕与 kpt91 距离 2.9 px），详见 12 号文《关键点集换版说明》。')
     para(doc, '三条标法：① 框要含头含脚，贴住可见轮廓；② 点按顺序落位，宁可标"不可见"也不要挪到别处；'
               '③ 不可见点直接删（CVAT 里删点等于置为不可见，导出时落在框心，校验脚本会自动识别）。', indent=True)
 
@@ -683,10 +716,10 @@ def build():
         ['reports/p0_verify.json', '结构自检（0 问题）+ Datumaro 导入计数 + 往返计数 + 标签属性'],
         ['reports/cvat_roundtrip_export.xml', 'Datumaro 往返导出的 XML（79 KB），用于一致性核对'],
         ['reports/p0_evidence.log', '五条命令的完整终端输出（本手册所有结论的原文）'],
-        ['reports/p0_overlay_*.png', '6 张叠加图（框 + 23 点 + 编号）'],
-        ['reports/p0_self_summary.csv', '自检汇总：46/100 无问题，E 级 29 帧'],
-        ['reports/dual_agreement.csv', '双标逐帧 IoU 与点距（模拟乙，仅验证通路）'],
-        ['reports/iaa_smoke_B.xml', '模拟第二标注员文件（seed=7，5% 漏标，2% 框抖动）'],
+        ['reports/p0_overlay_*.png', '6 张叠加图（框 + 34 点 + 编号）'],
+        ['reports/v2_summary.csv', 'V0.02 自检汇总（34 点版）'],
+        ['reports/dual_agreement.csv', '双标逐帧 IoU 与点距（34 点，模拟乙，仅验证通路）'],
+        ['reports/iaa_smoke_B_v2.xml', '模拟第二标注员文件（34 点，seed=7）'],
         ['tools/cvat_p0_verify.py', '本轮的导入验证脚本'],
         ['tools/cvat_roundtrip_diff.py', '导入往返一致性核对脚本'],
         ['tools/cvat_to_yolo_pose.py', 'CVAT → YOLO-pose 转换（含时间分块与评测集排除）'],
