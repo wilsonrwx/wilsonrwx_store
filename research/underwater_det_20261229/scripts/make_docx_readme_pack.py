@@ -40,22 +40,22 @@ def build():
     doc = Document()
     s = doc.sections[0]
     s.page_width, s.page_height = Cm(21.0), Cm(29.7)
-    s.top_margin, s.bottom_margin = Cm(1.0), Cm(0.8)
+    s.top_margin, s.bottom_margin = Cm(0.9), Cm(0.7)
     s.left_margin, s.right_margin = Cm(1.6), Cm(1.6)
     st = doc.styles['Normal']
     st.font.name = BODY
-    st.font.size = Pt(9.2)
+    st.font.size = Pt(8.9)
     st._element.rPr.rFonts.set(qn('w:eastAsia'), BODY)
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(2)
-    set_run(p.add_run('开工必读（100 帧试点包 · 34 点版 V0.02）'), size=16, bold=True, font=HEAD)
+    set_run(p.add_run('开工必读（100 帧试点包 · 34 点版 V0.03）'), size=16, bold=True, font=HEAD)
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(6)
-    set_run(p.add_run('V0.02 · 2027-01-01 · 先看这一页 10 分钟；细节看 docs/06_试点包标注说明_V0.02'),
+    set_run(p.add_run('V0.03 · 2027-01-01 · 先看这一页 10 分钟；细节看 docs/06_试点包标注说明_V0.03'),
             size=9, color=(0x60, 0x60, 0x60))
 
     # 0 定位
@@ -70,23 +70,23 @@ def build():
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(4)
     p.paragraph_format.space_after = Pt(1)
-    set_run(p.add_run('一、先处理这 14 帧（框内几乎没有可用点）'), size=10.5, bold=True, font=HEAD)
+    set_run(p.add_run('一、先处理这 14 帧（框内几乎没有可用点）'), size=10.0, bold=True, font=HEAD)
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(3)
-    set_run(p.add_run('92 个框里有 14 个框内几乎取不到点（n_vis34≤2）。先做完这 14 帧再动其余 78 帧。下表是工程侧看图预判，'
-                      '你按画面复核：框不在人身上就删，在人身上就重画。'), size=9)
+    set_run(p.add_run('92 个框里 14 个框内几乎取不到点（n_vis34≤2）。先做完这 14 帧再动其余 78 帧。下表为工程侧预判，你按画面复核：'
+                      '框不在人身上就删，在人身上就重画。'), size=9)
     rows = [[FIRST14[i][0], FIRST14[i][1], FIRST14[i + 7][0], FIRST14[i + 7][1]] for i in range(7)]
     t = table(doc, ['帧文件', '建议动作', '帧文件', '建议动作'], rows,
-              [2.9, 5.8, 2.9, 6.2], size=7.0)
+              [2.9, 5.8, 2.9, 6.2], size=6.8)
     caption(doc, '表 1 首批 14 帧。"删框"= 删掉这个错框；若画面里确实有泳者，必须另外补一个框并把 34 点标上。')
 
     # 2 三条硬规则
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(4)
     p.paragraph_format.space_after = Pt(1)
-    set_run(p.add_run('二、三条硬规则（违反任何一条，这一帧就算白标）'), size=10.5, bold=True, font=HEAD)
+    set_run(p.add_run('二、三条硬规则（违反任何一条，这一帧就算白标）'), size=10.0, bold=True, font=HEAD)
     rules = [
-        ('规则 1｜框住"整条人"，不是框住一块肉。', '框要含头含脚、贴住可见轮廓。本轮有一批预标注框把头顶或腿切掉了，你必须改大——判罚要算关节角度，切了头等于没标。'),
+        ('规则 1｜框住"整条人"，不是框住一块肉。', '框要含头含脚、贴住可见轮廓。本轮有一批框把头顶或腿切掉了，必须改大——判罚要算关节角度，切了头等于没标。'),
         ('规则 2｜34 个点按顺序落位，看不见就删，不许挪。', '顺序固定（中文）：1左眼 2右眼 3鼻子 4左耳 5右耳 6左嘴角 7右嘴角 8上嘴唇 9下嘴唇 10左肩膀 11右肩膀 12左手肘 13右手肘 14左手腕 15右手腕 16左拇指尖 17右拇指尖 18左中指尖 19右中指尖 20左小指尖 21右小指尖 22肚脐眼 23左髋 24右髋 25左膝盖 26右膝盖 27左脚腕 28右脚腕 29左脚跟 30右脚跟 31左脚拇指尖 32右脚拇指尖 33左脚小指尖 34右脚小指尖。'
          '左右一律按运动员自身视角，不按画面左右。看不见/糊掉就删掉那个点，绝不"大概放一个"；'
          '删掉的点导出后落在框心，校验脚本认得，不算错。'),
@@ -100,16 +100,27 @@ def build():
         set_run(p.add_run(head), size=9.5, bold=True)
         set_run(p.add_run(body), size=9)
 
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(2)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.line_spacing = 1.12
+    set_run(p.add_run('遮挡怎么点（新增）：'), size=9.5, bold=True)
+    set_run(p.add_run('能看到关节轮廓边/皮肤边，或前后帧能对上位置的，照常点；'
+                      '画面里没有任何证据、只能靠左右对称推的，不点、记 missing_idx。'
+                      '禁止对称外推——侧视有身体厚度，两侧髋前后错开，外推会稳定偏移；'
+                      '模型学到猜出来的点，遮挡时就输出看似合理实则错误的点。'
+                      '髋被遮挡时不得用髋做对称判据，改用肩线或膝线。'), size=9)
+
     # 3 计时
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(4)
     p.paragraph_format.space_after = Pt(1)
-    set_run(p.add_run('三、计时怎么回填（这个包一半的价值在工时数据）'), size=10.5, bold=True, font=HEAD)
+    set_run(p.add_run('三、计时怎么回填（这个包一半的价值在工时数据）'), size=10.0, bold=True, font=HEAD)
     steps = [
-        '每帧标完立刻在 tools/计时表.csv 记一行。必填三列：用时秒（或开始/结束，二选一）、动作、改动点数。',
-        '动作只填这五种：删框 / 重画框+补点 / 改框+补点 / 核对 / 空帧判定。"核对"= 什么都没改，只确认。',
-        '口径：只算净画图时间。加载、等人、喝水、看说明都不算；返工的帧在"返工"列填 1，单独统计。',
-        '空行脚本自动跳过；每标 10 帧导出一次并跑自检，别攒到最后。',
+        '每帧标完立刻在 tools/计时表.csv 记一行。必填：用时秒（或开始/结束）、动作、改动点数。'
+        '动作只填五种：删框 / 重画框+补点 / 改框+补点 / 核对 / 空帧判定（核对=没改，只确认）。',
+        '只算净画图时间：加载、等人、看说明都不算；返工帧在"返工"列填 1。',
+        '空行脚本跳过；每标 10 帧导出一次并跑自检。',
     ]
     for i, t_ in enumerate(steps, 1):
         p = doc.add_paragraph()
@@ -122,7 +133,7 @@ def build():
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(4)
     p.paragraph_format.space_after = Pt(1)
-    set_run(p.add_run('四、交标前必须跑这一条'), size=10.5, bold=True, font=HEAD)
+    set_run(p.add_run('四、交标前必须跑这一条'), size=10.0, bold=True, font=HEAD)
     for ln in [
         'python3 tools/check_annotations.py --xml <你导出的>/annotations.xml --frames frames \\',
         '    --ref preannot/pilot_cvat.xml --out reports/check_mine.csv',
@@ -134,17 +145,16 @@ def build():
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(2)
     p.paragraph_format.space_after = Pt(2)
-    set_run(p.add_run('E 级必须为 0 才交。W 级是"你和预标注不一样的地方"，逐条看一眼，确认是你对还是它对。'), size=9)
+    set_run(p.add_run('E 级必须为 0。W 级是你和预标注不一样的地方，逐条看一眼。'), size=8.9)
 
     # 5 画质与卡住
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(4)
-    p.paragraph_format.line_spacing = 1.12
-    p.paragraph_format.space_after = Pt(1)
-    set_run(p.add_run('五、画质口径（别拿"看不清"当借口，也别靠猜）：'), size=10.5, bold=True, font=HEAD)
-    set_run(p.add_run('帧是 1280×720 JPEG（81 KB/帧，共 8.1 MB），来自 4K 对应的 720p 副本按 33.33 fps 抽帧，包内未再压缩。'
-                      '看不清判"不可辨"写备注，别猜；坐标是 1280×720 系，换 4K 会让框点错位。'), size=9)
-    set_run(p.add_run('卡住就在 CVAT 打 issue 往下走；整帧不可辨（如 UW-P100_f00550）删框并备注。'), size=9)
+    p.paragraph_format.space_before = Pt(3)
+    p.paragraph_format.line_spacing = 1.10
+    p.paragraph_format.space_after = Pt(0)
+    set_run(p.add_run('画质：'), size=8.9, bold=True)
+    set_run(p.add_run('1280×720 JPEG（81 KB/帧），4K 对应的 720p 副本未再压缩；坐标即 720p 系，换 4K 会让框点错位。'
+                      '看不清判"不可辨"写备注，别猜；拿不准就打 issue 往下走。'), size=8.9)
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     doc.save(OUT)
