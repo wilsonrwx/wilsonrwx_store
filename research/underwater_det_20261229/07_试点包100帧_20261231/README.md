@@ -25,10 +25,21 @@ UW-DET-PILOT-001 · V0.01 · 2026-12-31
 │   └── 07_预标注工效测算_V0.01_20261231.xlsx     ★ 工时模型 + 计时表 + 敏感性
 ├── tools/
 │   ├── check_annotations.py         ★ 校验脚本（纯标准库）
-│   └── 计时表.csv                   10 帧计时模板（回填用）
+│   ├── cvat_p0_verify.py            ★ P0 导入验证：结构自检 + Datumaro 解析 + 叠加图
+│   ├── cvat_roundtrip_diff.py       ★ 导入往返一致性核对（8 项 PASS/FAIL）
+│   ├── cvat_to_yolo_pose.py         ★ CVAT → YOLO-pose（时间分块划分 + 评测集排除）
+│   ├── make_worklist.py             按优先级生成排班表（P1 第 0 步）
+│   ├── pilot_workload_report.py     工时与修正率统计（读计时表）
+│   ├── make_iaa_smoke.py            模拟第二标注员（只验证 --other 通路，非 IAA）
+│   └── 计时表.csv                   100 帧计时模板（回填用）
 └── reports/
     ├── check_preannot.csv           预标注自检：逐帧问题清单
-    └── check_summary_preannot.csv   预标注自检：汇总
+    ├── check_summary_preannot.csv   预标注自检：汇总
+    ├── p0_verify.json               P0 验证结果（结构 0 问题 / 导入 100-92-92 / 往返一致）
+    ├── p0_evidence.log              P0 五条命令的完整终端输出
+    ├── p0_overlay_*.png             6 张叠加图（框 + 23 点 + 编号）
+    ├── cvat_roundtrip_export.xml    往返导出的 XML（一致性核对的 B 文件）
+    └── dual_agreement.csv           双标逐帧 IoU / 点距（模拟乙，仅验证通路）
 ```
 
 ## 2 素材与抽样口径
@@ -131,10 +142,43 @@ python3 scripts/make_docx_pilot_guide.py
 python3 scripts/make_xlsx_pilot_effort.py
 ```
 
-## 9 已知边界
+## 9 P0 导入验证（2026-12-31 补，实测）
+
+本环境无 docker，起不了 CVAT 服务端，改用两条互不依赖的路径证明 XML 合法可解析：
+严格结构校验器 + Datumaro 1.12.0 的 cvat extractor（CVAT 官方解析库），再把解析结果画回原图。
+
+```bash
+# 1 结构自检 + Datumaro 导入 + 往返 + 叠加图
+python3 tools/cvat_p0_verify.py --xml preannot/pilot_cvat.xml --frames frames --out-dir reports
+# 2 导入往返一致性（标注员导进 CVAT 后再导出，跑这条对比）
+python3 tools/cvat_roundtrip_diff.py --a preannot/pilot_cvat.xml --b reports/cvat_roundtrip_export.xml
+# 3 校验（自检 / 对预标注 / 双标）
+python3 tools/check_annotations.py --xml preannot/pilot_cvat.xml --frames frames
+python3 tools/check_annotations.py --xml preannot/pilot_cvat.xml --other reports/iaa_smoke_B.xml
+# 4 转训练集（自动排除 08 号文评测集）
+python3 tools/cvat_to_yolo_pose.py --xml preannot/pilot_cvat.xml --frames frames \
+    --out /tmp/ds --exclude-eval ../08_4K复跑_20261231/out_4k/per_frame_base_p192.csv
+```
+
+实测结果：结构自检 0 问题；解析 100 image / 92 box / 92 points / 每点集 23 点；
+属性 conf、priority、conf_mean、n_vis 各 92 个；往返导出再导入计数一致；逐对象核对 8/8 PASS，坐标最大偏差 0.000 px。
+
+两个必须知道的事实：
+
+1. **预标注框不是真值**。92 个框里 14 个可见点为 0（水面反光误检），25 个可见点 <6。
+   直接拿去训练会把反光教成"人"。P1 的第一件事就是删这些框。
+2. **试点 100 帧基本都在评测集区间内**。转训练集时 91/92 帧被判为 `eval_overlap`
+   （08 号文固定评测集 623 帧覆盖 0–18.88 s，本包 1.86–16.62 s 全落在里面）。
+   所以本包只能用来验流程、量工时，不能当训练数据。
+
+另修正一个缺陷：`UW-P025_f00178` 的框 xbr=1280.1，超画幅 0.1 px，已裁到 1280.0，
+并在 `scripts/make_pilot_pack.py` 加了 clamp。
+
+## 10 已知边界
 
 - 本包基于 720p 副本；4K 切块路线已由 08 号文单独复跑，不用本包验证。
 - 预标注只有一条素材、一个机位（V5 水下斜侧），换池子/换机位要重抽。
 - 点可见性存在副表而非 CVAT 内部，导入 CVAT 的人看不到逐点可见性，只能看 `n_vis` 汇总。
 - 工时模型里的秒数是占位锚点，不是实测；正式报价前必须回填。
 - 未改 sports_demo、未发版、未训练。
+- CVAT 服务端真实导入未实测（无 docker）；`--other` 双标通路已用模拟数据验证，真实 IAA 需第二个人工标注。

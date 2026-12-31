@@ -1,0 +1,80 @@
+{
+  "xml": "preannot/pilot_cvat.xml",
+  "strict": {
+    "labels": {
+      "person": [
+        "conf",
+        "priority"
+      ],
+      "pose23": [
+        "conf_mean",
+        "n_vis"
+      ]
+    },
+    "n_images": 100,
+    "n_box": 92,
+    "n_points_obj": 92,
+    "errors": [],
+    "n_error": 0,
+    "warnings": []
+  },
+  "datumaro_import": {
+    "items": 100,
+    "labels": [
+      [
+        "person",
+        [
+          "conf",
+          "priority"
+        ]
+      ],
+      [
+        "pose23",
+        [
+          "conf_mean",
+          "n_vis"
+        ]
+      ]
+    ],
+    "bbox": 92,
+    "points_obj": 92,
+    "n_points_set": {
+      "23": 92
+    },
+    "attrs": {
+      "conf": 92,
+      "priority": 92,
+      "occluded": 184,
+      "conf_mean": 92,
+      "n_vis": 92
+    }
+  },
+  "datumaro_ok": true,
+  "roundtrip": {
+    "ok": true,
+    "counts": {
+      "items": 100,
+      "bbox": 92,
+      "points_obj": 92,
+      "n_points_set": {
+        "23": 92
+      },
+      "attrs": {
+        "conf": 92,
+        "priority": 92,
+        "occluded": 184,
+        "conf_mean": 92,
+        "n_vis": 92
+      }
+    },
+    "exported_files": [
+      "annotations.xml",
+      "images"
+    ]
+  },
+  "overlays": [
+    "reports/p0_overlay_UW-P001_f00062.png",
+    "reports/p0_overlay_UW-P002_f00069.png",
+    "reports/p0_overlay_UW-P003_f00073.png"
+  ]
+}

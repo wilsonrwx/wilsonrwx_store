@@ -179,7 +179,12 @@ def check_one(name, im, ref=None):
 
 
 def dual_compare(A, B):
-    """双标一致性：同帧匹配框的 IoU 与点平均距离。"""
+    """双标一致性：同帧匹配框的 IoU 与点平均距离。
+
+    点距分两列：
+      kpt_dist_norm  全部 23 点均值——会被"不可见点导出到框心"稀释，只作参考
+      kpt_dist_vis   只算两人都判为可见的点（剔除落在框心 EXCLUDE_R 内的点），这才是真口径
+    """
     rows = []
     for name in sorted(set(A) & set(B)):
         a, b = A[name], B[name]
@@ -187,14 +192,21 @@ def dual_compare(A, B):
             continue
         best = max(((iou(x, y)[0], x, y) for x in a['boxes'] for y in b['boxes']), key=lambda t: t[0])
         v, ba, bb = best
-        d = ''
+        d = dv = ''
+        nvis = 0
         if a['pts'] and b['pts'] and len(a['pts'][0]['coords']) == len(b['pts'][0]['coords']):
             diag = ((ba['x2'] - ba['x1']) ** 2 + (ba['y2'] - ba['y1']) ** 2) ** 0.5
-            ds = [((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5 / diag
-                  for p, q in zip(a['pts'][0]['coords'], b['pts'][0]['coords'])]
+            pa, pb = a['pts'][0]['coords'], b['pts'][0]['coords']
+            ds = [((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5 / diag for p, q in zip(pa, pb)]
             d = sum(ds) / len(ds)
+            va, vb = set(map(id, visible_points(pa, ba))), set(map(id, visible_points(pb, bb)))
+            keep = [k for k in range(len(pa)) if id(pa[k]) in va and id(pb[k]) in vb]
+            nvis = len(keep)
+            if keep:
+                dv = sum(ds[k] for k in keep) / len(keep)
         rows.append({'frame': name, 'box_iou': round(v, 3),
-                     'kpt_dist_norm': round(d, 4) if d != '' else ''})
+                     'kpt_dist_norm': round(d, 4) if d != '' else '',
+                     'kpt_dist_vis': round(dv, 4) if dv != '' else '', 'n_vis_pair': nvis})
     return rows
 
 
@@ -261,9 +273,19 @@ def main():
             wr.writeheader()
             wr.writerows(dual)
         if dual:
-            ious = sorted(d['box_iou'] for d in dual)
-            print(f'双标：匹配帧 {len(dual)}，框 IoU 中位 {ious[len(ious) // 2]:.3f}（门槛 ≥0.85），'
-                  f'明细 {p}')
+            def q(vals, r):
+                s = sorted(vals)
+                return s[min(len(s) - 1, int(len(s) * r))]
+            ious = [d['box_iou'] for d in dual]
+            dv = [d['kpt_dist_vis'] for d in dual if d['kpt_dist_vis'] != '']
+            print(f'双标：匹配帧 {len(dual)}｜框 IoU 中位 {q(ious, .5):.3f}、P10 {q(ious, .1):.3f}'
+                  f'（门槛：中位 ≥0.85 且 P10 ≥0.65）')
+            if dv:
+                print(f'      可见点距（按框对角归一）中位 {q(dv, .5):.4f}、P90 {q(dv, .9):.4f}'
+                      f'（门槛：中位 ≤0.05 且 P90 ≤0.12）')
+            print(f'      明细 {p}')
+            if n_small := sum(1 for d in dual if d['box_iou'] < 0.65):
+                print(f'      注意：{n_small} 帧 IoU<0.65，需人工裁决')
 
     print(f'帧数 {n}｜无问题 {clean}（{clean / n:.1%}）｜E 级 {e_frames} 帧'
           f'（E 通过率 {1 - e_frames / n:.1%}）｜仅 W {w_frames} 帧｜条目 {len(rows)}')

@@ -251,7 +251,7 @@
     </points>
   </image>
   <image id="24" name="UW-P025_f00178.jpg" width="1280" height="720">
-    <box label="person" source="auto" occluded="0" z_order="0" xtl="1236.199951171875" ytl="166.0" xbr="1280.0999755859375" ybr="495.20001220703125">
+    <box label="person" source="auto" occluded="0" z_order="0" xtl="1236.199951171875" ytl="166.0" xbr="1280.0" ybr="495.20001220703125">
       <attribute name="conf">0.402</attribute>
       <attribute name="priority">normal</attribute>
     </box>

@@ -225,9 +225,14 @@ def main():
         xml.append(f'  <image id="{n}" name="{name}" width="{W}" height="{H}">')
         b = bmap.get(name)
         if b:
+            # 裁到画面内：模型框按浮点还原后可能超出 0.1 px（UW-P025 曾出现 xbr=1280.1）
+            bx1 = max(0.0, min(float(b['x']), W - 0.1))
+            by1 = max(0.0, min(float(b['y']), H - 0.1))
+            bx2 = max(bx1 + 0.1, min(round(float(b['x']) + float(b['w']), 1), W))
+            by2 = max(by1 + 0.1, min(round(float(b['y']) + float(b['h']), 1), H))
             xml.append(f'    <box label="person" source="auto" occluded="0" z_order="0" '
-                       f'xtl="{b["x"]}" ytl="{b["y"]}" xbr="{round(b["x"] + b["w"], 1)}" '
-                       f'ybr="{round(b["y"] + b["h"], 1)}">')
+                       f'xtl="{round(bx1, 1)}" ytl="{round(by1, 1)}" xbr="{round(bx2, 1)}" '
+                       f'ybr="{round(by2, 1)}">')
             xml.append(f'      <attribute name="conf">{b["score"]}</attribute>')
             xml.append(f'      <attribute name="priority">{row["priority"]}</attribute>')
             xml.append('    </box>')

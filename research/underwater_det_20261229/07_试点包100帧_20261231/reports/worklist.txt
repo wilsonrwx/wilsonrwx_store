@@ -1,0 +1,101 @@
+序号	帧文件	优先级	可见点	框宽	预标注自评	建议动作
+1	UW-P001_f00062.jpg	high	0	0.208	bad	确认后删框（疑似误检）
+2	UW-P008_f00098.jpg	high	0	0.206	bad	确认后删框（疑似误检）
+3	UW-P009_f00102.jpg	high	0	0.148	bad	确认后删框（疑似误检）
+4	UW-P014_f00119.jpg	high	0	0.191	bad	确认后删框（疑似误检）
+5	UW-P018_f00137.jpg	high	0	0.468	bad	确认后删框（疑似误检）
+6	UW-P019_f00142.jpg	high	0	0.389	bad	确认后删框（疑似误检）
+7	UW-P029_f00199.jpg	high	0	0.283	bad	确认后删框（疑似误检）
+8	UW-P035_f00230.jpg	high	0	0.414	bad	确认后删框（疑似误检）
+9	UW-P045_f00287.jpg	high	0	0.386	bad	确认后删框（疑似误检）
+10	UW-P053_f00324.jpg	high	0	0.139	bad	确认后删框（疑似误检）
+11	UW-P065_f00380.jpg	high	0	0.134	bad	确认后删框（疑似误检）
+12	UW-P075_f00442.jpg	high	0	0.126	bad	确认后删框（疑似误检）
+13	UW-P091_f00513.jpg	high	0	0.415	bad	确认后删框（疑似误检）
+14	UW-P100_f00550.jpg	high	0	0.918	bad	确认后删框（疑似误检）
+15	UW-P030_f00204.jpg	high	2	0.192	bad	重画框 + 补点
+16	UW-P074_f00437.jpg	high	2	0.17	bad	重画框 + 补点
+17	UW-P027_f00184.jpg	high	3	0.26	bad	重画框 + 补点
+18	UW-P039_f00253.jpg	high	3	0.235	bad	重画框 + 补点
+19	UW-P024_f00174.jpg	high	4	0.257	bad	重画框 + 补点
+20	UW-P026_f00181.jpg	high	4	0.26	bad	重画框 + 补点
+21	UW-P052_f00317.jpg	high	4	0.189	bad	重画框 + 补点
+22	UW-P058_f00355.jpg	high	4	0.351	bad	重画框 + 补点
+23	UW-P064_f00377.jpg	high	4	0.159	bad	重画框 + 补点
+24	UW-P087_f00494.jpg	high	4	0.237	bad	重画框 + 补点
+25	UW-P020_f00145.jpg	high	5	0.252	bad	重画框 + 补点
+26	UW-P013_f00116.jpg	high	6	0.188	bad	改框 + 补点
+27	UW-P032_f00216.jpg	high	6	0.264	bad	改框 + 补点
+28	UW-P047_f00295.jpg	high	6	0.239	bad	改框 + 补点
+29	UW-P048_f00299.jpg	high	6	0.23	bad	改框 + 补点
+30	UW-P067_f00389.jpg	high	6	0.225	bad	改框 + 补点
+31	UW-P068_f00393.jpg	high	6	0.232	bad	改框 + 补点
+32	UW-P078_f00451.jpg	high	6	0.237	bad	改框 + 补点
+33	UW-P081_f00475.jpg	high	6	0.295	bad	改框 + 补点
+34	UW-P015_f00123.jpg	high	7	0.205	bad	改框 + 补点
+35	UW-P041_f00263.jpg	high	7	0.165	bad	改框 + 补点
+36	UW-P046_f00291.jpg	high	7	0.234	bad	改框 + 补点
+37	UW-P069_f00403.jpg	high	7	0.081	bad	改框 + 补点
+38	UW-P038_f00249.jpg	high	8	0.235	bad	改框 + 补点
+39	UW-P042_f00270.jpg	high	8	0.17	bad	改框 + 补点
+40	UW-P043_f00273.jpg	high	8	0.222	bad	改框 + 补点
+41	UW-P050_f00310.jpg	high	8	0.232	bad	改框 + 补点
+42	UW-P059_f00361.jpg	high	8	0.236	bad	改框 + 补点
+43	UW-P044_f00277.jpg	high	9	0.24	bad	改框 + 补点
+44	UW-P049_f00303.jpg	high	9	0.229	bad	改框 + 补点
+45	UW-P063_f00374.jpg	high	9	0.201	bad	改框 + 补点
+46	UW-P051_f00314.jpg	high	10	0.252	bad	改框 + 补点
+47	UW-P077_f00448.jpg	high	10	0.224	bad	改框 + 补点
+48	UW-P054_f00331.jpg	high	11	0.231	bad	改框 + 补点
+49	UW-P036_f00239.jpg	high	15	0.043	bad	核对
+50	UW-P055_f00337.jpg	high	16	0.232	bad	核对
+51	UW-P033_f00222.jpg	high	23	0.039	bad	核对
+52	UW-P016_f00130.jpg	normal	12	0.238	ok	核对
+53	UW-P072_f00428.jpg	normal	12	0.229	ok	核对
+54	UW-P073_f00433.jpg	normal	12	0.202	ok	核对
+55	UW-P031_f00213.jpg	normal	13	0.236	ok	核对
+56	UW-P085_f00487.jpg	normal	13	0.485	ok	核对
+57	UW-P021_f00156.jpg	normal	14	0.228	ok	核对
+58	UW-P012_f00112.jpg	normal	15	0.251	ok	核对
+59	UW-P010_f00105.jpg	normal	16	0.259	ok	核对
+60	UW-P022_f00161.jpg	normal	16	0.266	ok	核对
+61	UW-P082_f00478.jpg	normal	16	0.437	ok	核对
+62	UW-P005_f00084.jpg	normal	17	0.258	ok	核对
+63	UW-P011_f00108.jpg	normal	17	0.284	ok	核对
+64	UW-P025_f00178.jpg	normal	17	0.034	ok	核对
+65	UW-P034_f00227.jpg	normal	17	0.04	ok	核对
+66	UW-P040_f00257.jpg	normal	17	0.233	ok	核对
+67	UW-P066_f00385.jpg	normal	17	0.176	ok	核对
+68	UW-P076_f00445.jpg	normal	17	0.178	ok	核对
+69	UW-P006_f00090.jpg	normal	18	0.274	ok	核对
+70	UW-P023_f00165.jpg	normal	18	0.071	ok	核对
+71	UW-P062_f00370.jpg	normal	19	0.251	ok	核对
+72	UW-P007_f00094.jpg	normal	20	0.307	ok	核对
+73	UW-P084_f00484.jpg	normal	20	0.476	ok	核对
+74	UW-P002_f00069.jpg	normal	21	0.259	ok	核对
+75	UW-P003_f00073.jpg	normal	21	0.249	ok	核对
+76	UW-P089_f00502.jpg	normal	21	0.397	ok	核对
+77	UW-P004_f00079.jpg	normal	22	0.242	ok	核对
+78	UW-P071_f00424.jpg	normal	22	0.407	ok	核对
+79	UW-P083_f00481.jpg	normal	22	0.516	ok	核对
+80	UW-P086_f00490.jpg	normal	22	0.463	ok	核对
+81	UW-P090_f00507.jpg	normal	22	0.419	ok	核对
+82	UW-P094_f00527.jpg	normal	22	0.414	ok	核对
+83	UW-P096_f00535.jpg	normal	22	0.427	ok	核对
+84	UW-P060_f00364.jpg	normal	23	0.438	ok	核对
+85	UW-P061_f00367.jpg	normal	23	0.362	ok	核对
+86	UW-P088_f00497.jpg	normal	23	0.391	ok	核对
+87	UW-P092_f00519.jpg	normal	23	0.414	ok	核对
+88	UW-P093_f00523.jpg	normal	23	0.407	ok	核对
+89	UW-P095_f00531.jpg	normal	23	0.414	ok	核对
+90	UW-P097_f00539.jpg	normal	23	0.417	ok	核对
+91	UW-P098_f00543.jpg	normal	23	0.335	ok	核对
+92	UW-P099_f00547.jpg	normal	23	0.29	ok	核对
+93	UW-P017_f00134.jpg	low	0		empty	判定是否真无人
+94	UW-P028_f00194.jpg	low	0		empty	判定是否真无人
+95	UW-P037_f00243.jpg	low	0		empty	判定是否真无人
+96	UW-P056_f00340.jpg	low	0		empty	判定是否真无人
+97	UW-P057_f00352.jpg	low	0		empty	判定是否真无人
+98	UW-P070_f00409.jpg	low	0		empty	判定是否真无人
+99	UW-P079_f00455.jpg	low	0		empty	判定是否真无人
+100	UW-P080_f00471.jpg	low	0		empty	判定是否真无人

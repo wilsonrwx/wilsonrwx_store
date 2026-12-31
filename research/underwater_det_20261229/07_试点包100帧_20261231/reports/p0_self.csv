@@ -1,0 +1,67 @@
+﻿frame,check,severity,detail
+UW-P001_f00062.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P004_f00079.jpg,E_KPT_OUT,error,点集1 有 5 个点落在框外(外扩12%)
+UW-P008_f00098.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P009_f00102.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P010_f00105.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P011_f00108.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P014_f00119.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P016_f00130.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P017_f00134.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P018_f00137.jpg,E_BOX_ASPECT,error,框1 长宽比 4.24 越界(0.7–4)
+UW-P018_f00137.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P019_f00142.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P020_f00145.jpg,W_KPT_FEW,warn,点集1 可见点仅 5 个（<6 画不出骨架）
+UW-P023_f00165.jpg,E_BOX_ASPECT,error,框1 长宽比 0.35 越界(0.7–4)
+UW-P024_f00174.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<6 画不出骨架）
+UW-P024_f00174.jpg,E_KPT_CLUSTER,error,点集1 可见点挤在 11×8 px 内
+UW-P025_f00178.jpg,E_BOX_ASPECT,error,框1 长宽比 0.13 越界(0.7–4)
+UW-P026_f00181.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<6 画不出骨架）
+UW-P026_f00181.jpg,E_KPT_CLUSTER,error,点集1 可见点挤在 6×6 px 内
+UW-P027_f00184.jpg,W_KPT_FEW,warn,点集1 可见点仅 3 个（<6 画不出骨架）
+UW-P027_f00184.jpg,E_KPT_CLUSTER,error,点集1 可见点挤在 4×3 px 内
+UW-P028_f00194.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P029_f00199.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P030_f00204.jpg,W_KPT_FEW,warn,点集1 可见点仅 2 个（<6 画不出骨架）
+UW-P031_f00213.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P033_f00222.jpg,E_BOX_ASPECT,error,框1 长宽比 0.38 越界(0.7–4)
+UW-P034_f00227.jpg,E_BOX_ASPECT,error,框1 长宽比 0.43 越界(0.7–4)
+UW-P035_f00230.jpg,E_BOX_ASPECT,error,框1 长宽比 5.49 越界(0.7–4)
+UW-P035_f00230.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P036_f00239.jpg,E_BOX_ASPECT,error,框1 长宽比 0.41 越界(0.7–4)
+UW-P037_f00243.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P039_f00253.jpg,W_KPT_FEW,warn,点集1 可见点仅 3 个（<6 画不出骨架）
+UW-P040_f00257.jpg,E_KPT_OUT,error,点集1 有 3 个点落在框外(外扩12%)
+UW-P044_f00277.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P045_f00287.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P050_f00310.jpg,E_KPT_OUT,error,点集1 有 2 个点落在框外(外扩12%)
+UW-P052_f00317.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<6 画不出骨架）
+UW-P053_f00324.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P056_f00340.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P057_f00352.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P058_f00355.jpg,E_BOX_ASPECT,error,框1 长宽比 5.23 越界(0.7–4)
+UW-P058_f00355.jpg,E_KPT_OUT,error,点集1 有 4 个点落在框外(外扩12%)
+UW-P058_f00355.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<6 画不出骨架）
+UW-P058_f00355.jpg,E_KPT_CLUSTER,error,点集1 可见点挤在 4×10 px 内
+UW-P062_f00370.jpg,E_KPT_OUT,error,点集1 有 9 个点落在框外(外扩12%)
+UW-P064_f00377.jpg,E_KPT_OUT,error,点集1 有 3 个点落在框外(外扩12%)
+UW-P064_f00377.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<6 画不出骨架）
+UW-P065_f00380.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P070_f00409.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P071_f00424.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P074_f00437.jpg,W_KPT_FEW,warn,点集1 可见点仅 2 个（<6 画不出骨架）
+UW-P075_f00442.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P079_f00455.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P080_f00471.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P081_f00475.jpg,E_BOX_ASPECT,error,框1 长宽比 4.24 越界(0.7–4)
+UW-P082_f00478.jpg,E_BOX_ASPECT,error,框1 长宽比 5.53 越界(0.7–4)
+UW-P083_f00481.jpg,E_BOX_ASPECT,error,框1 长宽比 6.26 越界(0.7–4)
+UW-P084_f00484.jpg,E_BOX_ASPECT,error,框1 长宽比 5.66 越界(0.7–4)
+UW-P084_f00484.jpg,E_KPT_OUT,error,点集1 有 2 个点落在框外(外扩12%)
+UW-P085_f00487.jpg,E_BOX_ASPECT,error,框1 长宽比 5.05 越界(0.7–4)
+UW-P085_f00487.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P086_f00490.jpg,E_BOX_ASPECT,error,框1 长宽比 4.46 越界(0.7–4)
+UW-P087_f00494.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<6 画不出骨架）
+UW-P087_f00494.jpg,E_KPT_CLUSTER,error,点集1 可见点挤在 4×10 px 内
+UW-P091_f00513.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
+UW-P100_f00550.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<6 画不出骨架）
