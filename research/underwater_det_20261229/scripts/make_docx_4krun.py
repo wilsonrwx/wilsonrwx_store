@@ -20,7 +20,7 @@ ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, '08_4K分块复跑结论_V0.01_20261231_草案.docx')
 ABL = '/home/trae/uw_ablation/abl'
 NEW = os.path.join(ROOT, '08_4K复跑_20261231', 'out_4k')
-LL = '/tmp/run720lossless'
+LL = os.path.join(ROOT, '08_4K复跑_20261231', 'out_720lossless')
 BODY, HEAD = '宋体', '微软雅黑'
 
 GROUPS = [

@@ -1,0 +1,83 @@
+{
+  "video": {
+    "video": "/home/trae/uw_ablation/f720_lossless",
+    "width": 1280,
+    "height": 720,
+    "src_fps": null,
+    "src_frames": null,
+    "duration_s": null
+  },
+  "eval_fps": 33.0,
+  "frames_evaluated": 623,
+  "start_s": 0.0,
+  "end_s": null,
+  "modes": [
+    "base"
+  ],
+  "poses": [
+    "p192"
+  ],
+  "models": {
+    "pose_l_384x288.onnx": "d5933af7c952e7795ac6a56b0b107725(前8MB)",
+    "pose_l_384x288_meta.json": "2e258208ed0924d846cfedf9af0eceb4",
+    "pose_m_192x256.onnx": "63a56150c53bc38ff53d93180a7f7a6d(前8MB)",
+    "pose_m_192x256_meta.json": "0daf5b47a34bc7c2bc057ec3b67c104a",
+    "yolov8n-pose-640.onnx": "064fc7ea6ec7b446c396cc9501b9b38a(前8MB)",
+    "yolov8n-pose-960.onnx": "e64c159d6f072f1066965336f526c21b(前8MB)"
+  },
+  "env": {
+    "python": "3.13.5",
+    "numpy": "2.5.3",
+    "cv2": "4.13.0",
+    "onnxruntime": "1.26.0",
+    "machine": "Linux-6.18.5-x86_64-with-glibc2.41",
+    "cpu_count": 5
+  },
+  "params": {
+    "det_score_min": 0.35,
+    "det_score_fallback": 0.22,
+    "det_recheck_score": 0.45,
+    "nms_iou": 0.45,
+    "kpt_thr": 0.3,
+    "pose_min_mean": 0.22,
+    "body_w_ratio": 0.56,
+    "body_m": 2.0
+  },
+  "outliers": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    111,
+    113,
+    116,
+    120,
+    121,
+    122,
+    123,
+    130,
+    131,
+    133,
+    134,
+    143,
+    144,
+    145,
+    158,
+    159,
+    180,
+    181,
+    186,
+    222,
+    223,
+    224,
+    225,
+    226,
+    382,
+    531,
+    553
+  ],
+  "wall_s": 264.7
+}

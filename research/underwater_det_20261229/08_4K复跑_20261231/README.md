@@ -9,7 +9,7 @@
   MD5 `c904bb8ad4e3f1edced14f8a67c975dc`（与用户 Mac 原片逐字节一致）
 - 抽帧：33 fps，623 帧（与 720p 那轮同一批帧、同一相位）
 - 对照 A：同片 1280×720 压缩副本（1.93 Mbps），前几轮全部数字的来源
-- 对照 B：由 4K 帧 INTER_AREA 降到 1280×720 存无损 PNG（`/tmp/f720_lossless`，303 MB），用于把分辨率与码率拆开
+- 对照 B：由 4K 帧 INTER_AREA 降到 1280×720 存无损 PNG（`/home/trae/uw_ablation/f720_lossless`，685 MB PNG），用于把分辨率与码率拆开
 
 ## 复跑命令
 
@@ -19,7 +19,7 @@ python3 uw_tile_eval.py --video /home/trae/uw4k4k/uw4k_水下.mp4 \
         --out ./out_4k --dump-first
 
 # 归因对照 B（约 4 分钟，单跑整帧/192）
-python3 uw_tile_eval.py --frames-dir /tmp/f720_lossless --out /tmp/run720lossless \
+python3 uw_tile_eval.py --frames-dir /home/trae/uw_ablation/f720_lossless --out ./out_720lossless \
         --modes base --poses p192
 ```
 
@@ -37,7 +37,7 @@ python3 uw_tile_eval.py --frames-dir /tmp/f720_lossless --out /tmp/run720lossles
 ## 复核要点
 
 1. `run_meta.json` 三行：`width/height=3840×2160`、`frames_evaluated=623`、`eval_fps=33.0`。
-2. 三版本对照：`out_4k/summary_base_p192.json`（4K）、`/tmp/run720lossless/summary_base_p192.json`（无损720）、`/home/trae/uw_ablation/abl/res_base_p192.json`（压缩720）。
+2. 三版本对照：`out_4k/summary_base_p192.json`（4K）、`out_720lossless/summary_base_p192.json`（无损720）、`/home/trae/uw_ablation/abl/res_base_p192.json`（压缩720）。
 3. 分块判定：Δ画对率 ≥+3.0 pp 且框宽中位降幅 ≤0.02、可用点不降、画错帧增 ≤10 才算反转；本轮 2×2 为 −28.73 pp、1×2 为 −12.20 pp，均不反转。
 
 ## 已知偏差
