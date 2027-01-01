@@ -17,7 +17,7 @@ from docx.shared import Cm, Pt
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PACK = os.path.join(ROOT, '07_试点包100帧_20261231')
-OUT = os.path.join(PACK, 'docs', '06_试点包标注说明_V0.05_20270101.docx')
+OUT = os.path.join(PACK, 'docs', '06_试点包标注说明_V0.06_20270101.docx')
 BODY, HEAD = '宋体', '微软雅黑'
 
 
@@ -111,9 +111,12 @@ def build():
     h2(doc, '2.2 关键点（pose34，34 个）')
     para(doc, '34 个点，顺序与名称由用户定稿，不得改名、不得调序。左右一律按运动员自身视角判定，'
               '不按画面左右——水下机位有仰拍和俯拍，画面左右会翻。')
-    table(doc, ['序号', '标签名（英文）', '中文'], [['1', 'left_eye', '左眼'], ['2', 'right_eye', '右眼'], ['3', 'nose', '鼻子'], ['4', 'left_ear', '左耳'], ['5', 'right_ear', '右耳'], ['6', 'left_mouth_corner', '左嘴角'], ['7', 'right_mouth_corner', '右嘴角'], ['8', 'upper_lip', '上嘴唇'], ['9', 'lower_lip', '下嘴唇'], ['10', 'left_shoulder', '左肩膀'], ['11', 'right_shoulder', '右肩膀'], ['12', 'left_elbow', '左手肘'], ['13', 'right_elbow', '右手肘'], ['14', 'left_wrist', '左手腕'], ['15', 'right_wrist', '右手腕'], ['16', 'left_thumb_tip', '左拇指尖'], ['17', 'right_thumb_tip', '右拇指尖'], ['18', 'left_middle_finger_tip', '左中指尖'], ['19', 'right_middle_finger_tip', '右中指尖'], ['20', 'left_pinky_tip', '左小指尖'], ['21', 'right_pinky_tip', '右小指尖'], ['22', 'navel', '肚脐眼'], ['23', 'left_hip', '左髋'], ['24', 'right_hip', '右髋'], ['25', 'left_knee', '左膝盖'], ['26', 'right_knee', '右膝盖'], ['27', 'left_ankle', '左脚腕'], ['28', 'right_ankle', '右脚腕'], ['29', 'left_heel', '左脚跟'], ['30', 'right_heel', '右脚跟'], ['31', 'left_big_toe_tip', '左脚拇指尖'], ['32', 'right_big_toe_tip', '右脚拇指尖'], ['33', 'left_small_toe_tip', '左脚小指尖'], ['34', 'right_small_toe_tip', '右脚小指尖']],
-          [1.4, 8.2, 6.4], size=8.2, center=[0])
-    caption(doc, '表 2-2 34 点定义。CVAT 里标签名就是英文这一列，中文只在本表做对照。')
+    table(doc, ['画布子标签名', '英文名（脚本别名）', '中文'], [['1', 'left_eye', '左眼'], ['2', 'right_eye', '右眼'], ['3', 'nose', '鼻子'], ['4', 'left_ear', '左耳'], ['5', 'right_ear', '右耳'], ['6', 'left_mouth_corner', '左嘴角'], ['7', 'right_mouth_corner', '右嘴角'], ['8', 'upper_lip', '上嘴唇'], ['9', 'lower_lip', '下嘴唇'], ['10', 'left_shoulder', '左肩膀'], ['11', 'right_shoulder', '右肩膀'], ['12', 'left_elbow', '左手肘'], ['13', 'right_elbow', '右手肘'], ['14', 'left_wrist', '左手腕'], ['15', 'right_wrist', '右手腕'], ['16', 'left_thumb_tip', '左拇指尖'], ['17', 'right_thumb_tip', '右拇指尖'], ['18', 'left_middle_finger_tip', '左中指尖'], ['19', 'right_middle_finger_tip', '右中指尖'], ['20', 'left_pinky_tip', '左小指尖'], ['21', 'right_pinky_tip', '右小指尖'], ['22', 'navel', '肚脐眼'], ['23', 'left_hip', '左髋'], ['24', 'right_hip', '右髋'], ['25', 'left_knee', '左膝盖'], ['26', 'right_knee', '右膝盖'], ['27', 'left_ankle', '左脚腕'], ['28', 'right_ankle', '右脚腕'], ['29', 'left_heel', '左脚跟'], ['30', 'right_heel', '右脚跟'], ['31', 'left_big_toe_tip', '左脚拇指尖'], ['32', 'right_big_toe_tip', '右脚拇指尖'], ['33', 'left_small_toe_tip', '左脚小指尖'], ['34', 'right_small_toe_tip', '右脚小指尖']],
+          [3.6, 6.6, 5.8], size=8.2, center=[0])
+    caption(doc, '表 2-2 34 点对照。画布上点旁边只显示数字 1–34；英文名只用于脚本与数据文件，中文只在本表对照。')
+    para(doc, '为什么画布上是数字：你的 CVAT project 里子标签就叫 1、2、…、34（改名英文反复失败后定稿用数字），'
+              '预标注 XML 已按同一套名字生成，导入后点会正确落位。代价是画布上看不到名字——'
+              '看到"7"要知道是右嘴角，请对照本表认点，别凭位置猜。顺序仍是解剖顺序：1 左眼 … 22 肚脐 … 34 右脚小指尖。')
     para(doc, '为什么是这 34 个而不是别的：比旧版 23 点多出 11 个，分布在三处——'
               '面部 5 个（左右嘴角、上下嘴唇），手部 6 个（左右拇指尖/中指尖/小指尖），躯干 1 个（肚脐），'
               '同时把旧的"足部 6 点"改成更明确的"足跟 + 大趾尖 + 小趾尖"。'

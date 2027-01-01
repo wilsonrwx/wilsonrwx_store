@@ -50,6 +50,7 @@ KPT34 = ['left_eye', 'right_eye', 'nose', 'left_ear', 'right_ear', 'left_mouth_c
          'left_big_toe_tip', 'right_big_toe_tip', 'left_small_toe_tip', 'right_small_toe_tip']
 N_KPT = len(KPT34)
 IDX = {n: i for i, n in enumerate(KPT34)}
+IDX.update({str(i + 1): i for i in range(len(KPT34))})   # CVAT 子标签名是数字 1..34
 
 
 def src_index(name):

@@ -141,8 +141,8 @@ def write_xml(path, images, flat=False):
          '          </attributes>']
     if not flat:
         o += ['          <sub_labels>']
-        for name, cn, _ in KPT34:
-            o += ['            <label>', f'              <name>{name}</name>',
+        for i, (name, cn, _) in enumerate(KPT34, 1):
+            o += ['            <label>', f'              <name>{i}</name>',
                   '              <attributes/>', '            </label>']
         o += ['          </sub_labels>']
     o += ['        </label>', '      </labels>', '    </task>', '  </meta>']
@@ -167,8 +167,8 @@ def write_xml(path, images, flat=False):
                 o.append('    </points>')
             else:
                 o.append('    <skeleton label="pose34" source="auto" z_order="0">')
-                for p in im['pts']:
-                    o.append(f'      <points label="{p["name"]}" points="{p["x"]:.1f},{p["y"]:.1f}" '
+                for i, p in enumerate(im['pts'], 1):
+                    o.append(f'      <points label="{i}" points="{p["x"]:.1f},{p["y"]:.1f}" '
                              f'occluded="0" outside="0" z_order="0"/>')
                 o.append(f'      <attribute name="conf_mean">{im["conf_mean"]}</attribute>')
                 o.append(f'      <attribute name="n_vis">{im["n_vis"]}</attribute>')
@@ -205,7 +205,7 @@ def main():
 
     with open(OUT_K34, 'w', newline='', encoding='utf-8-sig') as f:
         w = csv.writer(f)
-        w.writerow(['frame', 'kpt_id', 'name', 'name_cn', 'from_kpt133', 'x', 'y', 'score', 'state'])
+        w.writerow(['frame', 'kpt_id', 'name_en', 'name_cn', 'from_kpt133', 'x', 'y', 'score', 'state'])
         w.writerows(k34_rows)
 
     idx_rows = []
