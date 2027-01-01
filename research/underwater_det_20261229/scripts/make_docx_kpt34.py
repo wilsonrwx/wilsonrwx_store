@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-OUT = os.path.join(ROOT, '12_关键点集换版_34点_V0.03_20270101_草案.docx')
+OUT = os.path.join(ROOT, '12_关键点集换版_34点_V0.04_20270101_草案.docx')
 BODY, HEAD, MONO = '宋体', '微软雅黑', 'Consolas'
 
 K = [('left_eye', '左眼', 1, 'COCO 左眼'), ('right_eye', '右眼', 2, 'COCO 右眼'),
@@ -54,12 +54,12 @@ def build():
 
     para(doc, '关键点集换版说明：23 点 → 34 点', size=21, bold=True, align='center',
          indent=False, font=HEAD, space_after=6)
-    para(doc, 'V0.03 · 草案 · 2027-01-01 · 点集、映射、模型侧口径、CVAT 迁移步骤（子标签名=数字 1–34）',
+    para(doc, 'V0.04 · 草案 · 2027-01-01 · 点集、映射、模型侧口径、CVAT 迁移步骤（子标签名=数字 1–34）',
          size=10.5, align='center', indent=False, color=(0x60, 0x60, 0x60), space_after=14)
 
     table(doc, ['项目', '内容'], [
         ['文档编号', 'UW-DET-KPT-002'],
-        ['版本 / 状态', 'V0.03 / 草案（V0.02：补 CVAT 骨架实操；V0.03：画布子标签名定稿为数字 1–34，英文名退为脚本别名）'],
+        ['版本 / 状态', 'V0.04 / 草案（V0.03 一度改数字子标签名，已废止；本版恢复英文名，V0.05 包的 pilot_cvat.xml 可直接沿用）'],
         ['变更', '关键点 23 → 34；顺序与英文标签名按用户定稿，不得改；旧 23 点口径全部作废'],
         ['影响面', '预标注 XML、校验脚本、转训练脚本、标注说明、开工必读、执行手册、CVAT project'],
         ['不受影响', '检测模型（只吃框）；框标注口径；评测集（623 帧）与 G1–G9 的算法'],
@@ -75,21 +75,20 @@ def build():
 
     h1(doc, '2 点集清单（34 点，顺序即编号）')
     rows = [[str(i + 1), n, c, ('—' if src is None else str(src))] for i, (n, c, src, _) in enumerate(K)]
-    table(doc, ['画布子标签名', '英文名（脚本别名）', '中文', '取自 133 索引'], rows,
-          [3.2, 5.6, 3.0, 3.2], size=7.6, center=[0, 3])
-    caption(doc, '表 1 34 点清单。画布上子标签就叫 1–34，点旁边只显示这个数字；英文名是脚本与数据文件的内部别名，'
-                 '中文只用于文档对照。三者一一对应，顺序不可调。')
-    para(doc, '定稿口径：用户 project 里的子标签名就是数字 1、2、…、34（改名英文反复失败后不再折腾）。'
-              '预标注 XML 已按同一套名字生成，导入后点会正确落位；画布上看不到英文名，认点只能靠编号，'
-              '所以要背住三个锚点：1=左眼、22=肚脐、34=右脚小指尖，其余按解剖顺序推。')
+    table(doc, ['序号', '子标签名（snake_case）', '中文', '取自 133 索引'], rows,
+          [1.4, 6.4, 3.2, 4.0], size=7.6, center=[0, 3])
+    caption(doc, '表 1 34 点清单。子标签名就是英文这一列，不得加数字前缀、不得改名；中文只用于文档对照，顺序不可调。')
+    para(doc, '口径：英文名子标签为现行标准（用户 CVAT project 就是按英文名建的），V0.05 包的 pilot_cvat.xml 可直接沿用。'
+              '注意一个已知事实：你当前 job 里子标签的展示顺序与包内顺序不一致（首个子点显示为 right_small_toe_tip），'
+              '解析与导出都按子标签名绑定，不依赖顺序，所以结果不受影响；但导入后要先确认 34 个名字逐个对应，再开始标。')
     para(doc, '左右一律按运动员自身视角判定，不按画面左右。水下机位有仰拍与俯拍，画面左右会翻；'
               '按画面判会导致左右点整体互换，下游算左右对称性时符号全反。')
 
     h1(doc, '3 映射表：34 点 ← RTMPose 133')
     rows = [[str(i + 1), n, c, ('—' if src is None else str(src)),
              ('133 无此点，预标注留空' if src is None else m)] for i, (n, c, src, m) in enumerate(K)]
-    table(doc, ['画布名', '英文名', '中文', '133 索引', '映射方式 / 说明'], rows,
-          [1.5, 5.2, 2.6, 1.9, 5.8], size=7.4, center=[0, 3])
+    table(doc, ['序号', '标签名', '中文', '133 索引', '映射方式 / 说明'], rows,
+          [1.3, 5.6, 2.6, 1.9, 5.6], size=7.4, center=[0, 3])
     caption(doc, '表 2 逐点映射。"面部 xx" 指 133 里 23–90 的面部 68 点（iBUG 顺序，全局索引 = 23 + i）；'
                  '"左手/右手 x" 指 91–111 / 112–132 的手部 21 点（MediaPipe 顺序，全局索引 = 91 或 112 + x）。')
     h2(doc, '3.1 这张表怎么核出来的（不是照抄文档）')
@@ -142,7 +141,7 @@ def build():
         '       n_vis         default 留空',
         '       missing_idx   default 22',
         '5  同一个 label 里点 "Setup skeleton"，按第 2 节表 1 的顺序逐个 Add point，',
-        '   Name 填数字 1、2、…、34（顺序即编号；用户现有 project 已是这套数字名，可直接沿用）',
+        '   每个点的 Name 必须逐字等于英文标签名（left_eye … right_small_toe_tip，共 34 个）',
         '   —— 名字与预标注 XML 里的子标签名必须逐字一致，对不上会被静默丢弃',
         '6  保存 project',
     ], size=8.2)

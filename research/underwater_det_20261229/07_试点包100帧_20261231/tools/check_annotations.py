@@ -47,7 +47,7 @@ KPT34 = ['left_eye', 'right_eye', 'nose', 'left_ear', 'right_ear', 'left_mouth_c
          'left_pinky_tip', 'right_pinky_tip', 'navel', 'left_hip', 'right_hip', 'left_knee',
          'right_knee', 'left_ankle', 'right_ankle', 'left_heel', 'right_heel',
          'left_big_toe_tip', 'right_big_toe_tip', 'left_small_toe_tip', 'right_small_toe_tip']
-# 画布上的子标签名是数字 "1".."34"（用户 project 里就是数字），英文名保留为脚本内部别名
+# 主路径：子标签用英文名（现行标准）。数字名 "1".."34" 仅作兼容，供旧 job 回读，不再作为主路径。
 LABELS = [str(i) for i in range(1, len(KPT34) + 1)]
 IDX = {n: i for i, n in enumerate(KPT34)}
 IDX.update({str(i + 1): i for i in range(len(KPT34))})   # 数字名 → 同一序号

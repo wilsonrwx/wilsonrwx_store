@@ -1,4 +1,4 @@
-﻿frame,kpt_id,name_en,name_cn,from_kpt133,x,y,score,state
+﻿frame,kpt_id,name,name_cn,from_kpt133,x,y,score,state
 UW-P001_f00062.jpg,1,left_eye,左眼,1,312.6,201.2,0.1865,low
 UW-P001_f00062.jpg,2,right_eye,右眼,2,312.6,201.2,0.1937,low
 UW-P001_f00062.jpg,3,nose,鼻子,0,312.6,201.2,0.1881,low

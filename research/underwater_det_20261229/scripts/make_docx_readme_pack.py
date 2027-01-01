@@ -63,8 +63,7 @@ def build():
     p.paragraph_format.space_after = Pt(3)
     p.paragraph_format.line_spacing = 1.15
     set_run(p.add_run('这是练手包，不是训练数据。'), size=10, bold=True)
-    set_run(p.add_run('100 帧全部落在 08 号文固定评测集的时间区间内（1.86–16.62 s），'
-                      '标完只用来验证流程和量工时，不进训练、不进评测。'), size=9.5)
+    set_run(p.add_run('100 帧全在固定评测集时间区间内，只验流程与工时，不进训练也不进评测。'), size=9.5)
 
     # 1 先删
     p = doc.add_paragraph()
@@ -91,7 +90,7 @@ def build():
          '左右一律按运动员自身视角，不按画面左右。看不见/糊掉就留空（不点或标 Outside），绝不"大概放一个"；'
          '删掉的点导出后落在框心，校验脚本认得，不算错。'),
         ('规则 3｜文件名与帧数一个字都不能动。', '不许改名、不许换图、不许增删帧，少一帧校验直接报 E_IMG_NO_ANNOT。标签名用英文 snake_case'
-         '（person / pose34 + 34 个子标签）。★ 画布上子标签只显示数字 1–34，对照见说明文档表 2-2。'),
+         '（person / pose34 + 34 个英文名子标签，对照见说明表 2-2）。★ 子标签展示顺序可能与表格不同，解析按名字绑定；开工前先对一遍 34 个名字。'),
     ]
     for head, body in rules:
         p = doc.add_paragraph()
