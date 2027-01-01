@@ -1,0 +1,103 @@
+﻿frame,check,severity,detail
+UW-P001_f00062.jpg,E_KPT_OUT,error,点集1 有 12 个点落在框外(外扩12%)
+UW-P003_f00073.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P003_f00073.jpg,W_NAVEL_MISSING,warn,可见点 33 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P004_f00079.jpg,E_KPT_OUT,error,点集1 有 9 个点落在框外(外扩12%)
+UW-P008_f00098.jpg,E_KPT_OUT,error,点集1 有 19 个点落在框外(外扩12%)
+UW-P009_f00102.jpg,E_KPT_OUT,error,点集1 有 18 个点落在框外(外扩12%)
+UW-P013_f00116.jpg,E_KPT_OUT,error,点集1 有 4 个点落在框外(外扩12%)
+UW-P014_f00119.jpg,E_KPT_OUT,error,点集1 有 17 个点落在框外(外扩12%)
+UW-P015_f00123.jpg,E_KPT_OUT,error,点集1 有 4 个点落在框外(外扩12%)
+UW-P016_f00130.jpg,E_BOX_ASPECT,error,框1 长宽比 4.80 越界(0.7–4)
+UW-P016_f00130.jpg,E_KPT_OUT,error,点集1 有 5 个点落在框外(外扩12%)
+UW-P017_f00134.jpg,E_BOX_ASPECT,error,框1 长宽比 4.44 越界(0.7–4)
+UW-P017_f00134.jpg,E_KPT_OUT,error,点集1 有 20 个点落在框外(外扩12%)
+UW-P018_f00137.jpg,E_KPT_OUT,error,点集1 有 16 个点落在框外(外扩12%)
+UW-P019_f00142.jpg,E_KPT_OUT,error,点集1 有 22 个点落在框外(外扩12%)
+UW-P020_f00145.jpg,E_KPT_OUT,error,点集1 有 8 个点落在框外(外扩12%)
+UW-P023_f00165.jpg,E_KPT_OUT,error,点集1 有 9 个点落在框外(外扩12%)
+UW-P024_f00174.jpg,E_BOX_ASPECT,error,框1 长宽比 5.23 越界(0.7–4)
+UW-P025_f00178.jpg,E_BOX_ASPECT,error,框1 长宽比 4.66 越界(0.7–4)
+UW-P025_f00178.jpg,E_KPT_OUT,error,点集1 有 8 个点落在框外(外扩12%)
+UW-P026_f00181.jpg,E_BOX_ASPECT,error,框1 长宽比 4.46 越界(0.7–4)
+UW-P027_f00184.jpg,E_BOX_ASPECT,error,框1 长宽比 4.29 越界(0.7–4)
+UW-P028_f00194.jpg,E_KPT_OUT,error,点集1 有 18 个点落在框外(外扩12%)
+UW-P029_f00199.jpg,E_KPT_OUT,error,点集1 有 23 个点落在框外(外扩12%)
+UW-P030_f00204.jpg,W_KPT_FEW,warn,点集1 可见点仅 5 个（<8 画不出骨架）
+UW-P031_f00213.jpg,E_KPT_OUT,error,点集1 有 2 个点落在框外(外扩12%)
+UW-P033_f00222.jpg,E_BOX_ASPECT,error,框1 长宽比 0.38 越界(0.7–4)
+UW-P033_f00222.jpg,W_NAVEL_MISSING,warn,可见点 29 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P034_f00227.jpg,E_BOX_ASPECT,error,框1 长宽比 0.43 越界(0.7–4)
+UW-P034_f00227.jpg,W_NAVEL_MISSING,warn,可见点 21 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P035_f00230.jpg,E_BOX_ASPECT,error,框1 长宽比 5.49 越界(0.7–4)
+UW-P035_f00230.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<8 画不出骨架）
+UW-P036_f00239.jpg,E_BOX_ASPECT,error,框1 长宽比 0.41 越界(0.7–4)
+UW-P036_f00239.jpg,W_NAVEL_MISSING,warn,可见点 19 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P037_f00243.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P038_f00249.jpg,E_KPT_OUT,error,点集1 有 2 个点落在框外(外扩12%)
+UW-P039_f00253.jpg,W_KPT_FEW,warn,点集1 可见点仅 3 个（<8 画不出骨架）
+UW-P040_f00257.jpg,E_KPT_OUT,error,点集1 有 4 个点落在框外(外扩12%)
+UW-P040_f00257.jpg,W_NAVEL_MISSING,warn,可见点 21 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P041_f00263.jpg,W_KPT_FEW,warn,点集1 可见点仅 7 个（<8 画不出骨架）
+UW-P044_f00277.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P045_f00287.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<8 画不出骨架）
+UW-P046_f00291.jpg,W_KPT_FEW,warn,点集1 可见点仅 7 个（<8 画不出骨架）
+UW-P047_f00295.jpg,W_KPT_FEW,warn,点集1 可见点仅 6 个（<8 画不出骨架）
+UW-P048_f00299.jpg,W_KPT_FEW,warn,点集1 可见点仅 6 个（<8 画不出骨架）
+UW-P050_f00310.jpg,E_KPT_OUT,error,点集1 有 2 个点落在框外(外扩12%)
+UW-P052_f00317.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<8 画不出骨架）
+UW-P053_f00324.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<8 画不出骨架）
+UW-P055_f00337.jpg,W_NAVEL_MISSING,warn,可见点 20 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P056_f00340.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P057_f00352.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P058_f00355.jpg,E_BOX_ASPECT,error,框1 长宽比 5.23 越界(0.7–4)
+UW-P058_f00355.jpg,E_KPT_OUT,error,点集1 有 4 个点落在框外(外扩12%)
+UW-P058_f00355.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<8 画不出骨架）
+UW-P058_f00355.jpg,E_KPT_CLUSTER,error,点集1 可见点挤在 4×10 px 内
+UW-P060_f00364.jpg,W_NAVEL_MISSING,warn,可见点 31 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P061_f00367.jpg,W_NAVEL_MISSING,warn,可见点 33 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P062_f00370.jpg,E_KPT_OUT,error,点集1 有 13 个点落在框外(外扩12%)
+UW-P062_f00370.jpg,W_NAVEL_MISSING,warn,可见点 23 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P064_f00377.jpg,E_KPT_OUT,error,点集1 有 3 个点落在框外(外扩12%)
+UW-P064_f00377.jpg,W_KPT_FEW,warn,点集1 可见点仅 4 个（<8 画不出骨架）
+UW-P065_f00380.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<8 画不出骨架）
+UW-P066_f00385.jpg,W_NAVEL_MISSING,warn,可见点 21 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P067_f00389.jpg,W_KPT_FEW,warn,点集1 可见点仅 6 个（<8 画不出骨架）
+UW-P070_f00409.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P071_f00424.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P071_f00424.jpg,W_NAVEL_MISSING,warn,可见点 32 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P074_f00437.jpg,W_KPT_FEW,warn,点集1 可见点仅 2 个（<8 画不出骨架）
+UW-P075_f00442.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<8 画不出骨架）
+UW-P076_f00445.jpg,W_NAVEL_MISSING,warn,可见点 24 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P077_f00448.jpg,E_KPT_OUT,error,点集1 有 5 个点落在框外(外扩12%)
+UW-P078_f00451.jpg,W_KPT_FEW,warn,点集1 可见点仅 6 个（<8 画不出骨架）
+UW-P079_f00455.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P080_f00471.jpg,W_EMPTY_FRAME,warn,整帧无框无点，需确认是真无人还是漏标
+UW-P081_f00475.jpg,E_BOX_ASPECT,error,框1 长宽比 4.24 越界(0.7–4)
+UW-P082_f00478.jpg,E_BOX_ASPECT,error,框1 长宽比 5.53 越界(0.7–4)
+UW-P082_f00478.jpg,W_NAVEL_MISSING,warn,可见点 24 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P083_f00481.jpg,E_BOX_ASPECT,error,框1 长宽比 6.26 越界(0.7–4)
+UW-P083_f00481.jpg,W_NAVEL_MISSING,warn,可见点 32 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P084_f00484.jpg,E_BOX_ASPECT,error,框1 长宽比 5.66 越界(0.7–4)
+UW-P084_f00484.jpg,E_KPT_OUT,error,点集1 有 2 个点落在框外(外扩12%)
+UW-P084_f00484.jpg,W_NAVEL_MISSING,warn,可见点 27 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P085_f00487.jpg,E_BOX_ASPECT,error,框1 长宽比 5.05 越界(0.7–4)
+UW-P085_f00487.jpg,E_KPT_OUT,error,点集1 有 1 个点落在框外(外扩12%)
+UW-P085_f00487.jpg,W_NAVEL_MISSING,warn,可见点 23 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P086_f00490.jpg,E_BOX_ASPECT,error,框1 长宽比 4.46 越界(0.7–4)
+UW-P086_f00490.jpg,W_NAVEL_MISSING,warn,可见点 32 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P087_f00494.jpg,E_KPT_OUT,error,点集1 有 3 个点落在框外(外扩12%)
+UW-P087_f00494.jpg,W_KPT_FEW,warn,点集1 可见点仅 7 个（<8 画不出骨架）
+UW-P088_f00497.jpg,W_NAVEL_MISSING,warn,可见点 33 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P089_f00502.jpg,W_NAVEL_MISSING,warn,可见点 29 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P090_f00507.jpg,W_NAVEL_MISSING,warn,可见点 30 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P091_f00513.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<8 画不出骨架）
+UW-P092_f00519.jpg,W_NAVEL_MISSING,warn,可见点 31 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P093_f00523.jpg,W_NAVEL_MISSING,warn,可见点 33 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P094_f00527.jpg,W_NAVEL_MISSING,warn,可见点 32 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P095_f00531.jpg,W_NAVEL_MISSING,warn,可见点 33 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P096_f00535.jpg,W_NAVEL_MISSING,warn,可见点 32 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P097_f00539.jpg,W_NAVEL_MISSING,warn,可见点 33 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P098_f00543.jpg,W_NAVEL_MISSING,warn,可见点 31 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P099_f00547.jpg,W_NAVEL_MISSING,warn,可见点 31 个但 navel 仍在框心——133 带不出肚脐，必须人工补
+UW-P100_f00550.jpg,W_KPT_FEW,warn,点集1 可见点仅 0 个（<8 画不出骨架）
