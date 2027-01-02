@@ -13036,28 +13036,89 @@
     });
   }
 
-  /** 手动标定 → profile：点横跨大半画幅且大致单调 → 开放边界（拟合二次曲线，区域在上方）；
-   *  否则按闭合多边形处理（点按极角排序，围成闭合区域）。 */
-  function planeProfileFromPoints(pts) {
-    var xs = pts.map(function (p) { return p.x; });
-    var span = Math.max.apply(null, xs) - Math.min.apply(null, xs);
-    var sorted = pts.slice().sort(function (a, b) { return a.x - b.x; });
-    var mono = true;
-    for (var i = 1; i < sorted.length; i++) if (sorted[i].x - sorted[i - 1].x < 0.02) mono = false;
-    var yspan = Math.max.apply(null, sorted.map(function (p) { return p.y; })) -
-      Math.min.apply(null, sorted.map(function (p) { return p.y; }));
-    if (pts.length >= 3 && span >= 0.55 && mono) {
-      var fit = robustQuadFit(sorted.map(function (p) { return { x: p.x, v: p.y, w: 1 }; }), 0.05);
-      if (fit) return { kind: 'open', curve: fit.coef };
+  /* V0.404：手动标定按点数硬分档，不再用「跨度/单调」去猜几何——
+   *   2 点 → 直线（由 calibOk 的 p1/p2 分支处理，不经过本函数）
+   *   3 点 → 开放曲线（三点定一条二次曲线，水面在曲线一侧）
+   *   4 点 → 闭合四边形（四点直接围成水面区域，走 poly）
+   * 四点如果按点击顺序自交，按极角重排成凸四边形；重排后仍自交或面积不足
+   * 画面 QUAD_MIN_AREA，返回 kind:'invalid'，由调用方提示并拒绝确认。 */
+  var QUAD_MIN_AREA = 0.02;      // 四边形最小面积（归一化画面占比）
+
+  function polyArea(pts) {
+    var a = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var j = (i + 1) % pts.length;
+      a += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
     }
+    return Math.abs(a) / 2;
+  }
+
+  function segCross(a, b, c, d) {
+    function orient(p, q, r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); }
+    var o1 = orient(a, b, c), o2 = orient(a, b, d);
+    var o3 = orient(c, d, a), o4 = orient(c, d, b);
+    return (o1 * o2 < 0) && (o3 * o4 < 0);
+  }
+
+  function polySelfCross(pts) {
+    var n = pts.length;
+    for (var i = 0; i < n; i++) {
+      for (var j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;   // 相邻边
+        if (segCross(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return true;
+      }
+    }
+    return false;
+  }
+
+  function sortByAngle(pts) {
     var cx = 0, cy = 0;
     pts.forEach(function (p) { cx += p.x; cy += p.y; });
     cx /= pts.length;
     cy /= pts.length;
-    var poly = pts.slice().sort(function (a, b) {
+    return pts.slice().sort(function (a, b) {
       return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx);
     });
-    return { kind: 'poly', poly: poly, curve: { a: 0, b: 0, c: cy } };
+  }
+
+  /** 三点定二次曲线（精确解，不用加权拟合：3 点解 3 元范德蒙德） */
+  function quadThrough3(pts) {
+    var s = pts.slice().sort(function (a, b) { return a.x - b.x; });
+    var x0 = s[0].x, x1 = s[1].x, x2 = s[2].x;
+    var y0 = s[0].y, y1 = s[1].y, y2 = s[2].y;
+    var d0 = x1 - x0, d1 = x2 - x0, d2 = x2 - x1;
+    var det = d0 * d1 * d2;
+    if (!isFinite(det) || Math.abs(det) < 1e-9) return null;   // 三点过于集中
+    var a = ((y2 - y0) * d0 - (y1 - y0) * d1) / det;
+    var b = ((y1 - y0) - a * (x1 * x1 - x0 * x0)) / d0;
+    var c = y0 - a * x0 * x0 - b * x0;
+    if (!isFinite(a) || !isFinite(b) || !isFinite(c)) return null;
+    return { a: a, b: b, c: c };
+  }
+
+  function quadProfileFromPoints(pts) {
+    var poly = pts.slice(0, 4);
+    var reordered = false;
+    if (polySelfCross(poly)) { poly = sortByAngle(poly); reordered = true; }
+    if (polySelfCross(poly)) {
+      return { kind: 'invalid', reason: '四点自交，围不成四边形，请按顺时针或逆时针重新点选' };
+    }
+    var area = polyArea(poly);
+    if (area < QUAD_MIN_AREA) {
+      return { kind: 'invalid', reason: '四边形面积不足画面 2%（当前 ' + (area * 100).toFixed(1) +
+        '%），请沿水面区域边界重新点选' };
+    }
+    return { kind: 'poly', poly: poly, curve: { a: 0, b: 0, c: poly[0].y }, area: area, reordered: reordered };
+  }
+
+  function planeProfileFromPoints(pts) {
+    if (pts && pts.length >= 4) return quadProfileFromPoints(pts);
+    if (pts && pts.length === 3) {
+      var fit = quadThrough3(pts);
+      if (!fit) return { kind: 'invalid', reason: '三点过于集中，无法拟合水面曲线，请拉开横向间距重新点选' };
+      return { kind: 'open', curve: fit };
+    }
+    return { kind: 'invalid', reason: '至少需要 3 个点' };
   }
 
   function fmtSec(sec) {
@@ -13129,6 +13190,11 @@
     // V0.404：3 点以上按开放曲线 / 闭合区域解释；闭合区域不需要 edge 剖面。
     if (item.calib && item.calib.pts && item.calib.pts.length >= 3) {
       var mp = planeProfileFromPoints(item.calib.pts.map(function (p) { return { x: p.x, y: p.y }; }));
+      if (mp.kind === 'invalid') {
+        activeWater = { ok: false, reason: 'bad-calib', detail: mp.reason };
+        renderWaterPanel(item);
+        return;
+      }
       if (!(mp.kind === 'poly') && !res.edge) {
         activeWater = { ok: false, reason: 'no-edge' };
         renderWaterPanel(item);
@@ -13228,6 +13294,11 @@
     }
     if (item.calibPlane && item.calibPlane.pts && item.calibPlane.pts.length >= 3) {
       var mp = planeProfileFromPoints(item.calibPlane.pts);
+      if (mp.kind === 'invalid') {
+        activeWater = { ok: false, reason: 'bad-calib', mode: 'bottom', detail: mp.reason };
+        renderWaterPanel(item);
+        return;
+      }
       applyPlaneProfile(item, {
         id: 'manual-' + item.id,
         name: item.calibPlane.name || '手动标定',
@@ -13340,7 +13411,11 @@
     if (!wm || !wm.ok) {
       var fmode = (wm && wm.mode) || (item.viewMode === 'bottom' ? 'bottom' : 'side');
       // 失败/未标定：不显示时长读数，避免出现 0 秒这种误导性数字
-      if (wm && wm.reason === 'legacy') {
+      if (wm && wm.reason === 'bad-calib') {
+        waterMsg.innerHTML = '<div><b>手动标定的水面几何不合法</b></div>' +
+          '<div>' + escapeHtml(wm.detail || '四点自交或面积过小') + '</div>' +
+          '<div>重新点「' + (fmode === 'bottom' ? '标定水面区域' : '标定水面线') + '」并沿水面边界重新点选。</div>';
+      } else if (wm && wm.reason === 'legacy') {
         waterMsg.textContent = '该视频是上一版记录（只存了骨骼点，没有人体框），没有可用的方框判定数据；' +
           '重新上传该视频即可生成方框、骨骼点与水下时长。';
       } else if (wm && wm.reason === 'no-edge') {
@@ -13622,11 +13697,11 @@
     }
     if (calibText) {
       calibText.textContent = mode === 'bottom'
-        ? '水面区域标定：池底机位的水面在画面里成像为一个区域。请沿水面区域边界点选 3–4 个点（顺时针或逆时针均可）：' +
-          '点横跨大半个画幅时按“开放边界”拟合（水面延伸到画幅外），否则按闭合轮廓围成区域。确认后本视频以手动结果为准。'
-        : '水面标定：点两点 = 一条水面线（支持斜置）；继续点第 3、4 点可分两种几何——' +
-          '点横跨大半个画幅时按“开放曲线”拟合（水面边界是弯的、水面在曲线下方），' +
-          '否则按“闭合区域”围成一块水面区域（框落在区域内 = 水面之上）。确认后本视频以手动结果为准。';
+        ? '水面区域标定：点 3 点 = 三点曲线（区域在曲线上方）；点 4 点 = 四点直接围成的四边形区域。' +
+          '请按顺时针或逆时针依次点选，确认前画面会显示围出的区域与面积；自交或面积不足画面 2% 时不能确认。'
+        : '水面标定：点 2 点 = 水面直线（支持斜置）；点第 3 点 = 开放曲线（水面在曲线下侧）；' +
+          '点第 4 点 = 闭合四边形（四点直接围成一块水面区域，框落在区域内 = 水面之上）。' +
+          '确认后本视频以手动结果为准。';
     }
     if (calibOk) calibOk.textContent = mode === 'bottom' ? '确认水面区域' : '确认水面线（2 点）';
     if (calibDots) calibDots.textContent = mode === 'bottom' ? '已选 0/4 点（至少 3 点）' : '已选 0 点（2 点成线，3–4 点成曲线/区域）';
@@ -13748,12 +13823,33 @@
       ctx.fillText(String(k + 1), pts[k].x * w, pts[k].y * h + 0.5);
       ctx.textAlign = 'left';
     }
-    var tip = (mp && mp.kind === 'open')
-      ? '将按开放曲线判定（水面在曲线下方）'
-      : '将按闭合区域判定（框在区域内 = 水面之上）';
-    if (pts.length < 4) tip += '，可继续点第 ' + (pts.length + 1) + ' 点';
+    var tip;
+    if (mp && mp.kind === 'invalid') {
+      // 不合法几何：用告警色把已点的边连出来，并给出拒绝原因
+      ctx.beginPath();
+      for (var i2 = 0; i2 < pts.length; i2++) {
+        if (i2 === 0) ctx.moveTo(pts[i2].x * w, pts[i2].y * h);
+        else ctx.lineTo(pts[i2].x * w, pts[i2].y * h);
+      }
+      if (pts.length >= 4) ctx.closePath();
+      ctx.strokeStyle = 'rgba(255,120,120,.95)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      tip = '无法确认：' + mp.reason;
+    } else if (mp && mp.kind === 'open') {
+      tip = '将按开放曲线判定（水面在曲线下方）';
+    } else if (mp && mp.kind === 'poly') {
+      tip = '将按四边形区域判定（框在区域内 = 水面之上）· 面积 ' +
+        Math.round((mp.area || 0) * 100) + '% 画面';
+      if (mp.reordered) tip += ' · 已按极角重排边序';
+    } else {
+      tip = '将按水面线判定（2 点直线）';
+    }
+    if (pts.length < 4 && !(mp && mp.kind === 'invalid')) tip += '，可继续点第 ' + (pts.length + 1) + ' 点';
     ctx.font = '600 ' + Math.max(12, Math.round(h * 0.035)) + 'px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillStyle = (mp && mp.kind === 'invalid') ? 'rgba(255,170,170,.98)' : 'rgba(255,255,255,.92)';
     ctx.textBaseline = 'bottom';
     ctx.textAlign = 'left';
     ctx.fillText(tip, Math.max(8, w * 0.02), h - Math.max(8, h * 0.03));
@@ -13831,27 +13927,40 @@
       ctx.fillText(String(k + 1), pts[k].x * w, pts[k].y * h + 0.5);
       ctx.textAlign = 'left';
     }
-    var tip = pts.length === 0 ? '点击第 1 点：沿水面区域边界开始'
-      : (pts.length < 3 ? '继续点边界（至少 3 点，最多 4 点）'
-        : (span >= 0.55 ? '将按开放边界拟合（区域在边界上方）' : '将按闭合轮廓拟合'));
+    var tip;
+    if (pts.length === 0) tip = '点击第 1 点：沿水面区域边界开始';
+    else if (pts.length < 3) tip = '继续点边界（至少 3 点，最多 4 点）';
+    else {
+      var pv = planeProfileFromPoints(pts);
+      if (pv.kind === 'invalid') tip = '无法确认：' + pv.reason;
+      else if (pv.kind === 'poly') tip = '将按四边形区域判定 · 面积 ' + Math.round((pv.area || 0) * 100) + '% 画面';
+      else tip = '将按三点曲线判定（区域在曲线上方）';
+    }
     ctx.font = '600 ' + Math.max(12, Math.round(h * 0.035)) + 'px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillStyle = (pts.length >= 3 && planeProfileFromPoints(pts).kind === 'invalid')
+      ? 'rgba(255,170,170,.98)' : 'rgba(255,255,255,.92)';
     ctx.textBaseline = 'bottom';
     ctx.textAlign = 'left';
     ctx.fillText(tip, Math.max(8, w * 0.02), h - Math.max(8, h * 0.03));
   }
 
-  /** 标定面板文案随已选点数变化（2 点 = 线，3–4 点 = 曲线 / 区域） */
+  /** 标定面板文案与可用性随点数变化：
+   *  2 点 = 直线，3 点 = 开放曲线，4 点 = 闭合四边形；3/4 点几何不合法时直接禁用确认并说明原因。 */
   function updateCalibUi() {
     if (!calib) return;
     var n = (calib.pts && calib.pts.length) || 0;
-    if (calib.mode === 'bottom') {
-      if (calibDots) calibDots.textContent = '已选 ' + n + '/4 点（至少 3 点）';
-      if (calibOk) calibOk.textContent = '确认水面区域';
-      return;
+    var minN = calib.mode === 'bottom' ? 3 : 2;
+    var mp = n >= 3 ? planeProfileFromPoints(calib.pts) : null;
+    var bad = !!(mp && mp.kind === 'invalid');
+    var label = calib.mode === 'bottom'
+      ? (n >= 4 ? '确认水面四边形' : '确认水面区域')
+      : (n >= 4 ? '确认水面四边形' : (n === 3 ? '确认水面曲线' : '确认水面线（2 点）'));
+    if (calibDots) {
+      if (bad) calibDots.textContent = '已选 ' + n + ' 点 · ' + mp.reason;
+      else if (calib.mode === 'bottom') calibDots.textContent = '已选 ' + n + '/4 点（至少 3 点）';
+      else calibDots.textContent = '已选 ' + n + ' 点：2 点成线 / 3 点成曲线 / 4 点成四边形';
     }
-    if (calibDots) calibDots.textContent = '已选 ' + n + ' 点（2 点成线，3–4 点成曲线 / 区域）';
-    if (calibOk) calibOk.textContent = n >= 3 ? '确认水面曲线 / 区域' : '确认水面线（2 点）';
+    if (calibOk) { calibOk.textContent = label; calibOk.disabled = (n < minN) || bad; }
   }
 
   overlay.addEventListener('click', function (e) {
@@ -14005,6 +14114,7 @@
       if (!calib.pts || calib.pts.length < 3) return;
       var pts = calib.pts.slice();
       var mp = planeProfileFromPoints(pts);
+      if (mp.kind === 'invalid') { showBanner(mp.reason); return; }
       item.calibPlane = { name: name, pts: pts, kind: mp.kind, createdAt: Date.now() };
       persist(item);
       endCalib(true);
@@ -14018,14 +14128,16 @@
         w: w, h: h, ar: w / h
       }, 'manual');
       showBanner('水面区域已保存（手动标定）：' + name + ' · 按' +
-        (mp.kind === 'open' ? '开放边界（区域在边界上方）' : '闭合轮廓') + '判定（本视频以手动结果为准）');
+        (mp.kind === 'open' ? '开放边界（区域在边界上方）' : '闭合区域（四点围成的四边形）') +
+        '判定（本视频以手动结果为准）');
       return;
     }
 
-    // V0.404：3 点以上 → 侧视也按开放曲线 / 闭合区域判定（与池底机位同一套几何解释）
+    // V0.404：3 点 → 开放曲线，4 点 → 闭合四边形；2 点仍走下面的直线分支
     if (calib.pts && calib.pts.length >= 3) {
       var spts = calib.pts.slice();
       var smp = planeProfileFromPoints(spts);
+      if (smp.kind === 'invalid') { showBanner(smp.reason); return; }
       item.calib = { name: name, pts: spts, kind: smp.kind, createdAt: Date.now() };
       persist(item);
       endCalib(true);
