@@ -1,0 +1,468 @@
+--- src/app.js	2027-01-02 14:59:16.134310000 +0800
++++ build/app.js	2027-01-02 15:03:19.293686000 +0800
+@@ -10691,21 +10691,17 @@
+   function drownGap(res, i, wm, mode) {
+     var list = frameBoxes(res, i);
+     if (!list.length) return null;
+-    var p1 = wm.profile.p1;
+-    var p2 = wm.profile.p2;
++    var profile = wm.profile;
+     var dy = (wm.water && wm.water.dy) ? (wm.water.dy[i] || 0) : 0;
++    var region = profileIsRegion(profile);
+     var clampU = function (u) { return Math.max(0, Math.min(1, u)); };
+     var best = null;
+     for (var bi = 0; bi < list.length; bi++) {
+       var b = list[bi];
+       var gap;
+-      if (mode === 'bbox_fully_underwater') {
+-        // 与水下时长面板同一口径：框上沿左/中/右三点都必须在水面以下
+-        gap = Infinity;
+-        [b.x, b.x + b.w * 0.5, b.x + b.w].forEach(function (u) {
+-          var yy = lineYAt(p1, p2, clampU(u)) + dy;
+-          if (b.y - yy < gap) gap = b.y - yy;
+-        });
++      if (mode === 'bbox_fully_underwater' || region) {
++        // 与水下时长面板同一口径：框上沿左/中/右（区域时 5 点）都必须在水面以下
++        gap = boxGapAgainstProfile(profile, b, dy).g;
+       } else {
+         // 头部口径：优先鼻点（COCO-0），缺失时退化为框上沿中心
+         var hx = b.x + b.w * 0.5;
+@@ -10714,7 +10710,7 @@
+           hx = b.k[0];
+           hy = b.k[1];
+         }
+-        gap = hy - (lineYAt(p1, p2, clampU(hx)) + dy);
++        gap = hy - profileYAt(profile, clampU(hx), dy);
+       }
+       if (best == null || gap > best) best = gap;
+     }
+@@ -10780,7 +10776,15 @@
+     if (!wm) return '';
+     var p = wm.profile || {};
+     var dy0 = (wm.water && wm.water.dy && wm.water.dy.length) ? wm.water.dy[0] : 0;
+-    return [wm.mode || '', wm.ok ? 1 : 0, (wm.water && wm.water.ok) ? 1 : 0, p.mode || '',
++    // V0.404：几何表示也进指纹，否则改成曲线/区域后结论不刷新
++    var geo = '';
++    if (p.kind === 'poly' && p.poly) {
++      geo = 'poly:' + p.poly.map(function (q) { return q.x.toFixed(3) + ',' + q.y.toFixed(3); }).join(';');
++    } else if (p.kind === 'open' && p.curve) {
++      geo = 'open:' + p.curve.a.toFixed(4) + ',' + p.curve.b.toFixed(4) + ',' + p.curve.c.toFixed(4);
++    }
++    return [wm.mode || '', wm.ok ? 1 : 0, (wm.water && wm.water.ok) ? 1 : 0, p.mode || '', p.kind || '',
++      geo,
+       p.p1 ? p.p1.x.toFixed(4) + ',' + p.p1.y.toFixed(4) : '',
+       p.p2 ? p.p2.x.toFixed(4) + ',' + p.p2.y.toFixed(4) : '',
+       Number(dy0).toFixed(4)].join('|');
+@@ -11590,6 +11594,47 @@
+     return p1.y + (p2.y - p1.y) * ((x - p1.x) / dx);
+   }
+ 
++  /* V0.404：侧视机位的水面几何不再只认直线。
++   * 直线（两点）/ 开放曲线（3–4 点，横跨大半画幅）/ 闭合区域（3–4 点围成多边形）
++   * 三种表示共用同一套 ±3% 自校正、迟滞、分段与计时口径，差别只在「gap 怎么求」。 */
++  function profileIsRegion(profile) {
++    return !!(profile && profile.kind === 'poly' && profile.poly && profile.poly.length >= 3);
++  }
++
++  /** 水面几何统一取值：直线或开放曲线在归一化 x 处的水面 y。
++   *  闭合区域没有「某 x 处的水面 y」，调用前必须先判 profileIsRegion。 */
++  function profileYAt(profile, u, dy) {
++    var off = dy || 0;
++    if (profile && profile.kind === 'open' && (profile.curve || profile.polyline)) {
++      return planeBoundaryAt(profile, u) + off;
++    }
++    if (profile && profile.p1 && profile.p2) return lineYAt(profile.p1, profile.p2, u) + off;
++    return 0.5 + off;
++  }
++
++  /** 单个人体框相对水面几何的带符号间隙（正 = 水在下 / 水下方向）。
++   *  直线与开放曲线：框上沿左/中/右三点取最小间隙（与改造前完全一致）。
++   *  闭合区域：沿框上沿取 5 点，取与边界的最大带符号距离（区域内 = 水面之上 = 负），
++   *  与池底机位 judgeFramesPlane 同一口径。 */
++  function boxGapAgainstProfile(profile, b, dy) {
++    var g = Infinity;
++    var ly = 0;
++    if (profileIsRegion(profile)) {
++      for (var k = 0; k <= 4; k++) {
++        var u5 = b.x + (b.w * k) / 4;
++        var d5 = polySignedGap(profile.poly, u5, b.y);
++        if (d5 < g) { g = d5; ly = b.y; }
++      }
++      return { g: g, ly: ly };
++    }
++    var us = [b.x, b.x + b.w * 0.5, b.x + b.w];
++    for (var i = 0; i < us.length; i++) {
++      var yy = profileYAt(profile, Math.max(0, Math.min(1, us[i])), dy);
++      if (b.y - yy < g) { g = b.y - yy; ly = yy; }
++    }
++    return { g: g, ly: ly };
++  }
++
+   function medianOf(arr) {
+     if (!arr.length) return 0;
+     var a = arr.slice().sort(function (x, y) { return x - y; });
+@@ -11608,9 +11653,9 @@
+     var p1 = profile.p1;
+     var p2 = profile.p2;
+ 
+-    // 斜置时每个横向带的水线 y 不同，按带分别取行
++    // 斜置/弯曲时每个横向带的水面 y 不同，按带分别取行（直线走 lineYAt，曲线走 planeBoundaryAt）
+     var bandY = [];
+-    for (var b = 0; b < bands; b++) bandY.push(lineYAt(p1, p2, (b + 0.5) / bands));
++    for (var b = 0; b < bands; b++) bandY.push(profileYAt(profile, (b + 0.5) / bands, 0));
+ 
+     var step = 1 / rows;
+     var dyRaw = new Float32Array(count);
+@@ -12107,8 +12152,6 @@
+    *  取框上沿左/中/右三点中最小间隙：只要框有任何一部分在水面以上，就不算水下。 */
+   function judgeFrames(res, water, profile) {
+     var count = res.count;
+-    var p1 = profile.p1;
+-    var p2 = profile.p2;
+     var headY = new Float32Array(count);
+     var headX = new Float32Array(count);
+     var vis = new Uint8Array(count);
+@@ -12117,23 +12160,15 @@
+ 
+     for (var i = 0; i < count; i++) {
+       var list = frameBoxes(res, i);
+-      lineY[i] = lineYAt(p1, p2, 0.5) + water.dy[i];
++      lineY[i] = profileYAt(profile, 0.5, water.dy[i]);
+       if (!list.length) { gapY[i] = NaN; continue; }
+       vis[i] = 1;
+       var best = null;
+       for (var bi = 0; bi < list.length; bi++) {
+         var b = list[bi];
+-        var u0 = b.x;
+-        var u1 = b.x + b.w * 0.5;
+-        var u2 = b.x + b.w;
+-        var g = Infinity;
+-        var ly = 0;
+-        [u0, u1, u2].forEach(function (u) {
+-          var yy = lineYAt(p1, p2, u) + water.dy[i];
+-          if (b.y - yy < g) { g = b.y - yy; ly = yy; }
+-        });
++        var r = boxGapAgainstProfile(profile, b, water.dy[i]);
+         // 多人时取「最靠水下」的那一个：任一方框整框入水即计为水下
+-        if (!best || g > best.g) best = { g: g, x: u1, y: b.y, ly: ly };
++        if (!best || r.g > best.g) best = { g: r.g, x: b.x + b.w * 0.5, y: b.y, ly: r.ly };
+       }
+       gapY[i] = best.g;
+       headX[i] = best.x;
+@@ -13075,7 +13110,7 @@
+       return;
+     }
+     var res = item.result;
+-    if (!res || !res.edge) {
++    if (!res) {
+       activeWater = { ok: false, reason: 'no-edge' };
+       renderWaterPanel(item);
+       return;
+@@ -13090,12 +13125,37 @@
+       });
+       return;
+     }
+-    // 手动标定优先：手动结果落在这条视频上，刷新后仍以手动为准
++    // 手动标定优先：手动结果落在这条视频上，刷新后仍以手动为准。
++    // V0.404：3 点以上按开放曲线 / 闭合区域解释；闭合区域不需要 edge 剖面。
++    if (item.calib && item.calib.pts && item.calib.pts.length >= 3) {
++      var mp = planeProfileFromPoints(item.calib.pts.map(function (p) { return { x: p.x, y: p.y }; }));
++      if (!(mp.kind === 'poly') && !res.edge) {
++        activeWater = { ok: false, reason: 'no-edge' };
++        renderWaterPanel(item);
++        return;
++      }
++      applyProfile(item, {
++        id: 'manual-' + item.id,
++        name: item.calib.name || '手动标定',
++        source: 'manual',
++        kind: mp.kind,
++        curve: mp.curve,
++        poly: mp.poly,
++        w: w, h: h, ar: w / h
++      }, 'manual');
++      return;
++    }
++    if (!res.edge) {
++      activeWater = { ok: false, reason: 'no-edge' };
++      renderWaterPanel(item);
++      return;
++    }
+     if (item.calib && item.calib.p1 && item.calib.p2) {
+       applyProfile(item, {
+         id: 'manual-' + item.id,
+         name: item.calib.name || '手动标定',
+         source: 'manual',
++        kind: 'line',
+         w: w, h: h, ar: w / h,
+         p1: { x: item.calib.p1.x, y: item.calib.p1.y },
+         p2: { x: item.calib.p2.x, y: item.calib.p2.y }
+@@ -13110,6 +13170,7 @@
+         id: 'auto-' + item.id,
+         name: '自动识别',
+         source: 'auto',
++        kind: 'line',
+         w: w, h: h, ar: w / h,
+         p1: auto.line.p1,
+         p2: auto.line.p2,
+@@ -13139,7 +13200,8 @@
+         '（开放边界或闭合轮廓，见下方说明）。判定口径：<b>人体框整框落在水面区域之外（下方）= 水中</b>，' +
+         '框与区域相交或在上方 = 水面之上；边界在画面里的形态决定与侧视是否同向——闭合轮廓时反向，' +
+         '开放边界（水面延伸到画幅外）时与侧视同向。'
+-      : '当前：<b>侧视机位（水线）</b>。判定口径：<b>人体框整框低于水线 = 水中</b>，框有任何部分高于水线 = 水面之上。';
++      : '当前：<b>侧视机位（水面）</b>。判定口径：<b>人体框整框低于水面 = 水中</b>，框有任何部分高于水面 = 水面之上。' +
++        '水面可用两点标成直线，也可点 3–4 个点标成<b>开放曲线</b>或<b>闭合区域</b>（斜机位、广角畸变时更贴合实际水面）。';
+   }
+ 
+   /** 池底机位入口：手动区域优先，其次自动识别；不达标不输出任何时长 */
+@@ -13228,7 +13290,18 @@
+ 
+   function applyProfile(item, profile, level) {
+     var res = item.result;
+-    var water = computeWaterLine(res, profile);
++    // V0.404：闭合区域本身就是几何，不需要沿高度搜索水位，dy 恒为 0；
++    // 直线与开放曲线仍走 computeWaterLine 做逐帧 ±3% 自校正。
++    var water;
++    if (profileIsRegion(profile)) {
++      var dyz = new Float32Array(res.count);
++      water = {
++        ok: true, dy: dyz, dyRaw: dyz, conf: null,
++        stats: { p50: 0, p90: 0, max: 0, weakRatio: 0, window: 0 }
++      };
++    } else {
++      water = computeWaterLine(res, profile);
++    }
+     var judge = water.ok ? judgeFrames(res, water, profile) : null;
+     activeWater = {
+       ok: !!(water.ok && judge),
+@@ -13426,11 +13499,22 @@
+           '/8 · 抖动 ' + (mm.jitter * 100).toFixed(1) + '% 画面高）';
+       }
+     }
+-    waterNote.textContent = '判定依据：人体检测框与水面线的相对位置——整框低于水线（框上沿也在水面以下）判为水下，' +
+-      '框有任何部分在水面以上判为水面之上；水面线按图像边缘逐帧自校正并做时间中值滤波。' +
+-      '不确定帧不计入时长。误差约 ±0.3–0.5 秒。' +
+-      ' 水面线：' + srcLabel + ' · 中位偏移 ' + stats.p50.toFixed(1) +
+-      '% 画面高（P90 ' + stats.p90.toFixed(1) + '%）· 弱边缘帧 ' + Math.round(stats.weakRatio * 100) + '%。';
++    var sideRegion = profileIsRegion(wm.profile);
++    var sideCurve = !sideRegion && wm.profile && wm.profile.kind === 'open';
++    waterNote.textContent = sideRegion
++      ? '判定依据：人体检测框与水面区域的相对位置——沿框上沿取 5 点，整框落在区域外（下方）判为水下，' +
++        '框与区域相交或落在区域内判为水面之上；区域由 3–4 个手动点围成，不做逐帧自校正。' +
++        '不确定帧不计入时长。 水面区域：' + srcLabel + '。'
++      : (sideCurve
++        ? '判定依据：人体检测框与水面曲线的相对位置——整框在曲线下方（框上沿也在曲线以下）判为水下，' +
++          '框有任何部分在曲线上方判为水面之上；曲线按 3–4 个手动点拟合，并按图像边缘逐帧 ±3% 自校正 + 时间中值滤波。' +
++          '不确定帧不计入时长。 水面：' + srcLabel + ' · 开放曲线 · 中位偏移 ' + stats.p50.toFixed(1) +
++          '% 画面高（P90 ' + stats.p90.toFixed(1) + '%）· 弱边缘帧 ' + Math.round(stats.weakRatio * 100) + '%。'
++        : '判定依据：人体检测框与水面线的相对位置——整框低于水线（框上沿也在水面以下）判为水下，' +
++          '框有任何部分在水面以上判为水面之上；水面线按图像边缘逐帧自校正并做时间中值滤波。' +
++          '不确定帧不计入时长。误差约 ±0.3–0.5 秒。' +
++          ' 水面线：' + srcLabel + ' · 中位偏移 ' + stats.p50.toFixed(1) +
++          '% 画面高（P90 ' + stats.p90.toFixed(1) + '%）· 弱边缘帧 ' + Math.round(stats.weakRatio * 100) + '%。');
+   }
+ 
+   // ---- 超时提醒：输入框状态与生效
+@@ -13540,10 +13624,12 @@
+       calibText.textContent = mode === 'bottom'
+         ? '水面区域标定：池底机位的水面在画面里成像为一个区域。请沿水面区域边界点选 3–4 个点（顺时针或逆时针均可）：' +
+           '点横跨大半个画幅时按“开放边界”拟合（水面延伸到画幅外），否则按闭合轮廓围成区域。确认后本视频以手动结果为准。'
+-        : '水面线标定：用于判断人体框是否整框入水。请在画面中点击两点确定水面位置，支持斜置。';
++        : '水面标定：点两点 = 一条水面线（支持斜置）；继续点第 3、4 点可分两种几何——' +
++          '点横跨大半个画幅时按“开放曲线”拟合（水面边界是弯的、水面在曲线下方），' +
++          '否则按“闭合区域”围成一块水面区域（框落在区域内 = 水面之上）。确认后本视频以手动结果为准。';
+     }
+-    if (calibOk) calibOk.textContent = mode === 'bottom' ? '确认水面区域' : '确认水面线';
+-    if (calibDots) calibDots.textContent = mode === 'bottom' ? '已选 0/4 点（至少 3 点）' : '';
++    if (calibOk) calibOk.textContent = mode === 'bottom' ? '确认水面区域' : '确认水面线（2 点）';
++    if (calibDots) calibDots.textContent = mode === 'bottom' ? '已选 0/4 点（至少 3 点）' : '已选 0 点（2 点成线，3–4 点成曲线/区域）';
+     calibOk.disabled = true;
+     layoutOverlay();
+     drawCalibration();
+@@ -13570,6 +13656,11 @@
+       drawPlaneCalib(w, h);
+       return;
+     }
++    // V0.404：3 点以上切到曲线/区域预览
++    if (calib.pts && calib.pts.length >= 3) {
++      drawSideMultiPreview(w, h, planeProfileFromPoints(calib.pts));
++      return;
++    }
+     var p1 = calib.p1;
+     var p2 = calib.p2 || calib.hover;
+     if (p1 && p2 && Math.abs(p2.x - p1.x) > 1e-4) {
+@@ -13602,10 +13693,72 @@
+     ctx.font = '600 ' + Math.max(12, Math.round(h * 0.035)) + 'px system-ui, -apple-system, sans-serif';
+     ctx.fillStyle = 'rgba(255,255,255,.92)';
+     ctx.textBaseline = 'bottom';
+-    ctx.fillText(calib.p2 ? '确认这条水面线' : (calib.p1 ? '再点第二点确定水面' : '点击第一点：水面左侧'),
++    ctx.fillText(calib.p2 ? '确认水面线（2 点），或继续点第 3 点改用曲线 / 区域'
++      : (calib.p1 ? '再点第二点成线，或连续点 3–4 点成曲线 / 区域' : '点击第一点：水面左侧'),
+       Math.max(8, w * 0.02), h - Math.max(8, h * 0.03));
+   }
+ 
++  /** V0.404 侧视多点标定预览：开放曲线时水面在曲线下方填色；
++   *  闭合区域直接围成多边形（框落在区域内 = 水面之上）。 */
++  function drawSideMultiPreview(w, h, mp) {
++    var pts = calib.pts || [];
++    if (mp && mp.kind === 'open' && mp.curve) {
++      ctx.beginPath();
++      for (var c = 0; c <= 64; c++) {
++        var u = c / 64;
++        var v = planeCurveY(mp.curve, u);
++        if (c === 0) ctx.moveTo(u * w, v * h);
++        else ctx.lineTo(u * w, v * h);
++      }
++      ctx.strokeStyle = 'rgba(150,235,255,.98)';
++      ctx.lineWidth = 2;
++      ctx.setLineDash([12, 7]);
++      ctx.stroke();
++      ctx.setLineDash([]);
++      ctx.lineTo(w, h);
++      ctx.lineTo(0, h);
++      ctx.closePath();
++      ctx.fillStyle = 'rgba(120,225,255,.14)';
++      ctx.fill();
++    } else if (mp && mp.poly) {
++      ctx.beginPath();
++      for (var i = 0; i < mp.poly.length; i++) {
++        if (i === 0) ctx.moveTo(mp.poly[i].x * w, mp.poly[i].y * h);
++        else ctx.lineTo(mp.poly[i].x * w, mp.poly[i].y * h);
++      }
++      ctx.closePath();
++      ctx.strokeStyle = 'rgba(150,235,255,.9)';
++      ctx.lineWidth = 2;
++      ctx.stroke();
++      ctx.fillStyle = 'rgba(120,225,255,.14)';
++      ctx.fill();
++    }
++    for (var k = 0; k < pts.length; k++) {
++      ctx.beginPath();
++      ctx.arc(pts[k].x * w, pts[k].y * h, 6, 0, Math.PI * 2);
++      ctx.fillStyle = '#8fe8ff';
++      ctx.fill();
++      ctx.strokeStyle = 'rgba(8,16,32,.7)';
++      ctx.lineWidth = 2;
++      ctx.stroke();
++      ctx.fillStyle = 'rgba(8,16,32,.85)';
++      ctx.font = '600 11px system-ui, -apple-system, sans-serif';
++      ctx.textAlign = 'center';
++      ctx.textBaseline = 'middle';
++      ctx.fillText(String(k + 1), pts[k].x * w, pts[k].y * h + 0.5);
++      ctx.textAlign = 'left';
++    }
++    var tip = (mp && mp.kind === 'open')
++      ? '将按开放曲线判定（水面在曲线下方）'
++      : '将按闭合区域判定（框在区域内 = 水面之上）';
++    if (pts.length < 4) tip += '，可继续点第 ' + (pts.length + 1) + ' 点';
++    ctx.font = '600 ' + Math.max(12, Math.round(h * 0.035)) + 'px system-ui, -apple-system, sans-serif';
++    ctx.fillStyle = 'rgba(255,255,255,.92)';
++    ctx.textBaseline = 'bottom';
++    ctx.textAlign = 'left';
++    ctx.fillText(tip, Math.max(8, w * 0.02), h - Math.max(8, h * 0.03));
++  }
++
+   /** 池底机位标定预览：已点过的点 + 连线 + 推断形态说明 */
+   function drawPlaneCalib(w, h) {
+     var pts = calib.pts || [];
+@@ -13688,30 +13841,54 @@
+     ctx.fillText(tip, Math.max(8, w * 0.02), h - Math.max(8, h * 0.03));
+   }
+ 
++  /** 标定面板文案随已选点数变化（2 点 = 线，3–4 点 = 曲线 / 区域） */
++  function updateCalibUi() {
++    if (!calib) return;
++    var n = (calib.pts && calib.pts.length) || 0;
++    if (calib.mode === 'bottom') {
++      if (calibDots) calibDots.textContent = '已选 ' + n + '/4 点（至少 3 点）';
++      if (calibOk) calibOk.textContent = '确认水面区域';
++      return;
++    }
++    if (calibDots) calibDots.textContent = '已选 ' + n + ' 点（2 点成线，3–4 点成曲线 / 区域）';
++    if (calibOk) calibOk.textContent = n >= 3 ? '确认水面曲线 / 区域' : '确认水面线（2 点）';
++  }
++
+   overlay.addEventListener('click', function (e) {
+     if (!calib) return;
+     var p = stagePoint(e);
+     if (!p) return;
++    if (!calib.pts) calib.pts = [];
++    if (calib.pts.length >= 4) return;
+     if (calib.mode === 'bottom') {
+-      if (!calib.pts) calib.pts = [];
+-      if (calib.pts.length >= 4) return;
+       calib.pts.push(p);
+-      if (calibDots) calibDots.textContent = '已选 ' + calib.pts.length + '/4 点（至少 3 点）';
+       calibOk.disabled = calib.pts.length < 3;
++      updateCalibUi();
+       drawCalibration();
+       return;
+     }
+-    if (!calib.p1 || calib.p2) {
++    if (calib.pts.length === 0) {
+       calib.p1 = p;
+       calib.p2 = null;
++      calib.pts = [p];
+       calibOk.disabled = true;
+-    } else if (Math.abs(p.x - calib.p1.x) < CALIB_MIN_SPAN) {
+-      calib.p1 = p;   // 两点太近，重设起点
+-      calib.p2 = null;
++    } else if (calib.pts.length === 1) {
++      if (Math.abs(p.x - calib.pts[0].x) < CALIB_MIN_SPAN) {
++        calib.p1 = p;          // 两点太近，重设起点
++        calib.p2 = null;
++        calib.pts = [p];
++        calibOk.disabled = true;
++      } else {
++        calib.pts.push(p);
++        calib.p1 = calib.pts[0];
++        calib.p2 = p;
++        calibOk.disabled = false;
++      }
+     } else {
+-      calib.p2 = p;
++      calib.pts.push(p);       // 第 3、4 点：改按曲线 / 区域解释
+       calibOk.disabled = false;
+     }
++    updateCalibUi();
+     drawCalibration();
+   });
+ 
+@@ -13811,7 +13988,7 @@
+     calib.p2 = null;
+     calib.hover = null;
+     calib.pts = [];
+-    if (calibDots && calib.mode === 'bottom') calibDots.textContent = '已选 0/4 点（至少 3 点）';
++    updateCalibUi();
+     calibOk.disabled = true;
+     drawCalibration();
+   });
+@@ -13845,6 +14022,28 @@
+       return;
+     }
+ 
++    // V0.404：3 点以上 → 侧视也按开放曲线 / 闭合区域判定（与池底机位同一套几何解释）
++    if (calib.pts && calib.pts.length >= 3) {
++      var spts = calib.pts.slice();
++      var smp = planeProfileFromPoints(spts);
++      item.calib = { name: name, pts: spts, kind: smp.kind, createdAt: Date.now() };
++      persist(item);
++      endCalib(true);
++      applyProfile(item, {
++        id: 'manual-' + item.id,
++        name: name,
++        source: 'manual',
++        kind: smp.kind,
++        curve: smp.curve,
++        poly: smp.poly,
++        w: w, h: h, ar: w / h
++      }, 'manual');
++      showBanner('水面已保存（手动标定）：' + name + ' · 按' +
++        (smp.kind === 'open' ? '开放曲线（水面在曲线下方）' : '闭合区域（框在区域内 = 水面之上）') +
++        '判定（本视频以手动结果为准）');
++      return;
++    }
++
+     if (!calib.p1 || !calib.p2) return;
+     var a = { x: calib.p1.x, y: calib.p1.y };
+     var b = { x: calib.p2.x, y: calib.p2.y };
